@@ -4,6 +4,14 @@ on:
   push:
     branches: [ '**' ]
     tags: [ '*' ]
+  # Builds an existing git tag again into ghcr and zot, e.g. a release whose image is gone from both
+  # (trackIT-Systems/backend#53). It refuses a tag ghcr still has, and never moves "latest".
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing git tag to build (e.g. 2026.11.3)
+        required: true
+        type: string
 
 env:
   GHCR: ghcr.io/trackit-systems
@@ -22,6 +30,9 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+      with:
+        # Empty on push: the pushed ref.
+        ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || '' }}
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v3
@@ -39,14 +50,25 @@ jobs:
       # like "feature/foo" are sanitized to "feature-foo".
       # Only release tags move "latest": tag pushes whose name has no "-"
       # (so test/pre-release tags like 0.0.0-registry-test don't).
+      env:
+        REBUILD_TAG: ${{ inputs.tag }}
+        IMAGE: ${{ env.GHCR }}/${{ github.event.repository.name }}
       run: |
-        tag=$(echo "$GITHUB_REF_NAME" | sed 's/[^A-Za-z0-9_.-]/-/g' | cut -c1-128)
-        tags="$tag"
-        if [ "$GITHUB_REF_TYPE" = "tag" ] && [[ "$GITHUB_REF_NAME" != *-* ]]; then
-          tags="$tags latest"
+        if [ -n "$REBUILD_TAG" ]; then
+          if docker buildx imagetools inspect "$IMAGE:$REBUILD_TAG" >/dev/null 2>&1; then
+            echo "::error::$IMAGE:$REBUILD_TAG exists; a release tag is never pushed again"; exit 1
+          fi
+          tag="$REBUILD_TAG"; tags="$tag"
+        else
+          tag=$(echo "$GITHUB_REF_NAME" | sed 's/[^A-Za-z0-9_.-]/-/g' | cut -c1-128)
+          tags="$tag"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [[ "$GITHUB_REF_NAME" != *-* ]]; then
+            tags="$tags latest"
+          fi
         fi
         echo "tag=$tag" >> "$GITHUB_OUTPUT"
         echo "tags=$tags" >> "$GITHUB_OUTPUT"
+        echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
     - name: Set image tags
       id: image
@@ -70,7 +92,7 @@ jobs:
         tags: ${{ steps.image.outputs.refs }}
         labels: |
           org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-          org.opencontainers.image.revision=${{ github.sha }}
+          org.opencontainers.image.revision=${{ steps.tag.outputs.revision }}
           org.opencontainers.image.version=${{ steps.tag.outputs.tag }}
         cache-from: type=gha
         cache-to: type=gha,mode=max
