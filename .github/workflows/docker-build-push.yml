@@ -78,8 +78,8 @@ jobs:
           BUILDKIT_INLINE_CACHE=1
           SONARI_FOLDER=${{ vars.SONARI_FOLDER || '/sonari' }}
           NEXT_PUBLIC_APP_VERSION=${{ steps.tag.outputs.tag }}
-        provenance: false
-        sbom: false
+        provenance: mode=max
+        sbom: true
 
     - name: Output image details
       env:
