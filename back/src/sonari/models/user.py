@@ -20,13 +20,17 @@ from typing import TYPE_CHECKING, Optional
 from uuid import UUID, uuid4
 
 import sqlalchemy.orm as orm
-from sqlalchemy import String
+from sqlalchemy import CheckConstraint, String
 
 from sonari.models.base import Base
 
 __all__ = [
     "User",
+    "SPECIES_DISPLAYS",
 ]
+
+#: How species tags are shown to a user (sonari#156): code, scientific, German or English name.
+SPECIES_DISPLAYS = ("code", "scientific", "de", "en")
 
 
 class User(Base):
@@ -59,6 +63,9 @@ class User(Base):
     """
 
     __tablename__ = "user"
+    __table_args__ = (
+        CheckConstraint(f"species_display IN ({', '.join(repr(d) for d in SPECIES_DISPLAYS)})", name="species_display"),
+    )
 
     email: orm.Mapped[str] = orm.mapped_column(
         String(length=320),
@@ -72,6 +79,8 @@ class User(Base):
     is_active: orm.Mapped[bool] = orm.mapped_column(default=True)
     is_superuser: orm.Mapped[bool] = orm.mapped_column(default=False)
     is_verified: orm.Mapped[bool] = orm.mapped_column(default=False)
+    species_display: orm.Mapped[str] = orm.mapped_column(String(16), default="scientific", server_default="scientific")
+    """How species tags are shown to this user: one of :data:`SPECIES_DISPLAYS`."""
 
     # Back references
 

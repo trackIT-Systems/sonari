@@ -77,9 +77,11 @@ CREATE TABLE postprocess_revision (
   trigger            varchar(16) NOT NULL, -- analyze | user | import | bundle; the revision's trigger:
                                            -- analyze only with ecohub_revision_id NULL
   detail             text,                 -- e.g. bundle version, who changed the species list
-  created_on         timestamptz NOT NULL,
-  CONSTRAINT uq_postprocess_revision UNIQUE NULLS NOT DISTINCT (ecohub_run_id, ecohub_revision_id)
+  created_on         timestamptz NOT NULL
 );
+-- one row per run and revision, a NULL revision counting as one value
+CREATE UNIQUE INDEX uq_postprocess_revision
+  ON postprocess_revision (ecohub_run_id, COALESCE(ecohub_revision_id, -1));
 
 ALTER TABLE sound_event_annotation
   ADD COLUMN detector_user_id   uuid,  -- model user that wrote the box; never changes, unlike created_by_id
@@ -119,23 +121,24 @@ Versions (`superseded_on` set) and events without a box index stay out of it. Th
 part of the index: a first write clears the indexes of older boxes in the task (§8.7).
 
 **Unique index on links**, replacing `uq_sound_event_annotation_tag_sound_event_annotation_id`:
-1. Find links that would collide under the new rule (pairs with `created_by_id` NULL, from
-   old imports) and delete exact duplicates. A failed `CONCURRENTLY` build leaves an
-   invalid index behind, so this check comes first.
+1. Delete the links the new index would reject: links without an author (`created_by_id`
+   NULL, from old imports) that repeat an (event, tag). The oldest of each stays. This comes
+   first because a failed `CONCURRENTLY` build leaves an invalid index behind.
 2. Outside a transaction (Alembic `autocommit_block`):
    ```sql
    CREATE UNIQUE INDEX CONCURRENTLY uq_sound_event_annotation_tag_stage
-     ON sound_event_annotation_tag (sound_event_annotation_id, tag_id, created_by_id, source_class)
-     NULLS NOT DISTINCT;
+     ON sound_event_annotation_tag (sound_event_annotation_id, tag_id,
+       COALESCE(created_by_id, '00000000-0000-0000-0000-000000000000'), COALESCE(source_class, ''));
    ```
 3. Drop the old constraint (short lock). The new index starts with
    `sound_event_annotation_id`, so it serves lookups by event as the old one did.
 
-It stays a unique index, not a constraint. Nothing uses `ON CONFLICT` on this table
-(ecohub's writers checked at ecohub f7ba390f). In the model:
-`Index(..., unique=True, postgresql_nulls_not_distinct=True)`. SQLite has no
-`NULLS NOT DISTINCT`. For SQLite the migration builds a unique index on
-`COALESCE(created_by_id, '')` and `COALESCE(source_class, '')` instead.
+NULLs count as one value in both new unique indexes, through `COALESCE`. Sonari's
+production database runs PostgreSQL 13, and `NULLS NOT DISTINCT` needs 15. The same
+expressions work on SQLite. A writer that uses `ON CONFLICT` on `postprocess_revision`
+names the expression: `ON CONFLICT (ecohub_run_id, COALESCE(ecohub_revision_id, -1))`.
+Nothing uses `ON CONFLICT` on the link table (ecohub's writers checked at ecohub
+f7ba390f).
 
 **Versions** copy the three new event columns and the three new link columns. `capture` and
 `save` in [services/sound_event_history.py](../back/src/sonari/services/sound_event_history.py)
