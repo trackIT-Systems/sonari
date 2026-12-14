@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AnnotationTask } from "@/types";
 
 // The add panel searches tags on the server; a stand-in is enough here.
+// "Replace with group" reads the bat groups from the server.
+vi.mock("@/hooks/api/useSpeciesGroups", () => ({ default: () => ({}) }));
 vi.mock("@/components/tags/TagSearchBar", () => ({
   default: () => <input aria-label="tag search" />,
 }));

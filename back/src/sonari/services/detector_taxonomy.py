@@ -9,21 +9,17 @@ Keep in sync with ecohub when it adds species.
 
 from __future__ import annotations
 
+from sonari.utils.species_catalog import bat_call_types
+
 __all__ = [
     "BAT_CALL_TYPES",
     "bat_short_long_mapping",
     "bird_ger_sci_mapping",
 ]
 
-#: Call types yolobat reports as its species label (tagged with key ``type``).
-BAT_CALL_TYPES: frozenset[str] = frozenset(
-    {
-        "feeding-buzz",
-        "social-call",
-        "burst",
-        "echo",
-    }
-)
+#: Call types yolobat reports as its species label (tagged with key ``type``), from the
+#: bat taxonomy the species catalog was built from.
+BAT_CALL_TYPES: frozenset[str] = bat_call_types()
 
 bat_short_long_mapping: dict[str, str] = {
     "Plecotus": "Plecotus auritus/austriacus",

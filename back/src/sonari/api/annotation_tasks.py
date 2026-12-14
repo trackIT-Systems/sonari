@@ -25,8 +25,8 @@ from sonari.api.bulk_sound_event_tag_replace import (
 )
 from sonari.utils.bat_groups import (
     GROUP_TAG_KEY,
-    REPLACEABLE_BAT_GROUPS,
     SPECIES_TAG_KEY,
+    replaceable_bat_groups,
     species_in_group,
 )
 from sonari.utils.sound_event_tag_replace import is_replace_all_tag
@@ -1620,7 +1620,7 @@ class AnnotationTaskAPI(
         """Replace every species tag of ``group`` with the tag ``group=<group>``."""
         from sonari.api import tags as tags_api
 
-        if group not in REPLACEABLE_BAT_GROUPS:
+        if group not in replaceable_bat_groups():
             raise ValueError(f"Unsupported group: {group}.")
 
         empty = schemas.AnnotationTaskBulkResult(
@@ -1631,7 +1631,7 @@ class AnnotationTaskAPI(
             failures=[],
         )
 
-        member_values = [v for v in species_in_group(group) ]
+        member_values = species_in_group(group)
         member_ids = (
             await session.execute(
                 select(models.Tag.id).where(

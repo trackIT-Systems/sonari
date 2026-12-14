@@ -1,11 +1,24 @@
 {
  "version": 1,
- "description": "Species catalog used to assign tags to tag groups and to relate tags that name the same species (e.g. species:Amsel and species:Turdus merula). Tag values are matched case-insensitively against scientific, de and aliases.",
+ "description": "Species catalog used to assign tags to tag groups and to relate tags that name the same species (e.g. species:Amsel and species:Turdus merula). Tag values are matched case-insensitively against scientific, code, de, en and aliases. The bat entries are generated from the bat taxonomy (taxonomies.bats) by python -m sonari.cli.generate_bat_catalog; don't edit them by hand.",
  "sources": [
   "Birds: ecohub/processors/audio/taxonomy_birds.py (BirdEdge German names)",
-  "Bat short codes: ecohub/processors/audio/taxonomy.py (YOLOBat)",
-  "Bats, amphibians and Orthoptera of Germany: curated"
+  "Bats: tsmodels taxonomy (see taxonomies.bats), plus catalogs/bats_sonari.json for names stored tags still use",
+  "Amphibians and Orthoptera of Germany: curated"
  ],
+ "taxonomies": {
+  "bats": {
+   "version": "2027.1",
+   "source": "trackIT-Systems/tsmodels taxonomy/bats/2027.1.yaml",
+   "git_blob": "7a44d79dbc8394839fc5e8ac8fb19b3bbbcd98cb",
+   "call_types": [
+    "echo",
+    "feeding-buzz",
+    "social-call",
+    "burst"
+   ]
+  }
+ },
  "species": [
   {
    "scientific": "Alytes obstetricans",
@@ -157,288 +170,588 @@
    "aliases": []
   },
   {
+   "code": "Bbar",
    "scientific": "Barbastella barbastellus",
    "de": "Mopsfledermaus",
+   "en": "Western Barbastelle",
    "group": "Bat",
    "aliases": [
-    "Bbar",
     "Barbastellus barbastellus"
    ]
   },
   {
-   "scientific": "Eptesicus nilssonii",
-   "de": "Nordfledermaus",
+   "code": "Eana",
+   "scientific": "Eptesicus anatolicus",
+   "de": "Anatolische Breitflügelfledermaus",
+   "en": "Anatolian Serotine",
    "group": "Bat",
    "aliases": [
-    "Enil",
+    "Cnephaeus anatolicus"
+   ]
+  },
+  {
+   "code": "Eisa",
+   "scientific": "Eptesicus isabellinus",
+   "de": "Isabell-Breitflügelfledermaus",
+   "en": "Meridional Serotine",
+   "group": "Bat",
+   "aliases": [
+    "Cnephaeus isabellinus"
+   ]
+  },
+  {
+   "code": "Enil",
+   "scientific": "Eptesicus nilssonii",
+   "de": "Nordfledermaus",
+   "en": "Northern Serotine",
+   "group": "Bat",
+   "aliases": [
+    "Cnephaeus nilssonii",
     "Eptesicus nilsonii"
    ]
   },
   {
+   "code": "Eser",
    "scientific": "Eptesicus serotinus",
    "de": "Breitflügelfledermaus",
+   "en": "Eurasian Serotine",
    "group": "Bat",
    "aliases": [
-    "Eser"
+    "Cnephaeus serotinus"
    ]
   },
   {
+   "code": "Eser-complex",
+   "scientific": "Eptesicus serotinus/isabellinus",
+   "de": "",
+   "en": "",
+   "group": "Bat",
+   "aliases": [],
+   "members": [
+    "Eser",
+    "Eisa"
+   ]
+  },
+  {
+   "code": "Hsav",
    "scientific": "Hypsugo savii",
    "de": "Alpenfledermaus",
+   "en": "Savi's Pipistrelle",
    "group": "Bat",
    "aliases": []
   },
   {
+   "code": "Msch",
    "scientific": "Miniopterus schreibersii",
    "de": "Langflügelfledermaus",
+   "en": "Schreibers's Long-fingered Bat",
    "group": "Bat",
-   "aliases": []
+   "aliases": [
+    "Mschreib"
+   ]
   },
   {
    "scientific": "Myotini",
    "de": "Myotis-Rufgruppe",
+   "en": "",
    "group": "Bat",
-   "aliases": []
+   "aliases": [],
+   "legacy": true
   },
   {
-   "scientific": "Myotis alcathoe",
-   "de": "Nymphenfledermaus",
+   "code": "Myotis",
+   "scientific": "Myotis",
+   "de": "",
+   "en": "",
    "group": "Bat",
    "aliases": [
-    "Malc"
-   ]
-  },
-  {
-   "scientific": "Myotis bechsteinii",
-   "de": "Bechsteinfledermaus",
-   "group": "Bat",
-   "aliases": [
-    "Mbec"
-   ]
-  },
-  {
-   "scientific": "Myotis brandtii",
-   "de": "Große Bartfledermaus",
-   "group": "Bat",
-   "aliases": [
-    "Brandtfledermaus",
-    "Mbra"
-   ]
-  },
-  {
-   "scientific": "Myotis dasycneme",
-   "de": "Teichfledermaus",
-   "group": "Bat",
-   "aliases": [
-    "Mdas"
-   ]
-  },
-  {
-   "scientific": "Myotis daubentonii",
-   "de": "Wasserfledermaus",
-   "group": "Bat",
-   "aliases": [
-    "Mdau"
-   ]
-  },
-  {
-   "scientific": "Myotis emarginatus",
-   "de": "Wimperfledermaus",
-   "group": "Bat",
-   "aliases": [
+    "Myotis spec.",
+    "Myotis sp.",
+    "Mausohrfledermäuse (unbestimmt)"
+   ],
+   "members": [
+    "Mdau",
+    "Mcap",
+    "Mdas",
+    "Mmyo",
+    "Mbly",
+    "Mpun",
+    "Mmys",
+    "Mbra",
+    "Mdav",
+    "Malc",
+    "Mbec",
+    "Mnat",
+    "Mesc",
+    "Mcry",
+    "Mnus",
     "Mema"
    ]
   },
   {
+   "code": "Malc",
+   "scientific": "Myotis alcathoe",
+   "de": "Nymphenfledermaus",
+   "en": "Alcathoe Whiskered Myotis",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Mbec",
+   "scientific": "Myotis bechsteinii",
+   "de": "Bechsteinfledermaus",
+   "en": "Bechstein's Myotis",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Mbly",
+   "scientific": "Myotis blythii",
+   "de": "Kleines Mausohr",
+   "en": "Lesser Myotis",
+   "group": "Bat",
+   "aliases": [
+    "Mblythii"
+   ]
+  },
+  {
+   "code": "Mbra",
+   "scientific": "Myotis brandtii",
+   "de": "Große Bartfledermaus",
+   "en": "Brandt's Myotis",
+   "group": "Bat",
+   "aliases": [
+    "Brandtfledermaus"
+   ]
+  },
+  {
+   "code": "Mcap",
+   "scientific": "Myotis capaccinii",
+   "de": "Langfußfledermaus",
+   "en": "Long-fingered Myotis",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Mcry",
+   "scientific": "Myotis crypticus",
+   "de": "Kryptische Fransenfledermaus",
+   "en": "Cryptic Myotis",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Mdas",
+   "scientific": "Myotis dasycneme",
+   "de": "Teichfledermaus",
+   "en": "Pond Myotis",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Mdau",
+   "scientific": "Myotis daubentonii",
+   "de": "Wasserfledermaus",
+   "en": "Daubenton's Myotis",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Mdav",
+   "scientific": "Myotis davidii",
+   "de": "Steppen-Bartfledermaus",
+   "en": "David's Myotis",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Mema",
+   "scientific": "Myotis emarginatus",
+   "de": "Wimperfledermaus",
+   "en": "Geoffroy's Myotis",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Mesc",
+   "scientific": "Myotis escalerai",
+   "de": "Iberische Fransenfledermaus",
+   "en": "Escalera's Myotis",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Mmyo",
    "scientific": "Myotis myotis",
    "de": "Großes Mausohr",
+   "en": "Greater Myotis",
    "group": "Bat",
-   "aliases": [
-    "Mmyo"
+   "aliases": []
+  },
+  {
+   "code": "Mmyo-complex",
+   "scientific": "Myotis myotis/blythii/punicus",
+   "de": "",
+   "en": "",
+   "group": "Bat",
+   "aliases": [],
+   "members": [
+    "Mmyo",
+    "Mbly",
+    "Mpun"
    ]
   },
   {
+   "code": "Mmys",
    "scientific": "Myotis mystacinus",
    "de": "Kleine Bartfledermaus",
+   "en": "Common Whiskered Myotis",
    "group": "Bat",
-   "aliases": [
-    "Mmys"
-   ]
+   "aliases": []
   },
   {
-   "scientific": "Myotis mystacinus/brandtii",
-   "de": "Bartfledermäuse",
+   "code": "Mmys-complex",
+   "scientific": "Myotis mystacinus/brandtii/davidii",
+   "de": "",
+   "en": "",
    "group": "Bat",
    "aliases": [
-    "Myotis brandtii/mystacinus",
     "Mbart",
-    "Mmysbra"
+    "Mmysbra",
+    "Myotis mystacinus/brandtii",
+    "Myotis brandtii/mystacinus",
+    "Bartfledermäuse"
+   ],
+   "members": [
+    "Mmys",
+    "Mbra",
+    "Mdav"
    ]
   },
   {
+   "code": "Mnat",
    "scientific": "Myotis nattereri",
    "de": "Fransenfledermaus",
+   "en": "Natterer's Myotis",
    "group": "Bat",
-   "aliases": [
-    "Mnat"
+   "aliases": []
+  },
+  {
+   "code": "Mnat-complex",
+   "scientific": "Myotis nattereri/crypticus/escalerai/nustrale",
+   "de": "",
+   "en": "",
+   "group": "Bat",
+   "aliases": [],
+   "members": [
+    "Mnat",
+    "Mcry",
+    "Mesc",
+    "Mnus"
    ]
   },
   {
-   "scientific": "Myotis spec.",
-   "de": "Mausohrfledermäuse (unbestimmt)",
+   "code": "Mnus",
+   "scientific": "Myotis nustrale",
+   "de": "Korsische Fransenfledermaus",
+   "en": "Corsican Myotis",
    "group": "Bat",
-   "aliases": [
-    "Myotis",
-    "Myotis sp."
-   ]
+   "aliases": []
+  },
+  {
+   "code": "Mpun",
+   "scientific": "Myotis punicus",
+   "de": "Maghreb-Mausohr",
+   "en": "Maghreb Myotis",
+   "group": "Bat",
+   "aliases": []
   },
   {
    "scientific": "Nyctaloid",
    "de": "Nyctaloide Rufgruppe",
+   "en": "",
    "group": "Bat",
    "aliases": [
     "Nyctaloide"
+   ],
+   "legacy": true
+  },
+  {
+   "code": "Nyctalus",
+   "scientific": "Nyctalus",
+   "de": "",
+   "en": "",
+   "group": "Bat",
+   "aliases": [
+    "Nyctalus spec.",
+    "Nyctalus sp.",
+    "Abendsegler (unbestimmt)"
+   ],
+   "members": [
+    "Nnoc",
+    "Nlei",
+    "Nlas"
    ]
   },
   {
+   "code": "Nlas",
    "scientific": "Nyctalus lasiopterus",
    "de": "Riesenabendsegler",
+   "en": "Greater Noctule",
    "group": "Bat",
    "aliases": []
   },
   {
+   "code": "Nlei",
    "scientific": "Nyctalus leisleri",
    "de": "Kleiner Abendsegler",
+   "en": "Leisler's Noctule",
    "group": "Bat",
-   "aliases": [
-    "Nlei"
-   ]
+   "aliases": []
   },
   {
+   "code": "Nnoc",
    "scientific": "Nyctalus noctula",
    "de": "Großer Abendsegler",
+   "en": "Common Noctule",
    "group": "Bat",
-   "aliases": [
-    "Nnoc"
-   ]
-  },
-  {
-   "scientific": "Nyctalus spec.",
-   "de": "Abendsegler (unbestimmt)",
-   "group": "Bat",
-   "aliases": [
-    "Nyctalus",
-    "Nyctalus sp."
-   ]
+   "aliases": []
   },
   {
    "scientific": "Pipistrelloid",
    "de": "Pipistrelloide Rufgruppe",
+   "en": "",
    "group": "Bat",
    "aliases": [
     "Pipistrelloide"
+   ],
+   "legacy": true
+  },
+  {
+   "code": "Pipistrellus",
+   "scientific": "Pipistrellus",
+   "de": "",
+   "en": "",
+   "group": "Bat",
+   "aliases": [
+    "Pipistrellus spec.",
+    "Pipistrellus sp.",
+    "Zwergfledermäuse (unbestimmt)"
+   ],
+   "members": [
+    "Ppip",
+    "Ppyg",
+    "Pnat",
+    "Pkuh",
+    "Phan"
    ]
   },
   {
+   "code": "Phan",
+   "scientific": "Pipistrellus hanaki",
+   "de": "Hanaks Zwergfledermaus",
+   "en": "Hanak's Pipistrelle",
+   "group": "Bat",
+   "aliases": [
+    "Pipistrellus creticus"
+   ]
+  },
+  {
+   "code": "Pkuh",
    "scientific": "Pipistrellus kuhlii",
    "de": "Weißrandfledermaus",
+   "en": "Kuhl's Pipistrelle",
    "group": "Bat",
    "aliases": []
   },
   {
+   "code": "Pnat",
    "scientific": "Pipistrellus nathusii",
    "de": "Rauhautfledermaus",
+   "en": "Nathusius's Pipistrelle",
    "group": "Bat",
-   "aliases": [
-    "Pnat"
+   "aliases": []
+  },
+  {
+   "code": "Pnat-complex",
+   "scientific": "Pipistrellus nathusii/kuhlii",
+   "de": "",
+   "en": "",
+   "group": "Bat",
+   "aliases": [],
+   "members": [
+    "Pnat",
+    "Pkuh"
    ]
   },
   {
+   "code": "Ppip",
    "scientific": "Pipistrellus pipistrellus",
    "de": "Zwergfledermaus",
+   "en": "Common Pipistrelle",
    "group": "Bat",
-   "aliases": [
-    "Ppip"
-   ]
+   "aliases": []
   },
   {
+   "code": "Ppyg",
    "scientific": "Pipistrellus pygmaeus",
    "de": "Mückenfledermaus",
+   "en": "Soprano Pipistrelle",
    "group": "Bat",
-   "aliases": [
-    "Ppyg"
-   ]
+   "aliases": []
   },
   {
-   "scientific": "Pipistrellus spec.",
-   "de": "Zwergfledermäuse (unbestimmt)",
+   "code": "Plecotus",
+   "scientific": "Plecotus",
+   "de": "",
+   "en": "",
    "group": "Bat",
    "aliases": [
-    "Pipistrellus",
-    "Pipistrellus sp."
-   ]
-  },
-  {
-   "scientific": "Plecotus auritus",
-   "de": "Braunes Langohr",
-   "group": "Bat",
-   "aliases": [
-    "Paur"
-   ]
-  },
-  {
-   "scientific": "Plecotus auritus/austriacus",
-   "de": "Langohren",
-   "group": "Bat",
-   "aliases": [
+    "Plecotus auritus/austriacus",
     "Plecotus spec.",
     "Plecotus sp.",
-    "Plecotus"
+    "Langohren"
+   ],
+   "members": [
+    "Paur",
+    "Paus",
+    "Pmac",
+    "Pkol",
+    "Psar",
+    "Pgai",
+    "Pten"
    ]
   },
   {
+   "code": "Paur",
+   "scientific": "Plecotus auritus",
+   "de": "Braunes Langohr",
+   "en": "Brown Long-eared Bat",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Paus",
    "scientific": "Plecotus austriacus",
    "de": "Graues Langohr",
+   "en": "Gray Long-eared Bat",
    "group": "Bat",
-   "aliases": [
-    "Paus"
-   ]
+   "aliases": []
   },
   {
+   "code": "Pgai",
+   "scientific": "Plecotus gaisleri",
+   "de": "Gaisler-Langohr",
+   "en": "Gaisler's Long-eared Bat",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Pkol",
+   "scientific": "Plecotus kolombatovici",
+   "de": "Kolombatović-Langohr",
+   "en": "Mediterranean Long-eared Bat",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Pmac",
    "scientific": "Plecotus macrobullaris",
    "de": "Alpenlangohr",
+   "en": "Alpine Long-eared Bat",
    "group": "Bat",
    "aliases": []
   },
   {
+   "code": "Psar",
+   "scientific": "Plecotus sardus",
+   "de": "Sardisches Langohr",
+   "en": "Sardinian Long-eared Bat",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Pten",
+   "scientific": "Plecotus teneriffae",
+   "de": "Kanaren-Langohr",
+   "en": "Canary Long-eared Bat",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Rhinolophus",
+   "scientific": "Rhinolophus",
+   "de": "",
+   "en": "",
+   "group": "Bat",
+   "aliases": [],
+   "members": [
+    "Rfer",
+    "Rhip",
+    "Reur",
+    "Rmeh",
+    "Rbla"
+   ]
+  },
+  {
+   "code": "Rbla",
+   "scientific": "Rhinolophus blasii",
+   "de": "Blasius-Hufeisennase",
+   "en": "Blasius's Horseshoe Bat",
+   "group": "Bat",
+   "aliases": [
+    "Rblas"
+   ]
+  },
+  {
+   "code": "Reur",
+   "scientific": "Rhinolophus euryale",
+   "de": "Mittelmeer-Hufeisennase",
+   "en": "Mediterranean Horseshoe Bat",
+   "group": "Bat",
+   "aliases": [
+    "Reury"
+   ]
+  },
+  {
+   "code": "Rfer",
    "scientific": "Rhinolophus ferrumequinum",
    "de": "Große Hufeisennase",
-   "group": "Bat",
-   "aliases": [
-    "Rfer"
-   ]
-  },
-  {
-   "scientific": "Rhinolophus hipposideros",
-   "de": "Kleine Hufeisennase",
-   "group": "Bat",
-   "aliases": [
-    "Rhip"
-   ]
-  },
-  {
-   "scientific": "Tadarida teniotis",
-   "de": "Bulldoggfledermaus",
+   "en": "Greater Horseshoe Bat",
    "group": "Bat",
    "aliases": []
   },
   {
+   "code": "Rhip",
+   "scientific": "Rhinolophus hipposideros",
+   "de": "Kleine Hufeisennase",
+   "en": "Lesser Horseshoe Bat",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Rmeh",
+   "scientific": "Rhinolophus mehelyi",
+   "de": "Mehely-Hufeisennase",
+   "en": "Mehely's Horseshoe Bat",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Tten",
+   "scientific": "Tadarida teniotis",
+   "de": "Bulldoggfledermaus",
+   "en": "European Free-tailed Bat",
+   "group": "Bat",
+   "aliases": []
+  },
+  {
+   "code": "Vmur",
    "scientific": "Vespertilio murinus",
    "de": "Zweifarbfledermaus",
+   "en": "Eurasian Particolored Bat",
    "group": "Bat",
-   "aliases": [
-    "Vmur"
-   ]
+   "aliases": []
   },
   {
    "scientific": "Acanthis cabaret",

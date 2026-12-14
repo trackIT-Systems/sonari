@@ -13,6 +13,8 @@ const getBlob = vi.fn(async (_request: { recording_id: number; signal?: AbortSig
   throw new Error("offline");
 });
 
+// "Replace with group" reads the bat groups from the server.
+vi.mock("@/hooks/api/useSpeciesGroups", () => ({ default: () => ({}) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 vi.mock("@/app/api", () => ({

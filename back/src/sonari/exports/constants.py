@@ -1,6 +1,6 @@
 """Constants used across export functions."""
 
-from sonari.utils.bat_groups import BAT_GROUPS
+from sonari.utils.bat_groups import bat_group_of
 
 
 class ExportConstants:
@@ -62,10 +62,13 @@ class ExportConstants:
 
 # Latin name (or group label) → ProBat short code for CSV export
 PROBAT_SPECIES_CODES: dict[str, str] = {
-    # Group labels (identity)
+    # Group labels (identity): the genus labels of the bat taxonomy, and the acoustic
+    # groups that older group tags still hold
+    "Myotis": "Myotis",
+    "Nyctalus": "Nyctalus",
+    "Pipistrellus": "Pipistrellus",
     "Nyctaloid": "Nyctaloid",
     "Pipistrelloid": "Pipistrelloid",
-    "Myotis": "Myotis",
     "Rhinolophus": "Rhinolophus",
     "Plecotus": "Plecotus",
     # Pipistrellus
@@ -106,5 +109,5 @@ def resolve_probat_species(tag_value: str, group_species: bool = False) -> str:
     """Map a tag value to a ProBat species code."""
     value = tag_value
     if group_species:
-        value = BAT_GROUPS.get(value, value)
+        value = bat_group_of(value)
     return PROBAT_SPECIES_CODES.get(value, value)

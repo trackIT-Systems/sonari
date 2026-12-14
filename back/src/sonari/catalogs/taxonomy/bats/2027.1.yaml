@@ -1,0 +1,197 @@
+schema_version: 1
+domain: bats
+reference: EUROBATS Annex I (Res. 9.2 Rev.MoP10, 2026-11); English names MDD v2.5 (2026-07-28)
+deviations: []
+required_names: [de, en]
+taxa:
+  Rfer:
+    scientific: Rhinolophus ferrumequinum
+    names: {de: Große Hufeisennase, en: Greater Horseshoe Bat}
+  Rhip:
+    scientific: Rhinolophus hipposideros
+    names: {de: Kleine Hufeisennase, en: Lesser Horseshoe Bat}
+  Reur:
+    scientific: Rhinolophus euryale
+    names: {de: Mittelmeer-Hufeisennase, en: Mediterranean Horseshoe Bat}
+    aliases: [Reury]
+  Rmeh:
+    scientific: Rhinolophus mehelyi
+    names: {de: Mehely-Hufeisennase, en: "Mehely's Horseshoe Bat"}
+  Rbla:
+    scientific: Rhinolophus blasii
+    names: {de: Blasius-Hufeisennase, en: "Blasius's Horseshoe Bat"}
+    aliases: [Rblas]
+  Bbar:
+    scientific: Barbastella barbastellus
+    names: {de: Mopsfledermaus, en: Western Barbastelle}
+  Msch:
+    scientific: Miniopterus schreibersii
+    names: {de: Langflügelfledermaus, en: "Schreibers's Long-fingered Bat"}
+    aliases: [Mschreib]
+  Tten:
+    scientific: Tadarida teniotis
+    names: {de: Bulldoggfledermaus, en: European Free-tailed Bat}
+  Nnoc:
+    scientific: Nyctalus noctula
+    names: {de: Großer Abendsegler, en: Common Noctule}
+  Nlas:
+    scientific: Nyctalus lasiopterus
+    names: {de: Riesenabendsegler, en: Greater Noctule}
+  Nlei:
+    scientific: Nyctalus leisleri
+    names: {de: Kleiner Abendsegler, en: "Leisler's Noctule"}
+  Eser:
+    scientific: Eptesicus serotinus
+    names: {de: Breitflügelfledermaus, en: Eurasian Serotine}
+    aliases: [Cnephaeus serotinus]
+  Eisa:
+    scientific: Eptesicus isabellinus
+    names: {de: Isabell-Breitflügelfledermaus, en: Meridional Serotine}
+    aliases: [Cnephaeus isabellinus]
+  Eana:
+    scientific: Eptesicus anatolicus
+    names: {de: Anatolische Breitflügelfledermaus, en: Anatolian Serotine}
+    aliases: [Cnephaeus anatolicus]
+  Enil:
+    scientific: Eptesicus nilssonii
+    names: {de: Nordfledermaus, en: Northern Serotine}
+    aliases: [Cnephaeus nilssonii]
+  Vmur:
+    scientific: Vespertilio murinus
+    names: {de: Zweifarbfledermaus, en: Eurasian Particolored Bat}
+  Hsav:
+    scientific: Hypsugo savii
+    names: {de: Alpenfledermaus, en: "Savi's Pipistrelle"}
+  Ppip:
+    scientific: Pipistrellus pipistrellus
+    names: {de: Zwergfledermaus, en: Common Pipistrelle}
+  Ppyg:
+    scientific: Pipistrellus pygmaeus
+    names: {de: Mückenfledermaus, en: Soprano Pipistrelle}
+  Pnat:
+    scientific: Pipistrellus nathusii
+    names: {de: Rauhautfledermaus, en: "Nathusius's Pipistrelle"}
+  Pkuh:
+    scientific: Pipistrellus kuhlii
+    names: {de: Weißrandfledermaus, en: "Kuhl's Pipistrelle"}
+  Phan:
+    scientific: Pipistrellus hanaki
+    names: {de: Hanaks Zwergfledermaus, en: "Hanak's Pipistrelle"}
+    aliases: [Pipistrellus creticus]
+  Mdau:
+    scientific: Myotis daubentonii
+    names: {de: Wasserfledermaus, en: "Daubenton's Myotis"}
+  Mcap:
+    scientific: Myotis capaccinii
+    names: {de: Langfußfledermaus, en: Long-fingered Myotis}
+  Mdas:
+    scientific: Myotis dasycneme
+    names: {de: Teichfledermaus, en: Pond Myotis}
+  Mmyo:
+    scientific: Myotis myotis
+    names: {de: Großes Mausohr, en: Greater Myotis}
+  Mbly:
+    scientific: Myotis blythii
+    names: {de: Kleines Mausohr, en: Lesser Myotis}
+    aliases: [Mblythii]
+  Mpun:
+    scientific: Myotis punicus
+    names: {de: Maghreb-Mausohr, en: Maghreb Myotis}
+  Mmys:
+    scientific: Myotis mystacinus
+    names: {de: Kleine Bartfledermaus, en: Common Whiskered Myotis}
+  Mbra:
+    scientific: Myotis brandtii
+    names: {de: Große Bartfledermaus, en: "Brandt's Myotis"}
+  Mdav:
+    scientific: Myotis davidii
+    names: {de: Steppen-Bartfledermaus, en: "David's Myotis"}
+  Malc:
+    scientific: Myotis alcathoe
+    names: {de: Nymphenfledermaus, en: Alcathoe Whiskered Myotis}
+  Mbec:
+    scientific: Myotis bechsteinii
+    names: {de: Bechsteinfledermaus, en: "Bechstein's Myotis"}
+  Mnat:
+    scientific: Myotis nattereri
+    names: {de: Fransenfledermaus, en: "Natterer's Myotis"}
+  Mesc:
+    scientific: Myotis escalerai
+    names: {de: Iberische Fransenfledermaus, en: "Escalera's Myotis"}
+  Mcry:
+    scientific: Myotis crypticus
+    names: {de: Kryptische Fransenfledermaus, en: Cryptic Myotis}
+  Mnus:
+    scientific: Myotis nustrale
+    names: {de: Korsische Fransenfledermaus, en: Corsican Myotis}
+  Mema:
+    scientific: Myotis emarginatus
+    names: {de: Wimperfledermaus, en: "Geoffroy's Myotis"}
+  Paur:
+    scientific: Plecotus auritus
+    names: {de: Braunes Langohr, en: Brown Long-eared Bat}
+  Paus:
+    scientific: Plecotus austriacus
+    names: {de: Graues Langohr, en: Gray Long-eared Bat}
+  Pmac:
+    scientific: Plecotus macrobullaris
+    names: {de: Alpenlangohr, en: Alpine Long-eared Bat}
+  Pkol:
+    scientific: Plecotus kolombatovici
+    names: {de: Kolombatović-Langohr, en: Mediterranean Long-eared Bat}
+  Psar:
+    scientific: Plecotus sardus
+    names: {de: Sardisches Langohr, en: Sardinian Long-eared Bat}
+  Pgai:
+    scientific: Plecotus gaisleri
+    names: {de: Gaisler-Langohr, en: "Gaisler's Long-eared Bat"}
+  Pten:
+    scientific: Plecotus teneriffae
+    names: {de: Kanaren-Langohr, en: Canary Long-eared Bat}
+  Pnat-complex:
+    scientific: "Pipistrellus nathusii/kuhlii"
+    members: [Pnat, Pkuh]
+  Mmyo-complex:
+    scientific: "Myotis myotis/blythii/punicus"
+    members: [Mmyo, Mbly, Mpun]
+  Mnat-complex:
+    scientific: "Myotis nattereri/crypticus/escalerai/nustrale"
+    members: [Mnat, Mcry, Mesc, Mnus]
+  Eser-complex:
+    scientific: "Eptesicus serotinus/isabellinus"
+    members: [Eser, Eisa]
+  Mmys-complex:
+    scientific: "Myotis mystacinus/brandtii/davidii"
+    aliases: [Mbart, Mmysbra, "Myotis mystacinus/brandtii"]
+    members: [Mmys, Mbra, Mdav]
+  Plecotus:
+    scientific: Plecotus
+    aliases: ["Plecotus auritus/austriacus"]
+    members: [Paur, Paus, Pmac, Pkol, Psar, Pgai, Pten]
+  Myotis:
+    scientific: Myotis
+    aliases: [Myotis spec.]
+    members: [Mdau, Mcap, Mdas, Mmyo, Mbly, Mpun, Mmys, Mbra, Mdav, Malc, Mbec, Mnat, Mesc, Mcry, Mnus, Mema]
+  Nyctalus:
+    scientific: Nyctalus
+    aliases: [Nyctalus spec.]
+    members: [Nnoc, Nlei, Nlas]
+  Pipistrellus:
+    scientific: Pipistrellus
+    aliases: [Pipistrellus spec.]
+    members: [Ppip, Ppyg, Pnat, Pkuh, Phan]
+  Rhinolophus:
+    scientific: Rhinolophus
+    members: [Rfer, Rhip, Reur, Rmeh, Rbla]
+reassign:
+  groups:
+    Pipistrelloid: [Ppip, Ppyg, Pnat, Pkuh, Phan, Hsav, Msch]
+    Nyctaloid: [Nnoc, Nlei, Nlas, Eser, Eisa, Eana, Enil, Vmur, Tten]
+    Myotis: [Mdau, Mcap, Mdas, Mmyo, Mbly, Mpun, Mmys, Mbra, Mdav, Malc, Mbec, Mnat, Mesc, Mcry, Mnus, Mema]
+    Rhinolophus: [Rfer, Rhip, Reur, Rmeh, Rbla]
+    Plecotus: [Paur, Paus, Pmac, Pkol, Psar, Pgai, Pten]
+    Barbastella: [Bbar]
+  stand_ins:
+    Ppip: [Phan]
+    Eser: [Eana]
+call_types: [echo, feeding-buzz, social-call, burst]

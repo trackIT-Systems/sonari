@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Tuple
 
 from ..charts import generate_time_buckets, generate_time_series_chart
 from ..charts.chart_utils import convert_time_period_to_seconds
-from ..constants import BAT_GROUPS
+from sonari.utils.bat_groups import bat_group_of
 from ..data import extract_events_with_datetime
 from ..data.processors import group_events_by_species
 from .base import BaseExportService
@@ -230,12 +230,11 @@ class TimeService(BaseExportService):
     def _group_species_by_category(
         self, events_by_species: Dict[str, List[Dict[str, Any]]]
     ) -> Dict[str, List[Dict[str, Any]]]:
-        """Group species events by their category based on BAT_GROUPS mapping."""
+        """Group species events by the genus label of the bat taxonomy (``bat_group_of``)."""
         grouped_events = defaultdict(list)
 
         for species_tag, events in events_by_species.items():
-            # Look up the species in BAT_GROUPS, default to original species name if not found
-            category = BAT_GROUPS.get(species_tag, species_tag)
+            category = bat_group_of(species_tag)
             grouped_events[category].extend(events)
 
         return dict(grouped_events)

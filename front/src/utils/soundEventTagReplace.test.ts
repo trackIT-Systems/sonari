@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  groupReplaceOptions,
   isReplaceAllTag,
+  isSpeciesOfGroup,
   REPLACE_ALL_TAGS_SENTINEL,
   replaceTagsOfSoundEventAnnotation,
   soundEventAnnotationsForTagReplace,
@@ -156,5 +158,34 @@ describe("replaceTagsOfSoundEventAnnotation", () => {
     const { tagsOf, mutations } = fakeServer([sea(1, [B])]);
     await replaceTagsOfSoundEventAnnotation(sea(1, [B]), [A], { key: "species", value: "C" }, mutations);
     expect(tagsOf(1)).toEqual([B, { key: "species", value: "C" }]);
+  });
+});
+
+describe("groupReplaceOptions", () => {
+  const groups = {
+    Myotis: ["Myotis daubentonii", "Mdau", "Myotis mystacinus/brandtii"],
+    Nyctalus: ["Nyctalus noctula"],
+  };
+
+  it("sums the counts of a group's species and leaves out empty groups", () => {
+    const options = groupReplaceOptions(
+      [
+        { tag: { key: "species", value: "Myotis daubentonii" }, count: 2 },
+        { tag: { key: "species", value: "Myotis mystacinus/brandtii" }, count: 3 },
+        { tag: { key: "species", value: "Eptesicus serotinus" }, count: 5 },
+      ],
+      groups,
+    );
+    expect(options).toEqual([{ group: "Myotis", count: 5 }]);
+  });
+
+  it("matches species tags only", () => {
+    expect(isSpeciesOfGroup({ key: "species", value: "Mdau" }, "Myotis", groups)).toBe(true);
+    expect(isSpeciesOfGroup({ key: "group", value: "Mdau" }, "Myotis", groups)).toBe(false);
+    expect(isSpeciesOfGroup({ key: "species", value: "Mdau" }, "Nyctalus", groups)).toBe(false);
+  });
+
+  it("offers nothing before the groups are loaded", () => {
+    expect(groupReplaceOptions([{ tag: { key: "species", value: "Mdau" }, count: 1 }], {})).toEqual([]);
   });
 });

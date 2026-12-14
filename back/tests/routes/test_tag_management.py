@@ -377,7 +377,8 @@ def test_catalog_names_are_unique_and_cover_ecohub_aliases():
     assert by_scientific["Turdus merula"]["de"] == "Amsel"
     assert by_scientific["Turdus merula"]["group"] == "Bird"
     # YOLOBat short codes and ecohub's misspellings resolve to the right taxon.
-    assert "Mbart" in by_scientific["Myotis mystacinus/brandtii"]["aliases"]
+    assert "Mbart" in by_scientific["Myotis mystacinus/brandtii/davidii"]["aliases"]
+    assert "Myotis mystacinus/brandtii" in by_scientific["Myotis mystacinus/brandtii/davidii"]["aliases"]
     assert "Eptesicus nilsonii" in by_scientific["Eptesicus nilssonii"]["aliases"]
     assert {e["group"] for e in entries} == {"Bat", "Bird", "Amphibian", "Cricket"}
 
@@ -403,7 +404,7 @@ async def test_created_tag_is_linked_to_species_and_group(auth_client: AsyncClie
     assert values["Turdus merula"]["species"]["name_de"] == "Amsel"
 
     [mbart] = [t for t in await _tag_detail(auth_client, key) if t["value"] == "Mbart"]
-    assert mbart["species"]["scientific_name"] == "Myotis mystacinus/brandtii"
+    assert mbart["species"]["scientific_name"] == "Myotis mystacinus/brandtii/davidii"
     assert mbart["group_id"] == groups["Bat"]["id"]
 
     response = await auth_client.get("/api/v1/tags/species/duplicates/")
@@ -451,6 +452,50 @@ async def test_sync_links_existing_tags_but_keeps_manual_groups(
 
     # Running it again changes nothing.
     assert await api.species_catalog.sync_species_catalog(db_session) == (0, 0)
+
+
+@pytest.mark.asyncio
+async def test_sync_renames_a_species_whose_name_became_an_alias(db_session, test_user, monkeypatch):
+    """E.g. "Myotis spec." became "Myotis": the row is renamed, so its tags stay linked."""
+    from sqlalchemy import select
+
+    from sonari import models
+
+    old_name, new_name = _unique("Myotis spec"), _unique("Myotis")
+    species = models.Species(scientific_name=old_name)
+    db_session.add(species)
+    await db_session.flush()
+    tag = models.Tag(key=_unique("species"), value=old_name, created_by_id=test_user.id, species_id=species.id)
+    db_session.add(tag)
+    await db_session.commit()
+
+    entry = {"scientific": new_name, "de": "", "group": "Bat", "aliases": [old_name]}
+    monkeypatch.setattr(api.species_catalog, "load_catalog", lambda: (entry,))
+    await api.species_catalog.sync_species_catalog(db_session)
+    await db_session.commit()
+
+    renamed = await db_session.scalar(select(models.Species).where(models.Species.id == species.id))
+    assert renamed.scientific_name == new_name
+    assert await db_session.scalar(select(models.Tag.species_id).where(models.Tag.id == tag.id)) == species.id
+    assert (await api.species_catalog.find_species(db_session, old_name)).id == species.id
+
+    # Restore the real catalog for the other tests.
+    monkeypatch.undo()
+    await api.species_catalog.sync_species_catalog(db_session)
+    await db_session.commit()
+
+
+@pytest.mark.asyncio
+async def test_species_groups_are_the_taxonomy_genus_labels(auth_client: AsyncClient):
+    response = await auth_client.get("/api/v1/tags/species/groups/")
+    assert response.status_code == 200, response.text
+    groups = response.json()
+    assert set(groups) == {"Myotis", "Nyctalus", "Pipistrellus", "Plecotus", "Rhinolophus"}
+    # Old stored names and codes both count; a merged class belongs to its genus.
+    assert {"Myotis daubentonii", "Mdau", "Myotis mystacinus/brandtii", "Mbart"} <= set(groups["Myotis"])
+    assert "Pnat-complex" in groups["Pipistrellus"]
+    # Genera without a genus label have no group.
+    assert not any("Eptesicus serotinus" in values or "Hypsugo savii" in values for values in groups.values())
 
 
 @pytest.mark.asyncio

@@ -20,6 +20,7 @@ import {
 } from "@/utils/keyboard";
 import { isTagVisible } from "@/utils/passes";
 import { groupReplaceOptions } from "@/utils/soundEventTagReplace";
+import useSpeciesGroups from "@/hooks/api/useSpeciesGroups";
 import type { TagVisibilityFilter } from "@/utils/passes";
 
 function NoTags() {
@@ -39,7 +40,7 @@ export function TagReplacePanel({
 }: {
   taskTags: { tag: Tag; count: number }[];
   onReplaceTag: (oldTag: Tag | null, newTag: Tag) => void;
-  /** Replace all species of a group (Myotis, Nyctaloid, Pipistrelloid) with the group tag. */
+  /** Replace all species of a group (a genus label such as Myotis or Nyctalus) with the group tag. */
   onReplaceGroup?: (group: string) => void;
 }) {
   const [selectedTagWithCount, setSelectedTagWithCount] = useState<{ tag: Tag; count: number } | null>(null);
@@ -50,9 +51,10 @@ export function TagReplacePanel({
     [taskTags]
   );
 
+  const speciesGroups = useSpeciesGroups();
   const groupOptions = useMemo(
-    () => (onReplaceGroup ? groupReplaceOptions(taskTags) : []),
-    [taskTags, onReplaceGroup],
+    () => (onReplaceGroup ? groupReplaceOptions(taskTags, speciesGroups) : []),
+    [taskTags, onReplaceGroup, speciesGroups],
   );
 
   const allOptions = useMemo(() => {

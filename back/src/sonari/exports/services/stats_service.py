@@ -8,7 +8,7 @@ from typing import Any, Dict, List
 
 from fastapi.responses import StreamingResponse
 
-from ..constants import BAT_GROUPS
+from sonari.utils.bat_groups import bat_group_of
 from ..data import get_filtered_annotation_tasks
 from ..utils import create_csv_streaming_response, extract_tag_set, find_matching_tags
 from .base import BaseExportService
@@ -115,8 +115,7 @@ class StatsService(BaseExportService):
             if group_species:
                 grouped_tags = set()
                 for tag in found_tags:
-                    # Look up the species in BAT_GROUPS, default to original tag if not found
-                    category = BAT_GROUPS.get(tag, tag)
+                    category = bat_group_of(tag)
                     grouped_tags.add(category)
                 found_tags = grouped_tags
 

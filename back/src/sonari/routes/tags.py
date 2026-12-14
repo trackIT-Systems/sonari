@@ -9,6 +9,7 @@ from sonari.filters.tags import TagFilter
 from sonari.routes.dependencies import CurrentUser, Session
 from sonari.routes.dependencies.auth import create_authenticated_router
 from sonari.routes.types import Limit, Offset
+from sonari.utils.bat_groups import bat_group_species
 
 __all__ = [
     "get_tags_router",
@@ -162,6 +163,15 @@ def get_tags_router() -> APIRouter:
     async def get_species_duplicates(session: Session):
         """Species named by several tags (e.g. in German and Latin), to merge."""
         return await api.tag_management.get_species_with_several_tags(session)
+
+    @tags_router.get("/species/groups/", response_model=dict[str, list[str]])
+    async def get_species_groups():
+        """Bat groups (the taxonomy's genus labels) with the species tag values in each.
+
+        Used by "replace with group": a species tag whose value is listed under a
+        group is replaced by the tag ``group:<group>``.
+        """
+        return bat_group_species()
 
     # ------------------------------------------------------------------
     # Tag groups

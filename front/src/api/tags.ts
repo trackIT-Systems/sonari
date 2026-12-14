@@ -83,6 +83,11 @@ const TagMergeResultSchema = z.object({
 
 export type TagMergeResult = z.infer<typeof TagMergeResultSchema>;
 
+const SpeciesGroupsSchema = z.record(z.string(), z.array(z.string()));
+
+/** Group → species tag values that belong to it. */
+export type SpeciesGroups = z.infer<typeof SpeciesGroupsSchema>;
+
 const DEFAULT_ENDPOINTS = {
   get: "/api/v1/tags/",
   create: "/api/v1/tags/",
@@ -91,6 +96,7 @@ const DEFAULT_ENDPOINTS = {
   merge: "/api/v1/tags/merge/",
   shortcuts: "/api/v1/tags/shortcuts/",
   speciesDuplicates: "/api/v1/tags/species/duplicates/",
+  speciesGroups: "/api/v1/tags/species/groups/",
   groups: "/api/v1/tags/groups/",
   group: "/api/v1/tags/groups/detail/",
   presets: "/api/v1/tags/presets/",
@@ -189,6 +195,12 @@ export function registerTagAPI(
     return z.array(SpeciesTagsSchema).parse(response.data);
   }
 
+  /** Bat groups (the taxonomy's genus labels) with the species tag values in each. */
+  async function getSpeciesGroups(): Promise<SpeciesGroups> {
+    const response = await instance.get(endpoints.speciesGroups);
+    return SpeciesGroupsSchema.parse(response.data);
+  }
+
   async function getGroups(): Promise<TagGroup[]> {
     const response = await instance.get(endpoints.groups);
     return z.array(TagGroupSchema).parse(response.data);
@@ -246,6 +258,7 @@ export function registerTagAPI(
     getShortcuts,
     setShortcut,
     getSpeciesDuplicates,
+    getSpeciesGroups,
     getGroups,
     createGroup,
     updateGroup,

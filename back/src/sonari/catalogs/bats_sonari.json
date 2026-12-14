@@ -1,0 +1,30 @@
+{
+ "description": "Sonari-only additions to the bat taxonomy (taxonomy/bats/<version>.yaml). Names that stored tags still use but the taxonomy doesn't list, so those tags keep resolving. They are never offered as choices. generate_bat_catalog merges this file into species.json.",
+ "aliases": {
+  "Bbar": ["Barbastellus barbastellus"],
+  "Enil": ["Eptesicus nilsonii"],
+  "Mbra": ["Brandtfledermaus"],
+  "Mmys-complex": ["Myotis brandtii/mystacinus", "Bartfledermäuse"],
+  "Myotis": ["Myotis sp.", "Mausohrfledermäuse (unbestimmt)"],
+  "Nyctalus": ["Nyctalus sp.", "Abendsegler (unbestimmt)"],
+  "Pipistrellus": ["Pipistrellus sp.", "Zwergfledermäuse (unbestimmt)"],
+  "Plecotus": ["Plecotus spec.", "Plecotus sp.", "Langohren"]
+ },
+ "legacy": [
+  {
+   "scientific": "Myotini",
+   "de": "Myotis-Rufgruppe",
+   "aliases": []
+  },
+  {
+   "scientific": "Nyctaloid",
+   "de": "Nyctaloide Rufgruppe",
+   "aliases": ["Nyctaloide"]
+  },
+  {
+   "scientific": "Pipistrelloid",
+   "de": "Pipistrelloide Rufgruppe",
+   "aliases": ["Pipistrelloide"]
+  }
+ ]
+}

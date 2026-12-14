@@ -78,6 +78,10 @@
         "description": "The species overview shows in how many tasks and recordings each species occurs."
       },
       {
+        "title": "Bat species from the taxonomy",
+        "description": "Sonari now knows every bat class of the new 28-class model, with German and English names. “Group species” in the exports and “Replace with group” in the Annotate view group bats by genus: Myotis, Nyctalus, Pipistrellus, Plecotus and Rhinolophus. Nyctaloid and Pipistrelloid are gone; Eptesicus, Vespertilio, Hypsugo and other genera without a genus group stay as species. Existing group tags keep their value."
+      },
+      {
         "title": "Fixes",
         "description": "Replacing tags with a tag the sound event already has no longer leaves it untagged. While the next page of tasks loads, the previous page's tasks are no longer shown in its place. The Tags page loads quickly on large databases. The measure tool on the selected sound event's spectrogram places its markers under the cursor again on high resolution screens. The Annotate button opens a large project right away again."
       }
