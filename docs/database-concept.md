@@ -720,7 +720,7 @@ behind (§8.7):
 | rejection | a human link with `source_class = rejected`: the user rejected this tag on this event (§8.8) |
 | stage | `detector`, `species_list` or `passes` |
 | model-owned event | a live event whose `created_by_id` is a model user |
-| box | an event written by a model with a box index: `detector_user_id` and `detector_box_index` are set (§8.2) |
+| box | an event written by a model with a box index: `detector_user_id`, `detector_run_id` and `detector_box_index` are set (§8.2) |
 | revision | one write of model labels by ecohub into a run: the first write (`analyze`), a re-apply after a species list change, or a patch bundle |
 
 Sonari gets one constant, `MODEL_USERNAMES = {"yolobat", "birdedge", "anuravox"}`. It
@@ -738,7 +738,8 @@ CREATE TABLE postprocess_revision (
   ecohub_run_id      int NOT NULL,         -- ecohub ProcessorRun.id
   ecohub_revision_id int,                  -- ecohub PostprocessRevision.id (ecohub#383) whose species list
                                            -- the write used; NULL = the run's list before any revision
-  trigger            varchar(16) NOT NULL, -- analyze | user | import | bundle
+  trigger            varchar(16) NOT NULL, -- analyze | user | import | bundle; the revision's trigger:
+                                           -- analyze only with ecohub_revision_id NULL
   detail             text,                 -- e.g. bundle version, who changed the species list
   created_on         timestamptz NOT NULL,
   CONSTRAINT uq_postprocess_revision UNIQUE NULLS NOT DISTINCT (ecohub_run_id, ecohub_revision_id)
@@ -746,6 +747,7 @@ CREATE TABLE postprocess_revision (
 
 ALTER TABLE sound_event_annotation
   ADD COLUMN detector_user_id   uuid,  -- model user that wrote the box; never changes, unlike created_by_id
+  ADD COLUMN detector_run_id    int,   -- ecohub ProcessorRun.id of the first write that made the box
   ADD COLUMN detector_box_index int;   -- index of the box in the detector stage of its file (sonarix#61);
                                        -- NULL once a user moves the box (§8.8)
 
@@ -766,7 +768,7 @@ ALTER TABLE "user"
 - The `CHECK` constraints on the value lists and the foreign keys on
   `postprocess_revision_id` and `detector_user_id` are added `NOT VALID`, then validated in
   a second statement, which doesn't block writes.
-- `ecohub_run_id` and `ecohub_revision_id` are plain integers without a foreign key:
+- `ecohub_run_id`, `ecohub_revision_id` and `detector_run_id` are plain integers without a foreign key:
   ecohub's tables live in another database. This assumes one ecohub host writes into each
   Sonari database.
 - `postprocess_revision_id` gets no index: revisions are never deleted.
@@ -777,7 +779,8 @@ CREATE UNIQUE INDEX CONCURRENTLY uq_sound_event_annotation_box
   ON sound_event_annotation (annotation_task_id, detector_user_id, detector_box_index)
   WHERE superseded_on IS NULL AND detector_box_index IS NOT NULL;
 ```
-Versions (`superseded_on` set) and events without a box index stay out of it.
+Versions (`superseded_on` set) and events without a box index stay out of it. The run isn't
+part of the index: a first write clears the indexes of older boxes in the task (§8.7).
 
 **Unique index on links**, replacing `uq_sound_event_annotation_tag_sound_event_annotation_id`:
 1. Find links that would collide under the new rule (pairs with `created_by_id` NULL, from
@@ -798,7 +801,7 @@ It stays a unique index, not a constraint. Nothing uses `ON CONFLICT` on this ta
 `NULLS NOT DISTINCT`. For SQLite the migration builds a unique index on
 `COALESCE(created_by_id, '')` and `COALESCE(source_class, '')` instead.
 
-**Versions** copy the two new event columns and the three new link columns. `capture` and
+**Versions** copy the three new event columns and the three new link columns. `capture` and
 `save` in [services/sound_event_history.py](../back/src/sonari/services/sound_event_history.py)
 read and insert them with the other columns. Reset reads them back (§8.9).
 
@@ -812,6 +815,10 @@ this rule in one place.
 
 - Every model link carries its own confidence: species and `type:` links alike, and per
   stage, so detector and species list keep separate values.
+- Which confidence: a detector species link `max(scores)`, a species-list link the
+  reassigned probability, the pass label (a species link with `source_class = passes`) the
+  pass's `label_prob`, a `type:` link `call_type_prob`. `pass:` and `pass_state:` links get
+  NULL.
 - New writes (ecohub#380) no longer create `detection_confidence:*` /
   `species_confidence:*` features. Old rows keep theirs; there's no backfill.
 - Readers take the link's confidence and fall back to the features for old rows:
@@ -854,8 +861,11 @@ The resolver (sonari#151) decides per event, in this order:
 ### 8.7 Write strategy
 
 **Box index.** At the first write, every event gets `detector_user_id` (the model user) and
-`detector_box_index`: the index of its box in the detector stage of its file, as served by
-`GET /sonarix/detections/{job_id}`. sonarix#61 aligns a postprocess result's `stage_labels`
+`detector_run_id` (the ecohub run) and `detector_box_index`: the index of its box in the
+detector stage of its file, as served by `GET /sonarix/detections/{job_id}`. The index is the
+box's position in that stage **before** ecohub filters anything: paths that drop boxes, such
+as the threshold filter on cached detections in the dedup path (`enqueue_sonari_refresh` in
+ecohub's `dedup.py`), keep the original positions. sonarix#61 aligns a postprocess result's `stage_labels`
 with that stage by index, so a revision finds its events by index, not by bounds. For
 `pipeline` bundles ecohub writes one event per box and stops merging boxes with identical
 coords (`event_specs` in ecohub's `sonari_writer.py`); this is requirement 1 of Data
@@ -863,20 +873,27 @@ contracts §5. Bundles without `pipeline` keep merging and leave the index NULL:
 revisions.
 
 **First write** (`analyze` job, ecohub#380). Same shape as today's bulk write (backend#30):
-1. Find or insert the `postprocess_revision` row `(run, revision, 'analyze')`. `revision` is
+0. If the task holds live boxes of the model user from a newer run (`detector_run_id`
+   greater than this run), drop the write. In Overwrite Mode every run writes into the same
+   Sonari project (`annotation_project_name` leaves the run id out), so a late result of run
+   N must not replace run N+1's events.
+1. Find or insert the `postprocess_revision` row `(run, revision, trigger)`. `revision` is
    the ecohub revision whose species list the job was submitted with, NULL for the run's
    list before any revision. An analyze job that runs late with a newer list therefore
-   belongs to that newer revision, not to `(run, NULL)`.
+   belongs to that newer revision, not to `(run, NULL)`. The trigger belongs to the
+   revision: `analyze` for `(run, NULL)`, otherwise the revision's own trigger from
+   ecohub's `PostprocessRevision`, so a re-apply and a late analyze write of the same
+   revision record the same trigger, whichever comes first.
 2. Delete the model user's model-owned live events in the task. This is today's ORM delete;
    the hook keeps versions out of it.
 3. Set `detector_box_index` to NULL on the model user's surviving (human-owned) live events
    in the task. Their indexes belong to the previous detector stage, and the new boxes
    reuse the index values.
-4. Insert one event per box with `detector_user_id`, `detector_box_index` and the links for
+4. Insert one event per box with `detector_user_id`, `detector_run_id`, `detector_box_index` and the links for
    all stages, with `source_class`, `confidence` and `postprocess_revision_id`, and no
    confidence features.
-5. The task clone (`_clone_annotations_from_project`) copies the two event columns and the
-   three link columns.
+5. The task clone (`_clone_annotations_from_project`) copies the three event columns and
+   the three link columns.
 
 Human-owned events survive the delete, as today. The duplicates this can create next to
 them stay a known side effect (§7.0). They keep the labels they had.
@@ -884,6 +901,8 @@ them stay a known side effect (§7.0). They keep the labels they had.
 **Revision** (re-apply after a species list change or a patch bundle, ecohub#383/#385).
 The detector stage doesn't change, so the boxes are those of the first write.
 1. Find or insert the `postprocess_revision` row `(run, revision, 'user' | 'import' | 'bundle', detail)`.
+   A revision only writes to boxes of its own run (`detector_run_id = :run`): in Overwrite
+   Mode a late revision of run N finds none of run N+1's boxes and changes nothing.
 2. One transaction per task. Replace the model's species-list and pass links of the
    matched events, `pass:` and `pass_state:` tags included:
    ```sql
@@ -892,6 +911,7 @@ The detector stage doesn't change, so the boxes are those of the first write.
    WHERE t.sound_event_annotation_id = e.id
      AND e.annotation_task_id = :task
      AND e.detector_user_id = :model_user_id
+     AND e.detector_run_id = :run
      AND e.detector_box_index = ANY(:box_indexes)
      AND e.superseded_on IS NULL
      AND t.created_by_id = :model_user_id
@@ -906,6 +926,7 @@ The detector stage doesn't change, so the boxes are those of the first write.
      ON l.box_index = e.detector_box_index
    WHERE e.annotation_task_id = :task
      AND e.detector_user_id = :model_user_id
+     AND e.detector_run_id = :run
      AND e.superseded_on IS NULL;
    ```
    The box index (§8.2) serves the lookup. Moved boxes (index NULL) and boxes whose event
@@ -935,6 +956,9 @@ The detector stage doesn't change, so the boxes are those of the first write.
     tag. The model links stay. The rejection hides that tag's model links in every stage,
     including links a later revision writes, so a re-apply never brings the label back.
   - If the tag has human links only, × deletes them as today.
+  - `pass:` and `pass_state:` tags never get a rejection: × deletes their links as today.
+    A pass id holds within one revision only, so a rejection of `pass:p1` would hide the
+    next revision's `p1`, which is a different pass.
   - The version is written first, as today. The user then sets the correct label.
 - **Moving or resizing a box** sets `detector_box_index` to NULL. The box is the user's from
   then on: revisions no longer find it, and it keeps the model labels it has.
@@ -950,8 +974,15 @@ For one event or a selection:
    labels, the rejections and, if the user moved it, the moved box.
 2. If the user moved the box (`detector_user_id` set, `detector_box_index` NULL), restore
    from the event's **latest version with a box index**, i.e. its state just before the
-   first move: the geometry (this settles sonari#154 task 2: geometry resets too), the box
-   index, and the model links. Revisions find the box again from then on.
+   first move: the geometry (this settles sonari#154 task 2: geometry resets too) and the
+   model links. The box index comes back only if both hold:
+   - the version's `detector_run_id` equals the newest `detector_run_id` among the model
+     user's live events in the task (ecohub run ids only grow), so the index refers to the
+     current detector stage;
+   - no live event in the task holds that index for the model user.
+
+   Then revisions find the box again. Otherwise the box keeps no index and stays out of
+   revisions, e.g. after a re-import gave its index to a new box.
 3. Delete the human links, rejections included, on keys the model writes: `species`,
    `type`, `pass`, `pass_state`. Other human tags stay.
 4. Set `created_by_id` back to `detector_user_id`.
@@ -996,7 +1027,9 @@ used (§8.12).
   sees a change after the migration. It applies wherever a species is shown: annotation
   view, task table, filters, tag pickers.
 - Code to name goes through `catalogs/species.json`, generated from the taxonomy
-  (sonari#155).
+  (sonari#155). It holds class codes of merged classes too (`Mbart`, `Plecotus`):
+  species-list and pass labels can be a class code (S0-l), and display, search and exports
+  have to resolve them.
 - Exports (ProBat and others) write scientific names through the catalog.
   `services/detector_taxonomy.py` and the prediction corrections read codes.
 - Search, filters and tag pickers accept a code or any name and find the code.
