@@ -178,6 +178,9 @@ imports. Both are exact lookups on the feature primary key `(sound_event_annotat
 instead of a `LIKE`. This fixes the wrong-species match and removes most of the per-row
 cost. It's the same change in three places (filter, median filter, tag stats).
 
+> **Decided in §8.4:** the column comes with the model labels per stage (sonari#150),
+> and new writes put confidence only on the link.
+
 **Step 2: with ecohub, optional.** Add `confidence float8 NULL` to
 `sound_event_annotation_tag`, the row that already says "this event has this species". The
 filters then need one join, with no feature and no user lookup. Requires:
@@ -628,6 +631,9 @@ on `superseded_on` fails, unless it opted in.
 
 ### 7.4 GUANO backfill on request
 
+> **Superseded by §8.12:** GUANO stays only as an option of the corrections export;
+> the backfill and its versions are removed.
+
 For edits made before versions existed, the original predictions can only come from the
 GUANO files.
 - "Load predictions from GUANO" per project starts the backfill. It reuses the matching
@@ -661,6 +667,306 @@ Raise the `sonari` pin to a version with §7.3, and deploy it together with Sona
 Stop ecohub during the migration window, so an old ecohub doesn't run against the new
 schema.
 
+## 8. Model labels per stage (sonari#149)
+
+Status: design, decided on the Sonari side 2026-12-14; waiting for the ecohub side
+(ecohub#380) to agree · Spec: backend#46 (D9, S0-b, S0-c, S0-p, S0-q), wiki "Data
+contracts" §5 · Implemented by: sonari#150 (migration), sonari#151 (label resolution),
+sonari#154 (reset), sonari#155/#156 (species codes), ecohub#380 (first write),
+ecohub#383/#385 (revisions).
+
+### 8.0 What changes
+
+Today every box has one model label, from the detector. With `pipeline` bundles ecohub
+writes up to three per box: detector, species list and passes. Every event of the new
+model gets a species and a `type:` tag (S0-q). A human label wins over every stage (D9).
+The current schema can't hold this:
+- The unique constraint `(sound_event_annotation_id, tag_id, created_by_id)` rejects
+  the same species from two stages, e.g. detector and species list both saying `Mdau`.
+- Confidence lives in features named after the tag value
+  (`detection_confidence:<species>`), so there is one confidence per tag, not per stage.
+- Nothing records which run or re-apply produced a label.
+
+### 8.1 Terms
+
+| Term | Meaning |
+|---|---|
+| model user | `yolobat`, `birdedge` or `anuravox`, created by migration `842d7a951667`. ecohub writes every model label as one of them (every yolobat variant as `yolobat`). |
+| model link | a tag link whose `created_by_id` is a model user |
+| human link | a tag link by any other user |
+| stage | `detector`, `species_list` or `passes` |
+| model-owned event | a live event whose `created_by_id` is a model user |
+| revision | one write of model labels by ecohub into a run: the first write (`analyze`), a re-apply after a species list change, or a patch bundle |
+
+Sonari gets one constant, `MODEL_USERNAMES = {"yolobat", "birdedge", "anuravox"}`. It
+replaces `ML_CONFIDENCE_USERNAMES` (which lacks `anuravox`) and the literal `"birdedge"` /
+`"yolobat"` checks that mean "is a model". There's no column on `user`: a new model needs
+a Sonari migration for its user anyway, and that migration updates the constant too.
+
+### 8.2 Schema (sonari#150)
+
+One migration, in the same release as the tag code migration (sonari#156, S0-c):
+
+```sql
+CREATE TABLE postprocess_revision (
+  id                 serial PRIMARY KEY,
+  ecohub_run_id      int NOT NULL,         -- ecohub ProcessorRun.id
+  ecohub_revision_id int,                  -- ecohub PostprocessRevision.id (ecohub#383); NULL = first write of the run
+  trigger            varchar(16) NOT NULL, -- analyze | user | import | bundle
+  detail             text,                 -- e.g. bundle version, who changed the species list
+  created_on         timestamptz NOT NULL,
+  CONSTRAINT uq_postprocess_revision UNIQUE NULLS NOT DISTINCT (ecohub_run_id, ecohub_revision_id)
+);
+
+ALTER TABLE sound_event_annotation_tag
+  ADD COLUMN source_class            varchar(16), -- detector | species_list | passes | human; NULL: see §8.3
+  ADD COLUMN confidence              float8,
+  ADD COLUMN postprocess_revision_id int;         -- FK to postprocess_revision(id)
+
+ALTER TABLE annotation_project
+  ADD COLUMN default_stage varchar(16) NOT NULL DEFAULT 'passes';         -- detector | species_list | passes
+
+ALTER TABLE "user"
+  ADD COLUMN species_display varchar(16) NOT NULL DEFAULT 'scientific';   -- code | scientific | de | en
+```
+
+**Without long locks:**
+- Nullable columns and columns with a constant default don't rewrite the table.
+- The `CHECK` constraints on the value lists and the foreign key on
+  `postprocess_revision_id` are added `NOT VALID`, then validated in a second statement,
+  which doesn't block writes.
+- `ecohub_run_id` and `ecohub_revision_id` are plain integers without a foreign key:
+  ecohub's tables live in another database. This assumes one ecohub host writes into each
+  Sonari database.
+- `postprocess_revision_id` gets no index: revisions are never deleted.
+
+**Unique constraint**, replacing `uq_sound_event_annotation_tag_sound_event_annotation_id`:
+1. Find links that would collide under the new rule (pairs with `created_by_id` NULL, from
+   old imports) and delete exact duplicates. A failed `CONCURRENTLY` build leaves an
+   invalid index behind, so this check comes first.
+2. Outside a transaction (Alembic `autocommit_block`):
+   ```sql
+   CREATE UNIQUE INDEX CONCURRENTLY uq_sound_event_annotation_tag_stage
+     ON sound_event_annotation_tag (sound_event_annotation_id, tag_id, created_by_id, source_class)
+     NULLS NOT DISTINCT;
+   ```
+3. Drop the old constraint (short lock). The new index starts with
+   `sound_event_annotation_id`, so it serves lookups by event as the old one did.
+
+It stays a unique index, not a constraint. Nothing uses `ON CONFLICT` on this table
+(ecohub's writers checked at ecohub f7ba390f). In the model:
+`Index(..., unique=True, postgresql_nulls_not_distinct=True)`. SQLite has no
+`NULLS NOT DISTINCT`. For SQLite the migration builds a unique index on
+`COALESCE(created_by_id, '')` and `COALESCE(source_class, '')` instead.
+
+**Versions** copy the three new link columns. `capture` and `save` in
+[services/sound_event_history.py](../back/src/sonari/services/sound_event_history.py)
+read and insert them with the other link columns. Otherwise a version would show every
+model label as `detector`, and two stages with the same tag would collide.
+
+### 8.3 NULL `source_class`
+
+NULL means `detector` when the link's author is a model user, and `human` otherwise.
+There's no backfill. Every read goes through the resolver from sonari#151, which applies
+this rule in one place.
+
+### 8.4 Confidence
+
+- Every model link carries its own confidence: species and `type:` links alike, and per
+  stage, so detector and species list keep separate values.
+- New writes (ecohub#380) no longer create `detection_confidence:*` /
+  `species_confidence:*` features. Old rows keep theirs; there's no backfill.
+- Readers take the link's confidence and fall back to the features for old rows:
+  - confidence and median filters ([filters/annotation_tasks.py](../back/src/sonari/filters/annotation_tasks.py));
+  - tag stats ([api/annotation_tasks.py](../back/src/sonari/api/annotation_tasks.py));
+  - bulk tag replace;
+  - history (`confidence_for`), prediction stats and prediction corrections;
+  - exports (ProBat, MultiBase, dump, extractors).
+- This is §2.1 step 2. It answers open question 4: per-tag confidence on every model link.
+
+### 8.5 Passes
+
+- A pass is written as tags `pass:<id>` (id unique within the recording) and
+  `pass_state:<state>`, by the model user with `source_class = passes`.
+  `front/src/utils/passes.ts` already groups by `pass`.
+- The pass label is a species link with `source_class = passes`.
+- The `pass_state` values come from yolobat (yolobat#7/#8). Sonari stores them as they are
+  and doesn't validate them.
+- No pass entity yet; it comes with the new layout.
+
+### 8.6 Default stage
+
+- `annotation_project.default_stage`, default `passes`. Only Sonari sets it, in the project
+  settings, through the endpoint from sonari#151. ecohub never writes it.
+- The stage chosen in a task is view state.
+- When an event has no label in the chosen stage, the resolver (sonari#151) falls back:
+  passes, then species list (marked "no pass"), then detector.
+
+### 8.7 Write strategy
+
+**Ownership rule:** a model-owned event belongs to the model, and ecohub may rewrite its
+labels. A human-owned event belongs to the user, and ecohub leaves it alone. Every user
+edit makes the editor the owner (`mark_as_edited_by_user`, as today). A reset hands the
+event back (§8.9).
+
+**First write** (`analyze` job, ecohub#380). Same shape as today's bulk write (backend#30):
+1. Insert one `postprocess_revision` row: `(run, NULL, 'analyze')`.
+2. Delete the model user's live events in the task. This is today's ORM delete; the hook
+   keeps versions out of it.
+3. Insert the events and their links for all stages, with `source_class`, `confidence`
+   and `postprocess_revision_id`, and no confidence features.
+4. The task clone (`_clone_annotations_from_project`) copies the three link columns.
+
+Human-owned events survive the delete, as today. The duplicates this can create next to
+them stay a known side effect (§7.0).
+
+**Revision** (re-apply after a species list change or a patch bundle, ecohub#383/#385).
+The detector stage doesn't change, so the boxes are those of the first write.
+1. Insert one `postprocess_revision` row: `(run, revision, 'user' | 'import' | 'bundle', detail)`.
+2. One transaction per task. Lock the task's model-owned live events first:
+   ```sql
+   SELECT id, geometry FROM sound_event_annotation
+   WHERE annotation_task_id = :task AND superseded_on IS NULL
+     AND created_by_id IN (:model_user_ids)
+   FOR UPDATE;
+   ```
+3. Match each box of the result to a locked event by its bounds, read from the geometry
+   JSON (`geometry_bounds`), with a tolerance of 1e-6 (as `_BOUNDS_TOLERANCE`). A box
+   without a match is skipped: a user moved, edited or deleted it. The geometry columns
+   (§7.2) are not a prerequisite.
+4. For each matched event, per stage `species_list` and `passes`:
+   - same tag as before: update `confidence` and `postprocess_revision_id`;
+   - a different tag: replace the link;
+   - the stage gives no label any more (e.g. a dissolved pass): delete the link;
+   - the stage gives a new label: insert it.
+
+   This includes the `pass:` and `pass_state:` tags. Detector links aren't touched.
+5. Never insert or delete events, never touch human links, never write versions (S0-b).
+   The revision id on the link is the record.
+6. Versions share task and bounds with their event, so every statement goes through the
+   ORM entity or joins with `live()`. Never a bare update on `sound_event_annotation_tag`.
+
+**Concurrent user edits.** `capture()` in Sonari's edit routes locks the edited events
+`FOR UPDATE`, so an edit and a revision on the same event run one after the other:
+- **User first:** ecohub's lock waits, then Postgres re-checks the `WHERE` on the
+  changed row, sees a human owner and skips the event.
+- **ecohub first:** the edit waits for that task's transaction (well under a second), then
+  applies on top of the new labels.
+
+Without the locks, ecohub could read "model-owned", the user rejects a label, and ecohub
+writes it back onto a human-owned event without anyone noticing. A check inside ecohub's
+write statement alone doesn't close this: it doesn't see an uncommitted edit, and an
+insert waits for no lock.
+
+### 8.8 User edits
+
+- **Adding a label** writes a human link (`source_class = human`). Model links stay; the
+  human label wins in every stage (sonari#151). Adding a tag the event already has is
+  refused, as today.
+- **× on a label rejects it, as before.** `remove_tag` deletes every link of that tag on the
+  event: every stage and every author. Their confidence goes with them. The version is
+  written first, as today. The user then sets the correct label.
+- **Every edit** (geometry, tags, ×) makes the user the owner, so revisions skip the event.
+  `mark_as_edited_by_user` keeps deleting old confidence features as today. Model links
+  that survive the edit keep their link confidence.
+
+### 8.9 Reset to model label (sonari#154)
+
+For one event or a selection:
+1. Save the current state as a version with `version_reason = reset`. It holds the human
+   labels and, if the user moved it, the moved box.
+2. Restore the model's state from the event's **latest version owned by a model user**,
+   which is the state just before a user took the event over:
+   - the model's geometry, so the box matches the detector box again (this settles
+     sonari#154 task 2: geometry resets too);
+   - the model links, with `source_class`, `confidence` and `postprocess_revision_id`.
+3. Delete the human links on keys the model writes: `species`, `type`, `pass`,
+   `pass_state`. Other human tags stay.
+4. Set the owner back to the model user, so revisions update the event again.
+
+Reset isn't offered for events without such a version: boxes drawn by a human, and events
+edited before versions existed. GUANO versions are never used (§8.12).
+
+The restored labels are those of the revision in force when the user took over. If a
+revision ran in between, the event shows older labels until the next one. The history
+shows the revision of each label, so this is visible.
+
+### 8.10 History and correction stats
+
+- **API:** `SoundEventVersionTag` and the live event's tags get `source_class`,
+  `confidence` (link first, then features) and the revision: run id, trigger,
+  `created_on`, `detail`.
+- **UI** (`AnnotationTaskHistory.tsx`, `soundEventTimeline.ts`):
+  - the source of each model label, e.g. "run 812, first analysis", "run 812, re-apply
+    after a species list change", "run 812, bundle 2027.1.2";
+  - a hint when a label comes from an older revision than the newest one of its run;
+  - `reset` shown as "reset to model label".
+- **What the timeline can't show:** revisions update labels in place and write no
+  versions (S0-b), so the timeline shows only the current revision of a model label.
+  When a user edits, the version keeps the model labels of that moment, with their
+  revision.
+- **Correction stats** (`prediction_history`):
+  - evaluate one stage: the project default, or the `stage` parameter from sonari#151;
+  - a prediction is a model link of that stage, or for old rows, as today, a confidence
+    feature;
+  - a corrected event is one with a version;
+  - GUANO isn't read any more (§8.12).
+
+### 8.11 Species codes (S0-p, sonari#155/#156)
+
+- Bat `species:` tags store taxonomy codes (`species:Ppip`); sonari#156 migrates existing
+  tags.
+- Each user picks the display in `user.species_display`, default `scientific`, so nobody
+  sees a change after the migration. It applies wherever a species is shown: annotation
+  view, task table, filters, tag pickers.
+- Code to name goes through `catalogs/species.json`, generated from the taxonomy
+  (sonari#155).
+- Exports (ProBat and others) write scientific names through the catalog.
+  `services/detector_taxonomy.py` and the prediction corrections read codes.
+- Search, filters and tag pickers accept a code or any name and find the code.
+
+### 8.12 GUANO only in the corrections export
+
+Decided 2026-12-14. This needs its own Sonari ticket, separate from sonari#150.
+- The corrections CSV export reads the history by default and offers the GUANO files as
+  an option.
+- The correction stats read versions only.
+- "Load predictions from GUANO" goes: button, endpoint and background task. A migration
+  deletes the existing `guano` versions and the `prediction_backfill` table. They can be
+  rebuilt from the GUANO files, which the export reads directly.
+- Reset never uses GUANO.
+
+This supersedes §7.4.
+
+### 8.13 Compatibility with ecohub at its current pin (2026.11.3)
+
+| What today's ecohub does | Against the migrated schema |
+|---|---|
+| inserts tag links without the new columns | `source_class` NULL, read as `detector` (§8.3); `confidence` NULL, readers fall back to the features |
+| writes confidence features | read as the fallback |
+| deletes the detector's events on re-import (ORM) | unchanged; versions stay out of it |
+| clones tasks, copying tag links | the new columns aren't copied, so they read as NULL until ecohub#380 |
+| never writes the same (event, tag, user) twice; no `ON CONFLICT` | the new unique index doesn't reject anything it writes |
+| writes scientific names | the sonari#156 migration runs again after ecohub#397 |
+
+**Test for sonari#150.** Run ecohub's batch writer (`sonari_bulk.py`, `sonari_writer.py`)
+at the current pin against a migrated copy: a first write, a re-import and a task clone.
+Compare the events, tags and features with the same run before the migration.
+
+### 8.14 Deploy order (S1)
+
+1. Sonari with sonari#150 and #156 on every host. Stop ecohub during the migration
+   window, as in §7.5.
+2. ecohub with ecohub#380 and #397, with the `sonari` pin raised.
+3. Run the sonari#156 migration again. It's idempotent and picks up names written in
+   between.
+
+### 8.15 Not in this design
+
+- Geometry as columns (§7.2): not needed for matching boxes.
+- A pass entity, passes across files.
+- Duplicates next to human-owned events after a re-import (§7.0).
+
 ## Open questions
 
 1. **Production host size:** the memory figures in §4.2 assume about 8 GB for Postgres.
@@ -671,8 +977,8 @@ schema.
 3. **Multi-species events (§2.1 step 1):** matching confidence per species changes filter
    results for events with several species tags. Confirm with the people who use the
    confidence filters that the per-species behaviour is what they expect.
-4. **Confidence for non-species tags (§2.1 step 2):** fall back to the event's maximum
-   confidence, or match only per-tag confidence?
+4. **Answered in §8.4:** every model link has its own confidence. ~~**Confidence for non-species tags (§2.1 step 2):** fall back to the event's maximum
+   confidence, or match only per-tag confidence?~~
 5. **Generated columns vs. ecohub-computed values (§2.2):** generated columns need no
    ecohub change and can't drift out of sync, but they add a parse to every import insert
    and rewrite the table once. The alternative is for ecohub to write the bounds directly,
