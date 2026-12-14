@@ -669,12 +669,11 @@ schema.
 
 ## 8. Model labels per stage (sonari#149)
 
-Status: design, decided on the Sonari side 2026-12-14 and revised the same day after review:
-revisions add rows instead of updating them (§8.7). Waiting for the ecohub side
-(ecohub#380) to agree · Spec: backend#46 (D9, S0-b, S0-c, S0-p, S0-q), wiki "Data
-contracts" §5 · Implemented by: sonari#150 (migration), sonari#151 (label resolution),
-sonari#154 (reset), sonari#155/#156 (species codes), ecohub#380 (first write),
-ecohub#383/#385 (revisions).
+Status: design, decided on the Sonari side 2026-12-14 and revised the same day after review
+(§8.0). Waiting for the ecohub side (ecohub#380) to agree · Spec: backend#46 (D9, S0-b,
+S0-c, S0-p, S0-q), wiki "Data contracts" §5 · Implemented by: sonari#150 (migration),
+sonari#151 (label resolution), sonari#154 (reset), sonari#155/#156 (species codes),
+ecohub#380 (first write), ecohub#383/#385 (revisions).
 
 ### 8.0 What changes
 
@@ -689,15 +688,27 @@ The current schema can't hold this:
 - Nothing records which run or re-apply produced a label.
 - Nothing identifies a box across writes, so a re-apply can't find the event it labelled.
 
-**Why revisions add rows.** The first version of this design updated model labels in place
-and let revisions touch only events the model still owned. Review showed four problems that
-had no clean fix: an event the user touched in any way, even with an unrelated tag, kept
-old labels forever; pass ids of two revisions mixed in one group; the history couldn't show earlier model output, so
-correction stats compared events against different revisions; and reset restored
-out-of-date labels. All four come from overwriting model labels on rows the user owns. Now
-every revision inserts its own links next to the earlier ones, on every event its boxes
-match, and the resolver shows the latest (§8.6). A box the user moved or resized belongs to
-the user: it keeps showing the labels it had at the move (§8.8).
+**Revisions in three decisions.** A revision recomputes the species-list and pass labels of
+boxes that already exist; the boxes and their detector labels never change. Three
+decisions settle how it meets user edits:
+1. **A revision updates every event whose box is unchanged.** Tag edits and × don't stop
+   updates. Moving or resizing a box makes it the user's: revisions no longer find it
+   (§8.7, §8.8).
+2. **A revision overwrites the model's species-list and pass labels.** Earlier model output
+   isn't kept (§8.7).
+3. **× on a model label leaves a rejection**, so a later revision can't bring the label
+   back (§8.8).
+
+The first version of this design let revisions update only events no user had touched. Any
+edit, even an unrelated tag, then froze an event's labels for good. Decision 1 replaces
+that rule.
+
+**Accepted gaps** of decision 2, both limited to moved boxes and to events a re-import left
+behind (§8.7):
+- After a reset, a moved box shows the model labels it had when it was moved, until the
+  next revision (§8.9).
+- Correction stats compare such events against the revision they last received, not the
+  run's latest (§8.10).
 
 ### 8.1 Terms
 
@@ -709,10 +720,8 @@ the user: it keeps showing the labels it had at the move (§8.8).
 | rejection | a human link with `source_class = rejected`: the user rejected this tag on this event (§8.8) |
 | stage | `detector`, `species_list` or `passes` |
 | model-owned event | a live event whose `created_by_id` is a model user |
-| box | an event written by a model: `detector_user_id` and `detector_box_index` are set (§8.2) |
-| moved box | a box whose geometry a user changed; `pinned_revision_id` is set (§8.8) |
+| box | an event written by a model with a box index: `detector_user_id` and `detector_box_index` are set (§8.2) |
 | revision | one write of model labels by ecohub into a run: the first write (`analyze`), a re-apply after a species list change, or a patch bundle |
-| current revision of an event | `pinned_revision_id` if set, else the latest revision among the event's model links (§8.6) |
 
 Sonari gets one constant, `MODEL_USERNAMES = {"yolobat", "birdedge", "anuravox"}`. It
 replaces `ML_CONFIDENCE_USERNAMES` (which lacks `anuravox`) and the literal `"birdedge"` /
@@ -737,8 +746,8 @@ CREATE TABLE postprocess_revision (
 
 ALTER TABLE sound_event_annotation
   ADD COLUMN detector_user_id   uuid,  -- model user that wrote the box; never changes, unlike created_by_id
-  ADD COLUMN detector_box_index int,   -- index of the box in the detector stage of its file (sonarix#61)
-  ADD COLUMN pinned_revision_id int;   -- FK to postprocess_revision(id); set when a user moves the box (§8.8)
+  ADD COLUMN detector_box_index int;   -- index of the box in the detector stage of its file (sonarix#61);
+                                       -- NULL once a user moves the box (§8.8)
 
 ALTER TABLE sound_event_annotation_tag
   ADD COLUMN source_class            varchar(16), -- detector | species_list | passes | human | rejected; NULL: see §8.3
@@ -755,12 +764,12 @@ ALTER TABLE "user"
 **Without long locks:**
 - Nullable columns and columns with a constant default don't rewrite the table.
 - The `CHECK` constraints on the value lists and the foreign keys on
-  `postprocess_revision_id`, `pinned_revision_id` and `detector_user_id` are added `NOT VALID`, then validated in
+  `postprocess_revision_id` and `detector_user_id` are added `NOT VALID`, then validated in
   a second statement, which doesn't block writes.
 - `ecohub_run_id` and `ecohub_revision_id` are plain integers without a foreign key:
   ecohub's tables live in another database. This assumes one ecohub host writes into each
   Sonari database.
-- `postprocess_revision_id` and `pinned_revision_id` get no index: revisions are never deleted.
+- `postprocess_revision_id` gets no index: revisions are never deleted.
 
 **Box index**, for revisions to find their events (§8.7):
 ```sql
@@ -777,25 +786,21 @@ Versions (`superseded_on` set) and events without a box index stay out of it.
 2. Outside a transaction (Alembic `autocommit_block`):
    ```sql
    CREATE UNIQUE INDEX CONCURRENTLY uq_sound_event_annotation_tag_stage
-     ON sound_event_annotation_tag
-        (sound_event_annotation_id, tag_id, created_by_id, source_class, postprocess_revision_id)
+     ON sound_event_annotation_tag (sound_event_annotation_id, tag_id, created_by_id, source_class)
      NULLS NOT DISTINCT;
    ```
-   Two stages, or two revisions, can carry the same tag on one event.
 3. Drop the old constraint (short lock). The new index starts with
    `sound_event_annotation_id`, so it serves lookups by event as the old one did.
 
-It stays a unique index, not a constraint. Revision writes use `ON CONFLICT DO NOTHING`
-without a conflict target, which any unique index satisfies, so a retried write inserts
-nothing twice. In the model: `Index(..., unique=True, postgresql_nulls_not_distinct=True)`.
-SQLite has no `NULLS NOT DISTINCT`. For SQLite the migration builds a unique index on
-`COALESCE(created_by_id, '')`, `COALESCE(source_class, '')` and
-`COALESCE(postprocess_revision_id, 0)` instead.
+It stays a unique index, not a constraint. Nothing uses `ON CONFLICT` on this table
+(ecohub's writers checked at ecohub f7ba390f). In the model:
+`Index(..., unique=True, postgresql_nulls_not_distinct=True)`. SQLite has no
+`NULLS NOT DISTINCT`. For SQLite the migration builds a unique index on
+`COALESCE(created_by_id, '')` and `COALESCE(source_class, '')` instead.
 
-**Versions** copy the three new event columns and the three new link columns. `capture` and
+**Versions** copy the two new event columns and the three new link columns. `capture` and
 `save` in [services/sound_event_history.py](../back/src/sonari/services/sound_event_history.py)
-read and insert them with the other columns. A version copies every link of the event, the
-model links of all revisions included.
+read and insert them with the other columns. Reset reads them back (§8.9).
 
 ### 8.3 NULL `source_class`
 
@@ -806,7 +811,7 @@ this rule in one place.
 ### 8.4 Confidence
 
 - Every model link carries its own confidence: species and `type:` links alike, and per
-  stage and revision, so detector and species list keep separate values.
+  stage, so detector and species list keep separate values.
 - New writes (ecohub#380) no longer create `detection_confidence:*` /
   `species_confidence:*` features. Old rows keep theirs; there's no backfill.
 - Readers take the link's confidence and fall back to the features for old rows:
@@ -824,9 +829,10 @@ this rule in one place.
   `null` in sonarix#61): it gets only `pass_state:<state>`.
 - The pass label is a species link with `source_class = passes`.
 - Pass ids are unique within a recording and one revision only: yolobat may number the
-  passes of the next revision differently. `front/src/utils/passes.ts` groups by
-  `(pass id, postprocess_revision_id)` of the `pass:` link, so two revisions' `p1` never
-  mix. The resolver serves the revision id with each label (§8.10).
+  passes of the next revision differently. A moved box keeps the `pass:` link of an older
+  revision, so `front/src/utils/passes.ts` groups by `(pass id, postprocess_revision_id)`
+  of the `pass:` link. Two revisions' `p1` never mix. The API serves the revision id with
+  each label (§8.10).
 - The `pass_state` values come from yolobat (yolobat#7/#8). Sonari stores them as they are
   and doesn't validate them.
 - No pass entity yet; it comes with the new layout.
@@ -838,41 +844,23 @@ this rule in one place.
 - The stage chosen in a task is view state.
 
 The resolver (sonari#151) decides per event, in this order:
-1. **Rejections** hide every model link of their tag, in every stage and every revision,
-   later ones included.
+1. **Rejections** hide the model links of their tag, in every stage.
 2. **Human labels** win per key over every stage, as before.
-3. **Model labels** come from the event's **current revision**: `pinned_revision_id` for a
-   moved box (§8.8), otherwise the latest among its model links, ordered by
-   `ecohub_revision_id` with NULL first. Revisions of one run are ordered this way. An event
-   only carries model links of the run that wrote its box.
-   - Every revision writes a species-list link for each box it matches, so the current
-     revision is always defined.
-   - A stage without a link in the current revision is empty, even if an older revision had
-     one (a dissolved pass).
-   - Detector links come only from the first write and are read whatever their revision.
+3. **Model labels** of the chosen stage show otherwise. Each stage holds one set of model
+   links per event, the latest the event received.
 4. When an event has no label in the chosen stage, the resolver falls back: passes, then
    species list (marked "no pass"), then detector.
 
-This holds for model-owned and human-owned events alike. A user who added a tag or rejected
-a label still sees the current species list and passes on every key they haven't labelled
-or rejected. A moved box shows the labels of the revision current at the move.
-
 ### 8.7 Write strategy
-
-**Revisions only add rows.** A revision inserts model links on every event its boxes match,
-owned by the model or by a user. It never updates or deletes a link, never touches human
-links and never writes versions (S0-b). Ownership no longer limits ecohub: the resolver
-(§8.6) keeps human labels and rejections on top.
 
 **Box index.** At the first write, every event gets `detector_user_id` (the model user) and
 `detector_box_index`: the index of its box in the detector stage of its file, as served by
 `GET /sonarix/detections/{job_id}`. sonarix#61 aligns a postprocess result's `stage_labels`
-with that stage by index, so a revision finds its events by index, not by bounds. A box the
-user moved still gets the links, but the resolver doesn't show them (§8.6): they are kept
-for reset and correction stats. For `pipeline` bundles ecohub writes one event per box and stops
-merging boxes with identical coords (`event_specs` in ecohub's `sonari_writer.py`); this is
-requirement 1 of Data contracts §5. Bundles without `pipeline` keep merging and leave the
-index NULL: they get no revisions.
+with that stage by index, so a revision finds its events by index, not by bounds. For
+`pipeline` bundles ecohub writes one event per box and stops merging boxes with identical
+coords (`event_specs` in ecohub's `sonari_writer.py`); this is requirement 1 of Data
+contracts §5. Bundles without `pipeline` keep merging and leave the index NULL: they get no
+revisions.
 
 **First write** (`analyze` job, ecohub#380). Same shape as today's bulk write (backend#30):
 1. Find or insert the `postprocess_revision` row `(run, revision, 'analyze')`. `revision` is
@@ -887,19 +875,28 @@ index NULL: they get no revisions.
 4. Insert one event per box with `detector_user_id`, `detector_box_index` and the links for
    all stages, with `source_class`, `confidence` and `postprocess_revision_id`, and no
    confidence features.
-5. The task clone (`_clone_annotations_from_project`) copies the three event columns and
-   the three link columns.
+5. The task clone (`_clone_annotations_from_project`) copies the two event columns and the
+   three link columns.
 
 Human-owned events survive the delete, as today. The duplicates this can create next to
-them stay a known side effect (§7.0). They keep the labels of their last revision; the
-history marks them (§8.10).
+them stay a known side effect (§7.0). They keep the labels they had.
 
 **Revision** (re-apply after a species list change or a patch bundle, ecohub#383/#385).
 The detector stage doesn't change, so the boxes are those of the first write.
 1. Find or insert the `postprocess_revision` row `(run, revision, 'user' | 'import' | 'bundle', detail)`.
-2. One transaction per task, one bulk insert for the stages `species_list` and `passes`,
-   `pass:` and `pass_state:` tags included:
+2. One transaction per task. Replace the model's species-list and pass links of the
+   matched events, `pass:` and `pass_state:` tags included:
    ```sql
+   DELETE FROM sound_event_annotation_tag t
+   USING sound_event_annotation e
+   WHERE t.sound_event_annotation_id = e.id
+     AND e.annotation_task_id = :task
+     AND e.detector_user_id = :model_user_id
+     AND e.detector_box_index = ANY(:box_indexes)
+     AND e.superseded_on IS NULL
+     AND t.created_by_id = :model_user_id
+     AND t.source_class IN ('species_list', 'passes');
+
    INSERT INTO sound_event_annotation_tag
      (sound_event_annotation_id, tag_id, created_by_id, source_class,
       confidence, postprocess_revision_id, created_on)
@@ -909,27 +906,23 @@ The detector stage doesn't change, so the boxes are those of the first write.
      ON l.box_index = e.detector_box_index
    WHERE e.annotation_task_id = :task
      AND e.detector_user_id = :model_user_id
-     AND e.superseded_on IS NULL
-   ON CONFLICT DO NOTHING;
+     AND e.superseded_on IS NULL;
    ```
-   The box index (§8.2) serves the lookup. A box whose event the user deleted has no row
-   and is skipped.
-3. Detector links aren't written again. Events are neither inserted nor deleted.
+   The box index (§8.2) serves the lookup. Moved boxes (index NULL) and boxes whose event
+   the user deleted have no row and are skipped. Every statement filters on
+   `superseded_on IS NULL`, so versions are never touched.
+3. Detector links, human links and rejections aren't touched. Events are neither inserted
+   nor deleted. No versions are written (S0-b); the revision id on each link is the record.
 
-**No locks.** A revision changes no row a user edit changes. Versions are copies, and the
-live event keeps its id:
-- **Edit and revision on one event:** `capture()` reads the links before the edit. A link
-  the revision commits in between lands on the live event only, which is correct, because
-  the version holds the state before the edit.
-- **Delete and revision on one event:** the delete removes the live row. The revision's
-  insert either doesn't see the row or fails on the foreign key. ecohub retries that task's
-  transaction, and `ON CONFLICT DO NOTHING` makes the retry safe.
-
-So neither side takes `FOR UPDATE`, and there's no lock order to keep.
-
-**Growth.** Every revision adds one set of model links per box: about 3–6 rows. Revisions
-follow a species list change or a bundle, so they are rare. Old revisions' links are kept;
-history, correction stats and reset read them.
+**No locks.** Neither side takes `FOR UPDATE`:
+- **Tag edit and revision on one event:** they touch different links. `capture()` copies
+  the links as they were before the edit, which is what a version holds.
+- **Move and revision on one event:** if the revision read the event before the move
+  committed, the moved box gets that revision's labels once. Accepted: the next revision
+  skips it.
+- **Delete and revision on one event:** the revision's insert either doesn't see the row or
+  fails on the foreign key. ecohub retries that task's transaction; the delete and insert
+  give the same result when repeated.
 
 ### 8.8 User edits
 
@@ -939,40 +932,39 @@ history, correction stats and reset read them.
 - **× on a label:**
   - If the event has model links of that tag, × writes a **rejection**: a link with the
     user, the tag and `source_class = rejected`. It deletes the user's human links of that
-    tag. The model links stay, for history, correction stats and reset. The rejection hides
-    the tag's model links in every stage and every revision, later revisions included, so
-    a re-apply never brings a rejected label back.
+    tag. The model links stay. The rejection hides that tag's model links in every stage,
+    including links a later revision writes, so a re-apply never brings the label back.
   - If the tag has human links only, × deletes them as today.
   - The version is written first, as today. The user then sets the correct label.
-- **Moving or resizing a box** pins it: `pinned_revision_id` is set to the event's current
-  revision, unless it is pinned already. The box belongs to the user from then on, and its
-  model labels stay those of that revision. Later revisions still write links on it, which
-  reset and correction stats read.
+- **Moving or resizing a box** sets `detector_box_index` to NULL. The box is the user's from
+  then on: revisions no longer find it, and it keeps the model labels it has.
 - **Every edit** (geometry, tags, ×) makes the user the owner (`mark_as_edited_by_user`, as
-  today). Ownership alone doesn't affect revisions: an event with only tag edits keeps
-  getting new model labels. It still marks the event as edited, and
-  `mark_as_edited_by_user` keeps deleting old confidence features as today.
+  today). Ownership alone doesn't stop revisions: an event with only tag edits keeps getting
+  new model labels. `mark_as_edited_by_user` keeps deleting old confidence features as
+  today.
 
 ### 8.9 Reset to model label (sonari#154)
 
 For one event or a selection:
 1. Save the current state as a version with `version_reason = reset`. It holds the human
    labels, the rejections and, if the user moved it, the moved box.
-2. Restore the model's geometry from the event's **latest version owned by a model user**,
-   so the box matches the detector box again (this settles sonari#154 task 2: geometry
-   resets too). Without such a version the box was never moved, so the geometry stays.
+2. If the user moved the box (`detector_user_id` set, `detector_box_index` NULL), restore
+   from the event's **latest version with a box index**, i.e. its state just before the
+   first move: the geometry (this settles sonari#154 task 2: geometry resets too), the box
+   index, and the model links. Revisions find the box again from then on.
 3. Delete the human links, rejections included, on keys the model writes: `species`,
    `type`, `pass`, `pass_state`. Other human tags stay.
-4. Set `created_by_id` back to `detector_user_id` and clear `pinned_revision_id`.
+4. Set `created_by_id` back to `detector_user_id`.
 
-Revisions kept writing links on the event while it was pinned, so it shows the model's
-latest labels at once.
+An event the user never moved has the latest model links already. A moved box gets the model
+labels from just before the move, which may be one or more revisions old, until the next
+revision updates it (accepted gap, §8.0).
 
 **Events without a box** (written before this migration, `detector_user_id` NULL): reset
-restores the model links from the latest model-owned version as well, and sets the owner
-to that version's author. Reset isn't offered when such an event has no model-owned
-version: boxes drawn by a human, and events edited before versions existed. GUANO versions
-are never used (§8.12).
+restores geometry and model links from the latest model-owned version, and sets the owner to
+that version's author. Reset isn't offered when such an event has no model-owned version:
+boxes drawn by a human, and events edited before versions existed. GUANO versions are never
+used (§8.12).
 
 ### 8.10 History and correction stats
 
@@ -982,18 +974,18 @@ are never used (§8.12).
 - **UI** (`AnnotationTaskHistory.tsx`, `soundEventTimeline.ts`):
   - the source of each model label, e.g. "run 812, first analysis", "run 812, re-apply
     after a species list change", "run 812, bundle 2027.1.2";
-  - one timeline entry per revision on the event, built from its links: what the model
-    said in each revision, next to the user's versions;
-  - a hint when the event's current revision is older than the newest revision of its run:
-    for a moved box (§8.8), and for events whose box index a re-import cleared (§8.7);
+  - a hint when a label comes from an older revision than the newest one of its run: moved
+    boxes, and events a re-import left behind (§8.7);
   - rejections shown as "rejected <tag>", `reset` as "reset to model label".
+- **What the timeline can't show:** revisions overwrite model labels and write no versions
+  (S0-b), so the timeline shows only the current model labels. When a user edits, the
+  version keeps the model labels of that moment, with their revision.
 - **Correction stats** (`prediction_history`):
-  - evaluate one stage, the project default or the `stage` parameter from sonari#151, and
-    one revision: by default each run's latest, or the `revision` parameter;
-  - a prediction is a model link of that stage in that revision, or for old rows, as today,
-    a confidence feature;
-  - every event is compared against the same revision, whenever the user edited it;
+  - evaluate one stage: the project default, or the `stage` parameter from sonari#151;
+  - a prediction is a model link of that stage, or for old rows, as today, a confidence
+    feature;
   - a corrected event is one with a version; a rejection counts as a rejected prediction;
+  - moved boxes are compared against the revision they last received (accepted gap, §8.0);
   - GUANO isn't read any more (§8.12).
 
 ### 8.11 Species codes (S0-p, sonari#155/#156)
@@ -1049,11 +1041,10 @@ Compare the events, tags and features with the same run before the migration.
 ### 8.15 Not in this design
 
 - Geometry as columns (§7.2): revisions match by box index, not by bounds.
+- Keeping earlier model output per revision. It would close both accepted gaps (§8.0) at
+  the cost of one set of links per box and revision.
 - A pass entity, passes across files.
 - Duplicates next to human-owned events after a re-import (§7.0).
-- Pruning old revisions' links. If the table grows too much, delete the links of
-  revisions older than the latest per run; history and correction stats then lose those
-  revisions.
 
 ## Open questions
 
