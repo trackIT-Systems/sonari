@@ -13,6 +13,9 @@ if TYPE_CHECKING:
 
 GuidedTourVariant = Literal["bird", "bat"]
 
+#: Stages of model labels (sonari.models.STAGES).
+Stage = Literal["detector", "species_list", "passes"]
+
 __all__ = [
     "AnnotationProject",
     "AnnotationProjectCreate",
@@ -24,6 +27,7 @@ __all__ = [
     "GuidedTourProgress",
     "GuidedTourVariant",
     "SpeciesTagCount",
+    "Stage",
 ]
 
 
@@ -86,6 +90,9 @@ class AnnotationProject(BaseSchema):
     tag_preset_id: int | None = None
     """Tag preset used when tag_scope is "preset"."""
 
+    default_stage: Stage = "passes"
+    """Stage whose model labels the project shows where no human label exists."""
+
     tags: Optional[list[Tag]] = None
     """Tags to be used throughout the annotation project."""
 
@@ -125,6 +132,9 @@ class AnnotationProjectUpdate(BaseModel):
 
     tag_preset_id: int | None = None
     """Tag preset used when tag_scope is "preset"."""
+
+    default_stage: Stage | None = None
+    """Stage of model labels the project shows by default; can't be set to None."""
 
 
 class GuidedTourEnsureRequest(BaseModel):

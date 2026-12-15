@@ -41,7 +41,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sonari import models, schemas
 from sonari.schemas.annotation_projects import parse_project_name
-from sonari.services.detector_taxonomy import BAT_CALL_TYPES, bat_short_long_mapping, bird_ger_sci_mapping
+from sonari.services.detector_taxonomy import BAT_CALL_TYPES, bird_ger_sci_mapping
+from sonari.services.species_codes import SPECIES_KEY, species_tag_code
 
 __all__ = [
     "CorrectionRow",
@@ -187,7 +188,9 @@ class GuanoSource:
 def _species_values(detector: str, species: str) -> tuple[str, ...]:
     """Tag values ecohub writes for a detector label (see its ``_resolve_species``)."""
     if detector.startswith("yolobat"):
-        return (bat_short_long_mapping.get(species, species),)
+        # Bat species tags store the taxonomy code (sonari#156); the catalog resolves
+        # every label yolobat writes, older class codes such as "Mbart" included.
+        return (species_tag_code(species) or species,)
     if detector == "birdedge":
         # ecohub maps to scientific names only with SONARI_I18N, accept both
         scientific = bird_ger_sci_mapping.get(species)
@@ -672,6 +675,9 @@ async def _events(session: AsyncSession, task_ids: Sequence[int]) -> dict[int, l
             .where(models.SoundEventAnnotationTag.sound_event_annotation_id.in_(chunk))
         )
         for event_id, key, value in await session.execute(query):
+            if key == SPECIES_KEY:
+                # A name an older ecohub host wrote before sonari-species-codes ran again.
+                value = species_tag_code(value) or value
             events[event_id].tags.add((key, value))
     return by_task
 

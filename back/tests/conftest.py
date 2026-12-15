@@ -1,5 +1,6 @@
 """Pytest configuration and fixtures for API endpoint tests."""
 
+import asyncio
 import os
 import re
 import tempfile
@@ -22,7 +23,9 @@ from sonari.system import create_app
 from sonari.system.database import (
     create_alembic_config,
     create_async_db_engine,
-    create_or_update_db,
+    DatabaseState,
+    get_db_state,
+    run_migrations,
     dispose_async_engine,
     get_async_session,
     get_database_url,
@@ -270,10 +273,14 @@ async def setup_test_db(test_settings, test_db_path, test_db_name):
     db_url = get_database_url(test_settings)
     engine = create_async_db_engine(db_url)
 
-    # Create database tables (run migrations)
-    async with engine.begin() as conn:
+    # Create database tables (run migrations). Commit before migrating: CREATE INDEX
+    # CONCURRENTLY waits for every open transaction, including one held here.
+    async with engine.connect() as conn:
         cfg = create_alembic_config(db_url, is_async=False)
-        await conn.run_sync(create_or_update_db, cfg)
+        state = await conn.run_sync(get_db_state, cfg)
+        await conn.commit()
+    if state != DatabaseState.OK:
+        await asyncio.to_thread(run_migrations, cfg)
 
     yield engine
 

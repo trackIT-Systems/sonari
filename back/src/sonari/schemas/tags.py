@@ -87,6 +87,15 @@ class TagUpdate(BaseModel):
     """The user who created the tag."""
 
 
+class BatSpeciesName(BaseModel):
+    """The names of a bat with a taxonomy code (``species:`` tags store the code)."""
+
+    code: str
+    scientific: str
+    de: str = ""
+    en: str = ""
+
+
 class SpeciesInfo(BaseModel):
     """A species from the species catalog."""
 

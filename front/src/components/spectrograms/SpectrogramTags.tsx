@@ -14,6 +14,7 @@ import type { Tag as TagType } from "@/types";
 import { ABORT_SHORTCUT, ACCEPT_SHORTCUT, DISABLE_SPECTROGRAM_SHORTCUT } from "@/utils/keyboard";
 import { useKeyPressEvent } from "react-use";
 import useKeyFilter from "@/hooks/utils/useKeyFilter";
+import { useTagLabel } from "@/components/tags/SpeciesDisplayContext";
 
 function TagBarPopover({
   onClose,
@@ -55,6 +56,7 @@ function SpectrogramTag({
   onClick,
   disabled = false,
 }: TagElement & { disabled?: boolean }) {
+  const tagLabel = useTagLabel();
   const color = getTagColor(getTagKey(tag));
   const className = useMemo(() => {
     return `bg-${color.color}-500`;
@@ -74,7 +76,7 @@ function SpectrogramTag({
           {tag.key}
         </span>
         <span className="hidden text-sm font-medium italic whitespace-nowrap opacity-0 transition-all group-hover:inline-block group-hover:opacity-100">
-          {tag.value}
+          {tagLabel(tag)}
         </span>
         {!disabled && <CloseIcon className="inline-block w-3 h-3 stroke-2" />}
       </button>

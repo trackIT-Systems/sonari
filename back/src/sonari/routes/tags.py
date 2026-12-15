@@ -9,6 +9,9 @@ from sonari.filters.tags import TagFilter
 from sonari.routes.dependencies import CurrentUser, Session
 from sonari.routes.dependencies.auth import create_authenticated_router
 from sonari.routes.types import Limit, Offset
+from sonari.services.label_resolution import default_stage, use_stage
+from sonari.utils.bat_groups import bat_group_species
+from sonari.utils.species_catalog import bat_species_names
 
 __all__ = [
     "get_tags_router",
@@ -31,11 +34,13 @@ def get_tags_router() -> APIRouter:
         offset: Offset = 0,
         sort_by: str | None = "value",
         annotation_project_id: int | None = None,
+        stage: schemas.Stage | None = None,
     ):
         """Get all tags.
 
         If ``annotation_project_id`` is given, only the tags visible in that
         project (its tag group or preset, plus ungrouped tags) are returned.
+        Filters on sound events count the tags that show in ``stage``.
         """
         filters: list = [filter]
         if annotation_project_id is not None:
@@ -45,13 +50,14 @@ def get_tags_router() -> APIRouter:
             if condition is not None:
                 filters.append(condition)
 
-        tags, total = await api.tags.get_many(
-            session,
-            limit=limit,
-            offset=offset,
-            filters=filters,
-            sort_by=sort_by,
-        )
+        with use_stage(await default_stage(session, stage, project_id=annotation_project_id)):
+            tags, total = await api.tags.get_many(
+                session,
+                limit=limit,
+                offset=offset,
+                filters=filters,
+                sort_by=sort_by,
+            )
         return schemas.Page(
             items=tags,
             total=total,
@@ -162,6 +168,24 @@ def get_tags_router() -> APIRouter:
     async def get_species_duplicates(session: Session):
         """Species named by several tags (e.g. in German and Latin), to merge."""
         return await api.tag_management.get_species_with_several_tags(session)
+
+    @tags_router.get("/species/groups/", response_model=dict[str, list[str]])
+    async def get_species_groups():
+        """Bat groups (the taxonomy's genus labels) with the species tag values in each.
+
+        Used by "replace with group": a species tag whose value is listed under a
+        group is replaced by the tag ``group:<group>``.
+        """
+        return bat_group_species()
+
+    @tags_router.get("/species/names/", response_model=list[schemas.BatSpeciesName])
+    async def get_bat_species_names():
+        """Code, scientific, German and English name of every bat with a code.
+
+        Bat ``species:`` tags store the code; the frontend shows the name the
+        user picked (``species_display``). Aliases are not listed.
+        """
+        return bat_species_names()
 
     # ------------------------------------------------------------------
     # Tag groups

@@ -1,6 +1,6 @@
 import { Combobox, ComboboxOption, ComboboxOptions, ComboboxInput } from "@headlessui/react";
 import classNames from "classnames";
-import Fuse from "fuse.js";
+import Fuse, { type FuseOptionKey } from "fuse.js";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import Button from "@/components/Button";
@@ -42,7 +42,7 @@ export default function SearchMenu<
   getOptionKey?: (option: T, index: number) => string | number;
   limit?: number;
   autoFocus?: boolean;
-  fields: string[];
+  fields: FuseOptionKey<T>[];
   static?: boolean;
   displayValue?: (value: T) => string;
   onChange?: (value: string) => void;

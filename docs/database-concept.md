@@ -77,9 +77,11 @@ CREATE TABLE postprocess_revision (
   trigger            varchar(16) NOT NULL, -- analyze | user | import | bundle; the revision's trigger:
                                            -- analyze only with ecohub_revision_id NULL
   detail             text,                 -- e.g. bundle version, who changed the species list
-  created_on         timestamptz NOT NULL,
-  CONSTRAINT uq_postprocess_revision UNIQUE NULLS NOT DISTINCT (ecohub_run_id, ecohub_revision_id)
+  created_on         timestamptz NOT NULL
 );
+-- one row per run and revision, a NULL revision counting as one value
+CREATE UNIQUE INDEX uq_postprocess_revision
+  ON postprocess_revision (ecohub_run_id, COALESCE(ecohub_revision_id, -1));
 
 ALTER TABLE sound_event_annotation
   ADD COLUMN detector_user_id   uuid,  -- model user that wrote the box; never changes, unlike created_by_id
@@ -119,23 +121,24 @@ Versions (`superseded_on` set) and events without a box index stay out of it. Th
 part of the index: a first write clears the indexes of older boxes in the task (§8.7).
 
 **Unique index on links**, replacing `uq_sound_event_annotation_tag_sound_event_annotation_id`:
-1. Find links that would collide under the new rule (pairs with `created_by_id` NULL, from
-   old imports) and delete exact duplicates. A failed `CONCURRENTLY` build leaves an
-   invalid index behind, so this check comes first.
+1. Delete the links the new index would reject: links without an author (`created_by_id`
+   NULL, from old imports) that repeat an (event, tag). The oldest of each stays. This comes
+   first because a failed `CONCURRENTLY` build leaves an invalid index behind.
 2. Outside a transaction (Alembic `autocommit_block`):
    ```sql
    CREATE UNIQUE INDEX CONCURRENTLY uq_sound_event_annotation_tag_stage
-     ON sound_event_annotation_tag (sound_event_annotation_id, tag_id, created_by_id, source_class)
-     NULLS NOT DISTINCT;
+     ON sound_event_annotation_tag (sound_event_annotation_id, tag_id,
+       COALESCE(created_by_id, '00000000-0000-0000-0000-000000000000'), COALESCE(source_class, ''));
    ```
 3. Drop the old constraint (short lock). The new index starts with
    `sound_event_annotation_id`, so it serves lookups by event as the old one did.
 
-It stays a unique index, not a constraint. Nothing uses `ON CONFLICT` on this table
-(ecohub's writers checked at ecohub f7ba390f). In the model:
-`Index(..., unique=True, postgresql_nulls_not_distinct=True)`. SQLite has no
-`NULLS NOT DISTINCT`. For SQLite the migration builds a unique index on
-`COALESCE(created_by_id, '')` and `COALESCE(source_class, '')` instead.
+NULLs count as one value in both new unique indexes, through `COALESCE`. Sonari's
+production database runs PostgreSQL 13, and `NULLS NOT DISTINCT` needs 15. The same
+expressions work on SQLite. A writer that uses `ON CONFLICT` on `postprocess_revision`
+names the expression: `ON CONFLICT (ecohub_run_id, COALESCE(ecohub_revision_id, -1))`.
+Nothing uses `ON CONFLICT` on the link table (ecohub's writers checked at ecohub
+f7ba390f).
 
 **Versions** copy the three new event columns and the three new link columns. `capture` and
 `save` in [services/sound_event_history.py](../back/src/sonari/services/sound_event_history.py)
@@ -192,6 +195,27 @@ The resolver (sonari#151) decides per event, in this order:
    links per event, the latest the event received.
 4. When an event has no label in the chosen stage, the resolver falls back: passes, then
    species list (marked "no pass"), then detector.
+
+Implementation (sonari#151, [services/label_resolution.py](../back/src/sonari/services/label_resolution.py)):
+- The fallback works per key: in stage `passes`, a box with a pass label but only a
+  detector `type:` shows both. Rejected links don't block it: rejecting the pass label
+  shows the species-list label.
+- Read endpoints take an optional `stage` (task list, index, nights, stats, task detail,
+  sound event list and detail, tags, project species counts); without it the project's
+  default applies. Event payloads carry `tags` as resolved and `no_pass`. Writes that
+  return events or tasks (tag and note edits, geometry) resolve their response the same
+  way.
+- `PATCH /annotation_projects/detail/` sets `default_stage`.
+- Two SQL forms of one rule, both checked against the Python form: per-link lookups for
+  the per-task tag filters (they stop at the first match), window functions over a task
+  or project scope for counts, statistics and payloads.
+- **JIT off for the tag filters only.** The per-link lookups make PostgreSQL estimate a tag
+  filter at millions of cost units, so it compiled them with JIT: 250–400 ms for a query
+  that runs in 25–45 ms. A session hook (`_without_jit` in `label_resolution.py`) runs
+  each statement that contains the per-link subquery with `SET LOCAL jit = off` and
+  resets it right after; every other query keeps the server's JIT setting. If other
+  queries show the same problem, turning JIT off for all of Sonari's connections
+  (`server_settings` in `create_async_db_engine`) is the broader fix.
 
 ### 8.7 Write strategy
 
@@ -356,8 +380,20 @@ used (§8.12).
 
 ### 8.11 Species codes (S0-p, sonari#155/#156)
 
-- Bat `species:` tags store taxonomy codes (`species:Ppip`); sonari#156 migrates existing
-  tags.
+- Bat `species:` tags store taxonomy codes (`species:Ppip`). Migration `f3c9a2d7e1b4`
+  (sonari#156) converts existing tags with `services/species_codes.py`:
+  - a value that names a bat of the catalog (code, scientific, German or English name,
+    alias; case-insensitive) gets the code. Misspellings are Sonari-only aliases in
+    `catalogs/bats_sonari.json`, which is the fix list;
+  - links point to the tag id, so a tag is renamed in place. When two tags end up as one
+    code, links move onto one tag, keeping author, `source_class` and confidence, and exact
+    duplicates are dropped;
+  - acoustic groups: `Myotini` becomes `Myotis`. `Nyctaloid` and `Pipistrelloid` span
+    several genera and keep their value, as do `group:` tags;
+  - other values stay as they are and are listed in the report (value, links, projects);
+  - `sonari-species-codes` prints the same report without writing (the inventory), and
+    `--apply` repeats the conversion for names an older ecohub host wrote. Idempotent.
+- New tags created through the API with a bat name are stored with the code.
 - Each user picks the display in `user.species_display`, default `scientific`, so nobody
   sees a change after the migration. It applies wherever a species is shown: annotation
   view, task table, filters, tag pickers.
@@ -365,9 +401,12 @@ used (§8.12).
   (sonari#155). It holds class codes of merged classes too (`Mbart`, `Plecotus`):
   species-list and pass labels can be a class code (S0-l), and display, search and exports
   have to resolve them.
-- Exports (ProBat and others) write scientific names through the catalog.
-  `services/detector_taxonomy.py` and the prediction corrections read codes.
-- Search, filters and tag pickers accept a code or any name and find the code.
+- Exports (ProBat and others) write scientific names through the catalog. The prediction
+  corrections map yolobat labels to codes through the catalog (the hand copy of ecohub's
+  mapping is gone); stored names and older confidence feature names
+  (`detection_confidence:<name>`) count as their code.
+- Search, filters and tag pickers accept a code or any name and find the code; aliases
+  are not searched. `species` gets `code` and `name_en`, filled by the catalog sync.
 
 ### 8.12 GUANO only in the corrections export
 

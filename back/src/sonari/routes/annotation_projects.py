@@ -7,6 +7,7 @@ from soundevent.data import AnnotationState
 from sqlalchemy import func, select
 
 from sonari import api, models, schemas
+from sonari.cache import invalidate_species_counts
 from sonari.filters.annotation_projects import AnnotationProjectFilter
 from sonari.filters.guided_tour import ExcludeGuidedToursFilter
 from sonari.routes.dependencies import Session, SonariSettings
@@ -159,12 +160,17 @@ async def update_annotation_project(
         raise HTTPException(status_code=422, detail="Select a tag group.")
     if scope == "preset" and preset_id is None:
         raise HTTPException(status_code=422, detail="Select a tag preset.")
+    if "default_stage" in data.model_fields_set and data.default_stage is None:
+        raise HTTPException(status_code=422, detail="Select a default stage.")
+    stage_changed = data.default_stage is not None and data.default_stage != annotation_project.default_stage
     annotation_project = await api.annotation_projects.update(
         session,
         annotation_project,
         data,
     )
     await session.commit()
+    if stage_changed:
+        invalidate_species_counts(annotation_project_id)
     return annotation_project
 
 
@@ -278,11 +284,16 @@ async def get_annotation_project_progress(
 async def get_annotation_project_species_counts(
     session: Session,
     annotation_project_id: int,
+    stage: schemas.Stage | None = None,
 ):
-    """Get species tag counts for sound event annotations in a project."""
+    """Get species tag counts for sound event annotations in a project.
+
+    Counts the tags that show in ``stage`` (default: the project's default stage).
+    """
     return await api.annotation_projects.get_species_counts(
         session,
         annotation_project_id,
+        stage=stage,
     )
 
 

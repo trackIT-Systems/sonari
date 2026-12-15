@@ -37,6 +37,7 @@ import { SOUND_EVENT_CYCLE_FILTER_SHORTCUT, DELETE_TAG_SHORTCUT, DELETE_SOUND_EV
 import TagPickerOverlay, { ConfirmOverlay } from "@/components/tags/TagPickerOverlay";
 import { countSoleTags, soundEventsTaggedOnlyWith } from "@/utils/soleTags";
 import useKeyFilter from "@/hooks/utils/useKeyFilter";
+import useSpeciesGroups from "@/hooks/api/useSpeciesGroups";
 
 import type { AnnotationTaskFilter } from "@/api/annotation_tasks";
 import type { NoteCreate } from "@/api/notes";
@@ -160,6 +161,7 @@ export default function AnnotateTasks({
   sourceAnnotationHistory?: AnnotationHistoryControls;
 }) {
   const isGuidedTour = useContext(AnnotationProjectContext)?.is_guided_tour ?? false;
+  const speciesGroups = useSpeciesGroups();
   const [tagPalette, setTagPalette] = useState<Tag[]>([]);
   const [selectedTag, setSelectedTag] = useState<{ tag: Tag; count: number } | null>(null);
   // The cycle tag (top right of the spectrogram) is per task: close it when
@@ -827,7 +829,7 @@ export default function AnnotateTasks({
         await Promise.all(
           scope.map(async (soundEventAnnotation) => {
             const members = (soundEventAnnotation.tags ?? []).filter((tag) =>
-              isSpeciesOfGroup(tag, group),
+              isSpeciesOfGroup(tag, group, speciesGroups),
             );
             if (members.length === 0) return;
             try {
@@ -842,7 +844,7 @@ export default function AnnotateTasks({
         );
       });
     },
-    [displayedSoundEventAnnotations, activeRemoveTagFromSoundEventAnnotation, activeAddTagToSoundEventAnnotation, activeHistory, isMultiSelect, multiSelectedSoundEventAnnotations],
+    [displayedSoundEventAnnotations, activeRemoveTagFromSoundEventAnnotation, activeAddTagToSoundEventAnnotation, activeHistory, isMultiSelect, multiSelectedSoundEventAnnotations, speciesGroups],
   );
 
   const handleAddTagToUntaggedSoundEventAnnotations = useCallback(

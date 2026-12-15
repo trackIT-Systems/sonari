@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Optional
 from uuid import UUID
 
 import sqlalchemy.orm as orm
-from sqlalchemy import ForeignKey
+from sqlalchemy import CheckConstraint, ForeignKey, String
 
 from sonari.models.annotation_task import AnnotationTask
 from sonari.models.base import Base
@@ -20,7 +20,11 @@ if TYPE_CHECKING:
 
 __all__ = [
     "AnnotationProject",
+    "STAGES",
 ]
+
+#: Stages of model labels (docs/database-concept.md §8.1), in pipeline order.
+STAGES = ("detector", "species_list", "passes")
 
 
 class AnnotationProject(Base):
@@ -52,6 +56,9 @@ class AnnotationProject(Base):
     """
 
     __tablename__ = "annotation_project"
+    __table_args__ = (
+        CheckConstraint(f"default_stage IN ({', '.join(repr(s) for s in STAGES)})", name="default_stage"),
+    )
 
     id: orm.Mapped[int] = orm.mapped_column(primary_key=True, init=False)
     name: orm.Mapped[str] = orm.mapped_column(unique=True)
@@ -84,6 +91,9 @@ class AnnotationProject(Base):
         nullable=True,
         index=True,
     )
+    default_stage: orm.Mapped[str] = orm.mapped_column(String(16), default="passes", server_default="passes")
+    """Stage whose model labels the project shows where no human label exists: one of
+    :data:`STAGES`. The server default fills it for writers that don't know the column."""
 
     guided_tour_owner: orm.Mapped[Optional["User"]] = orm.relationship(
         init=False,

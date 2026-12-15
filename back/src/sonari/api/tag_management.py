@@ -16,7 +16,7 @@ from sqlalchemy.orm import aliased
 
 from sonari import exceptions, models, schemas
 from sonari.api.species_catalog import normalize_name
-from sonari.cache import invalidate_cache
+from sonari.cache import invalidate_species_counts
 from sonari.shared_cache_global import get_shared_cache
 
 __all__ = [
@@ -84,7 +84,7 @@ async def _reset_project_scopes(session: AsyncSession, condition: ColumnElement[
 async def _invalidate_all_species_counts(session: AsyncSession) -> None:
     project_ids = (await session.scalars(select(models.AnnotationProject.id))).all()
     for project_id in project_ids:
-        invalidate_cache(f"species_counts:{project_id}")
+        invalidate_species_counts(project_id)
 
 
 def _detail_select():
@@ -252,15 +252,18 @@ async def _merge_association(
 
     Rows that would collide with an existing (parent, target, user) row, or
     with another source row of the same parent and user, are deleted first.
-    Returns (rows moved, duplicates removed).
+    Sound event links also differ by ``source_class``: a model's links from two
+    stages are both kept. Returns (rows moved, duplicates removed).
     """
     other = aliased(model)
     parent = getattr(model, parent_column)
     other_parent = getattr(other, parent_column)
+    same_stage = [other.source_class.is_not_distinct_from(model.source_class)] if model is SeaTag else []
     duplicate = exists(
         select(1).where(
             other_parent == parent,
             other.created_by_id.is_not_distinct_from(model.created_by_id),
+            *same_stage,
             or_(
                 other.tag_id == target_id,
                 (other.tag_id.in_(source_ids)) & (other.id < model.id),

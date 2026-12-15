@@ -11,6 +11,7 @@ from ..data import get_filtered_annotation_tasks
 from ..data.extractors import recording_station
 from ..utils import DateFormatter, extract_tag_set, find_matching_tags
 from .base import BaseExportService
+from sonari.utils.species_catalog import scientific_name
 
 
 class MultiBaseService(BaseExportService):
@@ -51,7 +52,7 @@ class MultiBaseService(BaseExportService):
                 matching_tags = find_matching_tags(tag_set, tags)
 
                 for tag in matching_tags:
-                    species = tag.split(":")[-1]
+                    species = scientific_name(tag.split(":")[-1])
 
                     # Extract date components using DateFormatter
                     date_components = DateFormatter.extract_date_components(task.recording.date, "HH.MM.YYYY")

@@ -20,7 +20,19 @@ import {
 } from "@/utils/keyboard";
 import { isTagVisible } from "@/utils/passes";
 import { groupReplaceOptions } from "@/utils/soundEventTagReplace";
+import useSpeciesGroups from "@/hooks/api/useSpeciesGroups";
 import type { TagVisibilityFilter } from "@/utils/passes";
+import { useTagSearchText } from "@/components/tags/SpeciesDisplayContext";
+import type { FuseOptionKey } from "fuse.js";
+
+/** Search fields for tag options: a bat is found by its code and every name. */
+function useTagSearchFields<T extends { tag: { key: string; value: string } }>(): FuseOptionKey<T>[] {
+  const searchText = useTagSearchText();
+  return useMemo(
+    () => ["type", "tag.key", { name: "names", getFn: (option: T) => searchText(option.tag) }],
+    [searchText],
+  );
+}
 
 function NoTags() {
   return (
@@ -39,9 +51,10 @@ export function TagReplacePanel({
 }: {
   taskTags: { tag: Tag; count: number }[];
   onReplaceTag: (oldTag: Tag | null, newTag: Tag) => void;
-  /** Replace all species of a group (Myotis, Nyctaloid, Pipistrelloid) with the group tag. */
+  /** Replace all species of a group (a genus label such as Myotis or Nyctalus) with the group tag. */
   onReplaceGroup?: (group: string) => void;
 }) {
+  const tagSearchFields = useTagSearchFields();
   const [selectedTagWithCount, setSelectedTagWithCount] = useState<{ tag: Tag; count: number } | null>(null);
 
   // Calculate total count
@@ -50,9 +63,10 @@ export function TagReplacePanel({
     [taskTags]
   );
 
+  const speciesGroups = useSpeciesGroups();
   const groupOptions = useMemo(
-    () => (onReplaceGroup ? groupReplaceOptions(taskTags) : []),
-    [taskTags, onReplaceGroup],
+    () => (onReplaceGroup ? groupReplaceOptions(taskTags, speciesGroups) : []),
+    [taskTags, onReplaceGroup, speciesGroups],
   );
 
   const allOptions = useMemo(() => {
@@ -76,7 +90,7 @@ export function TagReplacePanel({
           limit={100}
           key="first-search"
           options={allOptions}
-          fields={["type", "tag.key", "tag.value"]}
+          fields={tagSearchFields}
           renderOption={(option) =>
             <TagComponent
               key={getTagKey(option.tag)}
@@ -147,6 +161,7 @@ export function TagAddToTaggedPanel({
   taskTags: { tag: Tag; count: number }[];
   onAddTag: (filterTag: Tag, newTag: Tag) => void;
 }) {
+  const tagSearchFields = useTagSearchFields();
   const [selectedTagWithCount, setSelectedTagWithCount] = useState<{ tag: Tag; count: number } | null>(null);
 
   if (selectedTagWithCount === null) {
@@ -159,7 +174,7 @@ export function TagAddToTaggedPanel({
           limit={100}
           key="add-to-tagged-first"
           options={taskTags}
-          fields={["type", "tag.key", "tag.value"]}
+          fields={tagSearchFields}
           renderOption={(option) =>
             <TagComponent
               key={getTagKey(option.tag)}
@@ -220,6 +235,7 @@ export function TagDeleteSoundEventsPanel({
   taskTags: { tag: Tag; count: number }[];
   onDeleteSoundEvents: (tag: Tag, count: number) => void;
 }) {
+  const tagSearchFields = useTagSearchFields();
   return (
     <div className="p-4">
       <div className="mb-2 text-stone-700 dark:text-stone-300 underline underline-offset-2 decoration-red-500 decoration-2">
@@ -229,7 +245,7 @@ export function TagDeleteSoundEventsPanel({
         limit={100}
         key="delete-sound-events"
         options={taskTags}
-        fields={["type", "tag.key", "tag.value"]}
+        fields={tagSearchFields}
         renderOption={(option) =>
           <TagComponent
             key={getTagKey(option.tag)}

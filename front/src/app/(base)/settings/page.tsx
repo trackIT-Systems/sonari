@@ -17,6 +17,8 @@ import Hero from "@/components/Hero";
 import Tooltip from "@/components/Tooltip";
 import { AddIcon, DeleteIcon, RevokeIcon } from "@/components/icons";
 import { AppTokenPermissionsSchema } from "@/schemas";
+import type { SpeciesDisplay } from "@/types";
+import { SPECIES_DISPLAY_OPTIONS } from "@/utils/speciesNames";
 
 type AppTokenPermissions = z.infer<typeof AppTokenPermissionsSchema>;
 
@@ -41,6 +43,52 @@ async function copyText(label: string, text: string) {
   } catch {
     toast.error("Could not copy to clipboard");
   }
+}
+
+/** How bat species tags are shown to this user (the tags store the taxonomy code). */
+function SpeciesDisplaySetting() {
+  const { user, updateUser } = useAuth();
+  const [saving, setSaving] = useState(false);
+  if (user == null) return null;
+
+  const choose = async (display: SpeciesDisplay) => {
+    if (display === user.species_display) return;
+    setSaving(true);
+    try {
+      updateUser(await api.auth.updateMe({ species_display: display }));
+    } catch {
+      toast.error("Could not save the setting");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <H3 className="mb-0">Species names</H3>
+      <p className="text-sm text-stone-500 dark:text-stone-400">
+        How bat species are shown in tags, filters and pickers. Search finds a bat by any of
+        its names. Merged classes and genera have no German or English name and show their
+        scientific name.
+      </p>
+      <fieldset className="flex flex-col gap-2" disabled={saving}>
+        <legend className="sr-only">Show bat species as</legend>
+        {SPECIES_DISPLAY_OPTIONS.map((option) => (
+          <label key={option.value} className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="species_display"
+              value={option.value}
+              checked={user.species_display === option.value}
+              onChange={() => void choose(option.value)}
+            />
+            <span>{option.label}</span>
+            <span className="italic text-stone-500 dark:text-stone-400">{option.example}</span>
+          </label>
+        ))}
+      </fieldset>
+    </Card>
+  );
 }
 
 export default function SettingsPage() {
@@ -210,6 +258,8 @@ export default function SettingsPage() {
             </p>
           ) : null}
         </Card>
+
+        <SpeciesDisplaySetting />
 
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">

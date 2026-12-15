@@ -1,6 +1,7 @@
 """Constants used across export functions."""
 
-from sonari.utils.bat_groups import BAT_GROUPS
+from sonari.utils.bat_groups import bat_group_of
+from sonari.utils.species_catalog import scientific_name
 
 
 class ExportConstants:
@@ -60,12 +61,16 @@ class ExportConstants:
 
 
 
-# Latin name (or group label) → ProBat short code for CSV export
+# Scientific name (or group label) → ProBat short code for CSV export. Tag values are
+# resolved to the catalog's scientific name first (``resolve_probat_species``).
 PROBAT_SPECIES_CODES: dict[str, str] = {
-    # Group labels (identity)
+    # Group labels (identity): the genus labels of the bat taxonomy, and the acoustic
+    # groups that older group tags still hold
+    "Myotis": "Myotis",
+    "Nyctalus": "Nyctalus",
+    "Pipistrellus": "Pipistrellus",
     "Nyctaloid": "Nyctaloid",
     "Pipistrelloid": "Pipistrelloid",
-    "Myotis": "Myotis",
     "Rhinolophus": "Rhinolophus",
     "Plecotus": "Plecotus",
     # Pipistrellus
@@ -77,9 +82,10 @@ PROBAT_SPECIES_CODES: dict[str, str] = {
     "Nyctalus leisleri": "Nlei",
     "Vespertilio murinus": "Vmur",
     "Eptesicus serotinus": "Eser",
-    "Eptesicus nilsonii": "Enil",
+    "Eptesicus nilssonii": "Enil",
     # Myotis
     "Myotis alcathoe": "Malc",
+    "Myotis mystacinus/brandtii/davidii": "Mbart",
     "Myotis mystacinus/brandtii": "Mbart",
     "Myotis brandtii": "Mbart",
     "Myotis mystacinus": "Mbart",
@@ -103,8 +109,10 @@ PROBAT_SPECIES_CODES: dict[str, str] = {
 
 
 def resolve_probat_species(tag_value: str, group_species: bool = False) -> str:
-    """Map a tag value to a ProBat species code."""
-    value = tag_value
-    if group_species:
-        value = BAT_GROUPS.get(value, value)
-    return PROBAT_SPECIES_CODES.get(value, value)
+    """Map a tag value (a bat code or any name) to a ProBat species code.
+
+    Values ProBat has no code for are written by scientific name.
+    """
+    value = bat_group_of(tag_value) if group_species else tag_value
+    name = scientific_name(value)
+    return PROBAT_SPECIES_CODES.get(name) or PROBAT_SPECIES_CODES.get(value) or name

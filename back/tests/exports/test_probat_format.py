@@ -61,7 +61,10 @@ def test_resolve_probat_species_latin_name():
 
 
 def test_resolve_probat_species_with_grouping():
-    assert resolve_probat_species("Nyctalus noctula", group_species=True) == "Nyctaloid"
+    assert resolve_probat_species("Nyctalus noctula", group_species=True) == "Nyctalus"
+    assert resolve_probat_species("Myotis mystacinus/brandtii", group_species=True) == "Myotis"
+    # Eptesicus has no genus label in the taxonomy, so it stays a species.
+    assert resolve_probat_species("Eptesicus serotinus", group_species=True) == "Eser"
 
 
 def test_resolve_probat_species_unknown_passthrough():

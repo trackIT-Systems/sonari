@@ -1,6 +1,7 @@
 import Empty from "@/components/Empty";
 import Info from "@/components/Info";
 import { getTagKey } from "@/components/tags/Tag";
+import { useTagLabel } from "@/components/tags/SpeciesDisplayContext";
 
 import type {
   PredictionCorrectionCount,
@@ -40,10 +41,11 @@ function CorrectionRow({
   species: PredictionCorrectionCount;
   maxPredicted: number;
 }) {
+  const tagLabel = useTagLabel();
   const widthPercent = (species.predicted / maxPredicted) * 100;
   const details = [
     species.relabeled_to.length > 0
-      ? `→ ${species.relabeled_to.map(({ value, count }) => `${value} ${count}`).join(", ")}`
+      ? `→ ${species.relabeled_to.map(({ value, count }) => `${tagLabel({ key: species.key, value })} ${count}`).join(", ")}`
       : null,
     species.box_changed > 0
       ? `${species.box_changed} ${species.box_changed === 1 ? "box" : "boxes"} adjusted`
@@ -55,7 +57,7 @@ function CorrectionRow({
       <div className="flex items-baseline justify-between gap-4 text-sm">
         <span className="min-w-0 truncate text-stone-700 dark:text-stone-300">
           <span className="font-normal text-stone-500">{species.key}</span>
-          <span className="ml-1 font-semibold italic">{species.value}</span>
+          <span className="ml-1 font-semibold italic">{tagLabel(species)}</span>
         </span>
         <span className="shrink-0 tabular-nums text-stone-500">
           {species.confirmed}/{species.predicted} confirmed

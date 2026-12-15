@@ -11,6 +11,7 @@ import useAnnotationProjectSpeciesCounts from "@/hooks/api/useAnnotationProjectS
 import AnnotationProjectPredictionHistory from "./AnnotationProjectPredictionHistory";
 
 import type { AnnotationProject } from "@/types";
+import { useTagLabel } from "@/components/tags/SpeciesDisplayContext";
 
 type SpeciesCount = {
   key: string;
@@ -72,6 +73,7 @@ const STATUS_SEGMENTS = [
 type StatusKey = (typeof STATUS_SEGMENTS)[number]["key"];
 
 function SpeciesBarChart({ speciesCounts }: { speciesCounts: SpeciesCount[] }) {
+  const tagLabel = useTagLabel();
   const maxCount = Math.max(...speciesCounts.map(({ count }) => count), 1);
 
   return (
@@ -97,7 +99,7 @@ function SpeciesBarChart({ speciesCounts }: { speciesCounts: SpeciesCount[] }) {
               <div className="flex items-baseline justify-between gap-4 text-sm">
                 <span className="min-w-0 truncate text-stone-700 dark:text-stone-300">
                   <span className="font-normal text-stone-500">{species.key}</span>
-                  <span className="ml-1 font-semibold italic">{species.value}</span>
+                  <span className="ml-1 font-semibold italic">{tagLabel(species)}</span>
                 </span>
                 <span className="shrink-0 tabular-nums text-stone-500">
                   <span title="Sound events with this tag">

@@ -93,51 +93,22 @@ export async function replaceTagsOfSoundEventAnnotation(
 export const SPECIES_TAG_KEY = "species";
 export const GROUP_TAG_KEY = "group";
 
-/** Species (tag values) replaced by each group tag; mirrors back/src/sonari/utils/bat_groups.py. */
-export const BAT_GROUP_SPECIES: Record<string, string[]> = {
-  Myotis: [
-    "Myotis alcathoe",
-    "Myotis mystacinus/brandtii",
-    "Myotis brandtii",
-    "Myotis mystacinus",
-    "Myotis bechsteinii",
-    "Myotis daubentonii",
-    "Myotis myotis",
-    "Myotis nattereri",
-    "Myotis emarginatus",
-    "Myotis dasycneme",
-  ],
-  Nyctaloid: [
-    "Eptesicus serotinus",
-    "Eptesicus nilsonii",
-    "Nyctalus leisleri",
-    "Nyctalus noctula",
-    "Vespertilio murinus",
-  ],
-  Pipistrelloid: [
-    "Pipistrellus pipistrellus",
-    "Pipistrellus pygmaeus",
-    "Pipistrellus nathusii",
-  ],
-};
+/** Group → species tag values that belong to it; served by `GET /api/v1/tags/species/groups/`. */
+export type SpeciesGroups = Record<string, string[]>;
 
-export const BAT_GROUPS = Object.keys(BAT_GROUP_SPECIES);
-
-export function isSpeciesOfGroup(tag: Tag, group: string): boolean {
-  return (
-    tag.key === SPECIES_TAG_KEY &&
-    (BAT_GROUP_SPECIES[group] ?? []).includes(tag.value)
-  );
+export function isSpeciesOfGroup(tag: Tag, group: string, groups: SpeciesGroups): boolean {
+  return tag.key === SPECIES_TAG_KEY && (groups[group] ?? []).includes(tag.value);
 }
 
 /** Groups that have at least one member species in `tagCounts`, with the summed count. */
 export function groupReplaceOptions(
   tagCounts: { tag: Tag; count: number }[],
+  groups: SpeciesGroups,
 ): { group: string; count: number }[] {
-  return BAT_GROUPS.map((group) => ({
+  return Object.keys(groups).map((group) => ({
     group,
     count: tagCounts
-      .filter(({ tag }) => isSpeciesOfGroup(tag, group))
+      .filter(({ tag }) => isSpeciesOfGroup(tag, group, groups))
       .reduce((sum, { count }) => sum + count, 0),
   })).filter(({ count }) => count > 0);
 }

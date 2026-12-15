@@ -31,6 +31,7 @@ from sqlalchemy.orm import selectinload
 
 from sonari import models, schemas
 from sonari.models import INCLUDE_VERSIONS
+from sonari.services.species_codes import species_tag_code
 from sonari.utils.bat_groups import GROUP_TAG_KEY, SPECIES_TAG_KEY
 
 __all__ = [
@@ -71,10 +72,24 @@ def pairable(old_key: str | None, new_key: str | None) -> bool:
 
 
 def confidence_for(features: dict[str, float], tag_value: str) -> float | None:
-    """Return the detector confidence of a tag, from an event's features."""
-    for name in [f"{prefix}:{tag_value}" for prefix in CONFIDENCE_PREFIXES] + list(CONFIDENCE_PREFIXES):
+    """Return the detector confidence of a tag, from an event's features.
+
+    Features of events written before bat tags stored codes name the species
+    (``detection_confidence:Pipistrellus pipistrellus``); they count for the code too.
+    """
+    code = species_tag_code(tag_value)
+    for prefix in CONFIDENCE_PREFIXES:
+        name = f"{prefix}:{tag_value}"
         if name in features:
             return features[name]
+        if code is not None:
+            for name, value in features.items():
+                head, _, named = name.partition(":")
+                if head == prefix and named and species_tag_code(named) == code:
+                    return value
+    for prefix in CONFIDENCE_PREFIXES:
+        if prefix in features:
+            return features[prefix]
     return None
 
 
@@ -133,8 +148,16 @@ class PendingVersion:
     created_by_id: UUID | None
     created_on: datetime.datetime
     edit_id: UUID | None
-    tags: list[tuple[int, UUID | None, datetime.datetime]] = field(default_factory=list)
+    detector_user_id: UUID | None = None
+    detector_run_id: int | None = None
+    detector_box_index: int | None = None
+    # Column values of each tag link, as _TAG_COLUMNS names them.
+    tags: list[dict] = field(default_factory=list)
     features: list[tuple[str, float, datetime.datetime]] = field(default_factory=list)
+
+
+#: Tag link columns a version copies, besides the event id.
+_TAG_COLUMNS = ("tag_id", "created_by_id", "created_on", "source_class", "confidence", "postprocess_revision_id")
 
 
 def _chunks(ids: Sequence[int]) -> Iterable[Sequence[int]]:
@@ -162,6 +185,9 @@ async def capture(session: AsyncSession, event_ids: Iterable[int], ctx: EditCont
                     Sea.created_by_id,
                     Sea.created_on,
                     Sea.edit_id,
+                    Sea.detector_user_id,
+                    Sea.detector_run_id,
+                    Sea.detector_box_index,
                 ).where(Sea.id.in_(chunk))
             )
         ).all()
@@ -177,16 +203,21 @@ async def capture(session: AsyncSession, event_ids: Iterable[int], ctx: EditCont
                 created_by_id=row.created_by_id,
                 created_on=row.created_on,
                 edit_id=row.edit_id,
+                detector_user_id=row.detector_user_id,
+                detector_run_id=row.detector_run_id,
+                detector_box_index=row.detector_box_index,
             )
         candidates = [row.id for row in rows if row.id in pending]
         if not candidates:
             continue
-        for event_id, tag_id, created_by_id, created_on in await session.execute(
-            select(SeaTag.sound_event_annotation_id, SeaTag.tag_id, SeaTag.created_by_id, SeaTag.created_on)
+        for row in await session.execute(
+            select(SeaTag.sound_event_annotation_id, *(getattr(SeaTag, column) for column in _TAG_COLUMNS))
             .where(SeaTag.sound_event_annotation_id.in_(candidates))
             .order_by(SeaTag.id)
         ):
-            pending[event_id].tags.append((tag_id, created_by_id, created_on))
+            pending[row.sound_event_annotation_id].tags.append(
+                {column: getattr(row, column) for column in _TAG_COLUMNS}
+            )
         for event_id, name, value, created_on in await session.execute(
             select(
                 SeaFeature.sound_event_annotation_id, SeaFeature.name, SeaFeature.value, SeaFeature.created_on
@@ -220,6 +251,9 @@ async def save(
             created_by_id=pending[event_id].created_by_id,
             created_on=pending[event_id].created_on,
             edit_id=pending[event_id].edit_id,
+            detector_user_id=pending[event_id].detector_user_id,
+            detector_run_id=pending[event_id].detector_run_id,
+            detector_box_index=pending[event_id].detector_box_index,
             version_of_id=event_id,
             superseded_on=now,
             superseded_by_id=ctx.user_id,
@@ -232,14 +266,9 @@ async def save(
     await session.flush()
 
     tag_rows = [
-        {
-            "sound_event_annotation_id": version.id,
-            "tag_id": tag_id,
-            "created_by_id": created_by_id,
-            "created_on": created_on,
-        }
+        {"sound_event_annotation_id": version.id, **tag}
         for event_id, version in versions.items()
-        for tag_id, created_by_id, created_on in pending[event_id].tags
+        for tag in pending[event_id].tags
     ]
     if tag_rows:
         await session.execute(insert(SeaTag), tag_rows)

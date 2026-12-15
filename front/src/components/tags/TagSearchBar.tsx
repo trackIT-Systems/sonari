@@ -17,6 +17,8 @@ import type { TagCreate, TagFilter } from "@/api/tags";
 import type { Tag as TagType } from "@/types";
 import type { InputHTMLAttributes, KeyboardEvent } from "react";
 import { ACCEPT_SHORTCUT, getSpecialKeyLabel } from "@/utils/keyboard";
+import { SPECIES_KEY } from "@/utils/speciesNames";
+import { useTagLabel } from "@/components/tags/SpeciesDisplayContext";
 
 function ComboBoxSection({ children }: { children: React.ReactNode }) {
   return (
@@ -105,12 +107,13 @@ export function shortcutDigit(
 }
 
 function ShortcutHint({ shortcuts }: { shortcuts: TagType[] }) {
+  const tagLabel = useTagLabel();
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500 dark:text-stone-400">
       {shortcuts.map((tag) => (
         <span key={tag.shortcut} className="inline-flex items-center gap-0.5">
           <KeyboardKey code={tag.shortcut!} />
-          {tag.value}
+          {tagLabel(tag)}
         </span>
       ))}
     </div>
@@ -182,6 +185,15 @@ export default forwardRef<HTMLInputElement, TagSearchBarProps>(
         tags.filter.set("search", query);
         tags.filter.clear("key");
         tags.filter.clear("value");
+      } else if (key === SPECIES_KEY) {
+        // "species:Zwerg" finds species:Ppip: the server searches every name of a bat.
+        tags.filter.set("key", key);
+        tags.filter.clear("value");
+        if (value) {
+          tags.filter.set("search", value);
+        } else {
+          tags.filter.clear("search");
+        }
       } else {
         tags.filter.clear("search");
         tags.filter.set("key", key);

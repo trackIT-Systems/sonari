@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sonari import models, schemas
 from sonari.api.sound_event_annotations import CONFIDENCE_FEATURE_NAMES, ML_CONFIDENCE_USERNAMES
-from sonari.cache import invalidate_cache
+from sonari.cache import invalidate_species_counts
 from sonari.services import sound_event_history as history
 
 __all__ = [
@@ -199,7 +199,7 @@ async def invalidate_species_counts_for_tasks(
     )
     for project_id in result.scalars().all():
         if project_id is not None:
-            invalidate_cache(f"species_counts:{project_id}")
+            invalidate_species_counts(project_id)
 
 
 async def process_bulk_tag_replace_chunk(

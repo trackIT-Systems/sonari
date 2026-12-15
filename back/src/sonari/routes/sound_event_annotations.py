@@ -11,6 +11,7 @@ from sonari.routes.dependencies.auth import CurrentUser, create_authenticated_ro
 from sonari.routes.dependencies.settings import SonariSettings
 from sonari.routes.types import Limit, Offset
 from sonari.services import sound_event_history as history
+from sonari.services.label_resolution import default_stage, resolve_event_tags, use_stage
 
 __all__ = [
     "get_sound_event_annotations_router",
@@ -70,15 +71,18 @@ def get_sound_event_annotations_router(settings: SonariSettings) -> APIRouter:
         include_tags: bool = False,
         include_features: bool = False,
         include_created_by: bool = False,
+        stage: schemas.Stage | None = None,
     ):
-        """Get a sound event annotation."""
-        return await api.sound_event_annotations.get(
+        """Get a sound event annotation; its tags follow ``stage`` (default: the project's)."""
+        annotation = await api.sound_event_annotations.get(
             session,
             sound_event_annotation_id,
             include_tags=include_tags,
             include_features=include_features,
             include_created_by=include_created_by,
         )
+        with use_stage(await default_stage(session, stage, event_id=sound_event_annotation_id)):
+            return (await resolve_event_tags(session, [annotation]))[0]
 
     @sound_event_annotations_router.get("/", response_model=schemas.Page[schemas.SoundEventAnnotation])
     async def get_sound_event_annotations(
@@ -90,18 +94,21 @@ def get_sound_event_annotations_router(settings: SonariSettings) -> APIRouter:
         limit: Limit = 10,
         offset: Offset = 0,
         sort_by: str = "-created_on",
+        stage: schemas.Stage | None = None,
     ):
-        """Get a page of sound event annotations."""
-        (
-            sound_event_annotations,
-            total,
-        ) = await api.sound_event_annotations.get_many(
-            session,
-            limit=limit,
-            offset=offset,
-            filters=[filter],
-            sort_by=sort_by,
-        )
+        """Get a page of sound event annotations; tags and tag filters follow ``stage``."""
+        with use_stage(stage):
+            (
+                sound_event_annotations,
+                total,
+            ) = await api.sound_event_annotations.get_many(
+                session,
+                limit=limit,
+                offset=offset,
+                filters=[filter],
+                sort_by=sort_by,
+            )
+            sound_event_annotations = await resolve_event_tags(session, sound_event_annotations)
         return schemas.Page(
             items=sound_event_annotations,
             total=total,
@@ -119,6 +126,7 @@ def get_sound_event_annotations_router(settings: SonariSettings) -> APIRouter:
         edit: CurrentEdit,
         sound_event_annotation_id: int,
         data: schemas.SoundEventAnnotationUpdate,
+        stage: schemas.Stage | None = None,
     ):
         """Update a sound event annotation."""
         sound_event_annotation = await api.sound_event_annotations.get(
@@ -147,7 +155,8 @@ def get_sound_event_annotations_router(settings: SonariSettings) -> APIRouter:
             await history.save(session, pending, edit)
 
         await session.commit()
-        return sound_event_annotation
+        with use_stage(await default_stage(session, stage, event_id=sound_event_annotation.id)):
+            return (await resolve_event_tags(session, [sound_event_annotation]))[0]
 
     @sound_event_annotations_router.delete(
         "/detail/",
@@ -185,6 +194,7 @@ def get_sound_event_annotations_router(settings: SonariSettings) -> APIRouter:
         value: str,
         user: CurrentUser,
         edit: CurrentEdit,
+        stage: schemas.Stage | None = None,
     ):
         """Add a tag to a sound event annotation."""
         sound_event_annotation = await api.sound_event_annotations.get(
@@ -218,7 +228,8 @@ def get_sound_event_annotations_router(settings: SonariSettings) -> APIRouter:
         )
 
         await session.commit()
-        return sound_event_annotation
+        with use_stage(await default_stage(session, stage, event_id=sound_event_annotation.id)):
+            return (await resolve_event_tags(session, [sound_event_annotation]))[0]
 
     @sound_event_annotations_router.delete(
         "/detail/tags/",
@@ -231,6 +242,7 @@ def get_sound_event_annotations_router(settings: SonariSettings) -> APIRouter:
         value: str,
         user: CurrentUser,
         edit: CurrentEdit,
+        stage: schemas.Stage | None = None,
     ):
         """Remove a tag from a sound event annotation."""
         sound_event_annotation = await api.sound_event_annotations.get(
@@ -263,6 +275,7 @@ def get_sound_event_annotations_router(settings: SonariSettings) -> APIRouter:
         )
 
         await session.commit()
-        return sound_event_annotation
+        with use_stage(await default_stage(session, stage, event_id=sound_event_annotation.id)):
+            return (await resolve_event_tags(session, [sound_event_annotation]))[0]
 
     return sound_event_annotations_router

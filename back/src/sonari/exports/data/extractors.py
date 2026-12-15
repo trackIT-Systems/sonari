@@ -8,6 +8,7 @@ from sqlalchemy.orm import joinedload, selectinload
 from sonari import models
 from sonari.filters.annotation_tasks import AnnotationTaskFilter
 from sonari.routes.dependencies import Session
+from sonari.utils.species_catalog import scientific_name
 
 
 def recording_station(recording: models.Recording) -> str:
@@ -95,7 +96,7 @@ async def extract_annotation_data(annotation: models.SoundEventAnnotation) -> Di
     filename = str(recording.path)
 
     # Extract sound event tags
-    sound_event_tags = [tag.value for tag in annotation.tags]
+    sound_event_tags = [scientific_name(tag.value) if tag.key == "species" else tag.value for tag in annotation.tags]
     sound_event_tags_str = ", ".join(sound_event_tags)
 
     features = {

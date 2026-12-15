@@ -60,6 +60,20 @@ def get_auth_router(settings: SonariSettings) -> APIRouter:
         """Get current user information."""
         return current_user
 
+    @auth_router.patch("/me", response_model=schemas.SimpleUser)
+    async def update_current_user_preferences(
+        session: Session,
+        current_user: CurrentOIDCUser,
+        data: schemas.UserPreferencesUpdate,
+    ) -> schemas.SimpleUser:
+        """Change the current user's settings (how bat species are shown)."""
+        user = await session.get(models.User, current_user.id)
+        if user is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        user.species_display = data.species_display
+        await session.flush()
+        return schemas.SimpleUser.model_validate(user)
+
     @auth_router.get("/app-tokens", response_model=list[AppTokenPublic])
     async def list_app_tokens(
         session: Session,

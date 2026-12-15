@@ -1,9 +1,10 @@
 """Filters for tags."""
 
-from sqlalchemy import Select
+from sqlalchemy import Select, or_, select
 
 from sonari import models
 from sonari.filters import base
+from sonari.services.label_resolution import effective_links
 
 __all__ = [
     "KeyFilter",
@@ -19,8 +20,34 @@ KeyFilter = base.string_filter(models.Tag.key)
 ValueFilter = base.string_filter(models.Tag.value)
 """Filter tags by value."""
 
-SearchFilter = base.search_filter([models.Tag.key, models.Tag.value])
-"""Search tags by key or value."""
+
+class SearchFilter(base.SearchFilter):
+    """Search tags by key or value, and species tags by any name of their species.
+
+    ``species:Ppip`` is found by "Ppip", "Pipistrellus pipistrellus",
+    "Zwergfledermaus" and "Common Pipistrelle". Aliases are not searched.
+    """
+
+    def filter(self, query: Select) -> Select:
+        if not self.search:
+            return query
+        term = f"%{self.search}%"
+        Species = models.Species
+        named = select(Species.id).where(
+            or_(
+                Species.code.ilike(term),
+                Species.scientific_name.ilike(term),
+                Species.name_de.ilike(term),
+                Species.name_en.ilike(term),
+            )
+        )
+        return query.where(
+            or_(
+                models.Tag.key.ilike(term),
+                models.Tag.value.ilike(term),
+                models.Tag.species_id.in_(named),
+            )
+        )
 
 
 class SoundEventAnnotationFilter(base.Filter):
@@ -33,14 +60,15 @@ class SoundEventAnnotationFilter(base.Filter):
         if self.eq is None:
             return query
 
+        links = effective_links()
         return (
             query.join(
-                models.SoundEventAnnotationTag,
-                models.SoundEventAnnotationTag.tag_id == models.Tag.id,
+                links,
+                links.tag_id == models.Tag.id,
             )
             .join(
                 models.SoundEventAnnotation,
-                models.SoundEventAnnotation.id == models.SoundEventAnnotationTag.sound_event_annotation_id,
+                models.SoundEventAnnotation.id == links.sound_event_annotation_id,
             )
             .where(models.SoundEventAnnotation.id == self.eq)
         )

@@ -8,6 +8,7 @@ import useReferenceCalls from "@/hooks/api/useReferenceCalls";
 
 import type { ReferenceCalls } from "@/api/annotation_projects";
 import type { SpeciesTag } from "@/components/reference_calls/usePinnedReferenceSpecies";
+import { useTagLabel } from "@/components/tags/SpeciesDisplayContext";
 
 export const REFERENCE_CALLS = 20;
 
@@ -83,6 +84,7 @@ export default function ReferenceCallsPanel({
   onPinnedChange: (tag: SpeciesTag | null) => void;
   onClose: () => void;
 }) {
+  const tagLabel = useTagLabel();
   const { speciesCounts } = useAnnotationProjectSpeciesCounts({ annotationProjectId });
   const options = useMemo(
     () =>
@@ -128,12 +130,12 @@ export default function ReferenceCallsPanel({
         >
           {species && !options.some((o) => sameTag(o, species)) && (
             <option value={`${species.key}\u0000${species.value}`}>
-              {species.key}: {species.value}
+              {species.key}: {tagLabel(species)}
             </option>
           )}
           {options.map((o) => (
             <option key={`${o.key}:${o.value}`} value={`${o.key}\u0000${o.value}`}>
-              {o.key}: {o.value} ({numberFormat.format(o.count)})
+              {o.key}: {tagLabel(o)} ({numberFormat.format(o.count)})
             </option>
           ))}
         </select>

@@ -1,6 +1,6 @@
 """Schemas for Sound Event Annotation related objects."""
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
@@ -16,11 +16,16 @@ if TYPE_CHECKING:
     from sonari.schemas.annotation_tasks import AnnotationTask
 
 __all__ = [
+    "SourceClass",
     "SoundEventAnnotation",
     "SoundEventAnnotationCreate",
     "SoundEventAnnotationTag",
     "SoundEventAnnotationUpdate",
 ]
+
+
+#: Where a tag link comes from (sonari.models.SOURCE_CLASSES).
+SourceClass = Literal["detector", "species_list", "passes", "human", "rejected"]
 
 
 class SoundEventAnnotationTag(BaseModel):
@@ -31,6 +36,15 @@ class SoundEventAnnotationTag(BaseModel):
 
     created_by: SimpleUser | None
     """User who created this annotation."""
+
+    source_class: SourceClass | None = None
+    """Stage or human source of the link; None on links written before stages existed."""
+
+    confidence: float | None = None
+    """Model confidence of the link; None for human links and older links."""
+
+    postprocess_revision_id: int | None = None
+    """Revision of model labels that wrote the link."""
 
 
 def _validate_geometry_non_negative_time(geometry: Geometry) -> None:
@@ -99,7 +113,12 @@ class SoundEventAnnotation(BaseSchema):
     """UUID of the user that created the sound event annotation"""
 
     tags: Optional[list[Tag]] = None
-    """Tags attached to this annotation."""
+    """Tags attached to this annotation. Read endpoints return the tags that show in the
+    requested stage (sonari.services.label_resolution)."""
+
+    no_pass: bool = False
+    """Stage ``passes``, and the event's species label comes from the species list: the
+    event is in no pass."""
 
     features: Optional[list[Feature]] = None
     """Features associated with this sound event."""
@@ -112,6 +131,15 @@ class SoundEventAnnotation(BaseSchema):
 
     created_by: SimpleUser | None
     """User who created this annotation."""
+
+    detector_user_id: UUID | None = None
+    """Model user that wrote the box; None for events users drew and older events."""
+
+    detector_run_id: int | None = None
+    """ecohub run of the first write that made the box."""
+
+    detector_box_index: int | None = None
+    """Position of the box in the detector stage; None once a user moved the box."""
 
     @model_validator(mode="after")
     def clip_geometry_to_task_bounds(self):

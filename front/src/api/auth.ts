@@ -9,7 +9,7 @@ import {
   UserSchema,
 } from "@/schemas";
 import authClient from "@/components/auth/authClient";
-import type { User } from "@/types";
+import type { SpeciesDisplay, User } from "@/types";
 
 const DEFAULT_ENDPOINTS = {
   config: "/api/v1/auth/config",
@@ -74,6 +74,12 @@ export function registerAuthAPI(
     return UserSchema.parse(response.data);
   }
 
+  /** Change the current user's settings (how bat species are shown). */
+  async function updateMe(data: { species_display: SpeciesDisplay }): Promise<User> {
+    const response = await instance.patch<User>(endpoints.me, data);
+    return UserSchema.parse(response.data);
+  }
+
   async function isAuthenticated(): Promise<boolean> {
     return authClient.isAuthenticated();
   }
@@ -87,6 +93,7 @@ export function registerAuthAPI(
     login,
     logout,
     me,
+    updateMe,
     isAuthenticated,
   } as const;
 }

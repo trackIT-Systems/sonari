@@ -1,57 +1,26 @@
 """Detector species labels → Sonari tag values.
 
-Static copy of ecohub's ``processors/audio/taxonomy.py`` and
-``taxonomy_birds.py``, which ecohub uses to turn detector labels into the
-tags it writes to Sonari. Prediction corrections read the raw labels from
-GUANO files and need the same mapping to compare them with the tags.
-Keep in sync with ecohub when it adds species.
+Bat labels resolve through the species catalog to taxonomy codes
+(``sonari.services.species_codes.species_tag_code``). Birds have no taxonomy
+yet: ``bird_ger_sci_mapping`` is a static copy of ecohub's
+``taxonomy_birds.py``, which ecohub uses to turn birdedge labels into the tags
+it writes to Sonari. Prediction corrections read the raw labels from GUANO
+files and need the same mapping to compare them with the tags. Keep it in sync
+with ecohub when it adds species.
 """
 
 from __future__ import annotations
 
+from sonari.utils.species_catalog import bat_call_types
+
 __all__ = [
     "BAT_CALL_TYPES",
-    "bat_short_long_mapping",
     "bird_ger_sci_mapping",
 ]
 
-#: Call types yolobat reports as its species label (tagged with key ``type``).
-BAT_CALL_TYPES: frozenset[str] = frozenset(
-    {
-        "feeding-buzz",
-        "social-call",
-        "burst",
-        "echo",
-    }
-)
-
-bat_short_long_mapping: dict[str, str] = {
-    "Plecotus": "Plecotus auritus/austriacus",
-    "Paur": "Plecotus auritus",
-    "Paus": "Plecotus austriacus",
-    "Ppip": "Pipistrellus pipistrellus",
-    "Ppyg": "Pipistrellus pygmaeus",
-    "Bbar": "Barbastellus barbastellus",
-    "Eser": "Eptesicus serotinus",
-    "Malc": "Myotis alcathoe",
-    "Mbart": "Myotis mystacinus/brandtii",
-    "Mmysbra": "Myotis mystacinus/brandtii",
-    "Mmys": "Myotis mystacinus",
-    "Mbra": "Myotis brandtii",
-    "Mbec": "Myotis bechsteinii",
-    "Mdau": "Myotis daubentonii",
-    "Mmyo": "Myotis myotis",
-    "Mnat": "Myotis nattereri",
-    "Nlei": "Nyctalus leisleri",
-    "Nnoc": "Nyctalus noctula",
-    "Pnat": "Pipistrellus nathusii",
-    "Vmur": "Vespertilio murinus",
-    "Mema": "Myotis emarginatus",
-    "Mdas": "Myotis dasycneme",
-    "Rfer": "Rhinolophus ferrumequinum",
-    "Rhip": "Rhinolophus hipposideros",
-    "Enil": "Eptesicus nilsonii",
-}
+#: Call types yolobat reports as its species label (tagged with key ``type``), from the
+#: bat taxonomy the species catalog was built from.
+BAT_CALL_TYPES: frozenset[str] = bat_call_types()
 
 bird_ger_sci_mapping: dict[str, str] = {
     "Alpenbraunelle": "Prunella collaris",

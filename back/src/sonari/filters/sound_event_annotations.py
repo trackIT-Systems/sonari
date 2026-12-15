@@ -4,6 +4,7 @@ from sqlalchemy import Select, select, tuple_
 
 from sonari import models
 from sonari.filters import base
+from sonari.services.label_resolution import effective_links
 
 __all__ = [
     "AnnotationTaskFilter",
@@ -115,15 +116,16 @@ class TagFilter(base.Filter):
         if self.key is None and self.value is None:
             return query
 
+        links = effective_links()
         subquery = (
             select(models.SoundEventAnnotation.id)
             .join(
-                models.SoundEventAnnotationTag,
-                models.SoundEventAnnotationTag.sound_event_annotation_id == models.SoundEventAnnotation.id,
+                links,
+                links.sound_event_annotation_id == models.SoundEventAnnotation.id,
             )
             .join(
                 models.Tag,
-                models.Tag.id == models.SoundEventAnnotationTag.tag_id,
+                models.Tag.id == links.tag_id,
             )
         )
 
