@@ -10,9 +10,8 @@ from __future__ import annotations
 import datetime
 from typing import Literal, Sequence
 
-from sqlalchemy import ColumnElement, delete, exists, func, insert, or_, select, update
+from sqlalchemy import ColumnElement, delete, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
 
 from sonari import exceptions, models, schemas
 from sonari.api.species_catalog import normalize_name
@@ -29,13 +28,11 @@ __all__ = [
     "get_group",
     "get_preset_model",
     "get_project_tag_scope",
-    "get_species_with_several_tags",
     "get_tag_details",
     "get_visible_tag_condition",
     "list_shortcuts",
     "list_groups",
     "list_presets",
-    "merge_tags",
     "set_shortcut",
     "update_group",
     "update_preset",
@@ -189,20 +186,6 @@ async def get_tag_details(
     return [_to_detail(r) for r in rows], total or 0
 
 
-async def get_species_with_several_tags(session: AsyncSession) -> list[schemas.SpeciesTags]:
-    """Species named by more than one tag, e.g. species:Amsel and species:Turdus merula.
-
-    These are candidates for merging.
-    """
-    shared = select(Tag.species_id).where(Tag.species_id.is_not(None)).group_by(Tag.species_id).having(func.count() > 1)
-    tag_ids = (await session.scalars(select(Tag.id).where(Tag.species_id.in_(shared)))).all()
-    by_species: dict[int, schemas.SpeciesTags] = {}
-    for detail in await _tag_details(session, tag_ids):
-        species = detail.species
-        by_species.setdefault(species.id, schemas.SpeciesTags(species=species, tags=[])).tags.append(detail)
-    return sorted(by_species.values(), key=lambda item: item.species.scientific_name)
-
-
 async def assign_group(
     session: AsyncSession,
     tag_ids: Sequence[int],
@@ -239,126 +222,6 @@ async def set_shortcut(session: AsyncSession, shortcut: str, tag_id: int | None)
     if tag_id is not None:
         await session.execute(update(Tag).where(Tag.id == tag_id).values(shortcut=shortcut))
     _clear_tag_cache([(k, v) for k, v in keys])
-
-
-async def _merge_association(
-    session: AsyncSession,
-    model: type[SeaTag] | type[TaskTag],
-    parent_column: str,
-    source_ids: Sequence[int],
-    target_id: int,
-) -> tuple[int, int]:
-    """Repoint one tag association table from source tags to the target.
-
-    Rows that would collide with an existing (parent, target, user) row, or
-    with another source row of the same parent and user, are deleted first.
-    Sound event links also differ by ``source_class``: a model's links from two
-    stages are both kept. Returns (rows moved, duplicates removed).
-    """
-    other = aliased(model)
-    parent = getattr(model, parent_column)
-    other_parent = getattr(other, parent_column)
-    same_stage = [other.source_class.is_not_distinct_from(model.source_class)] if model is SeaTag else []
-    duplicate = exists(
-        select(1).where(
-            other_parent == parent,
-            other.created_by_id.is_not_distinct_from(model.created_by_id),
-            *same_stage,
-            or_(
-                other.tag_id == target_id,
-                (other.tag_id.in_(source_ids)) & (other.id < model.id),
-            ),
-        )
-    )
-    removed = await session.execute(
-        delete(model).where(model.tag_id.in_(source_ids), duplicate).execution_options(synchronize_session=False)
-    )
-    moved = await session.execute(
-        update(model)
-        .where(model.tag_id.in_(source_ids))
-        .values(tag_id=target_id)
-        .execution_options(synchronize_session=False)
-    )
-    return moved.rowcount or 0, removed.rowcount or 0
-
-
-async def merge_tags(
-    session: AsyncSession,
-    source_tag_ids: Sequence[int],
-    target_tag_id: int,
-) -> schemas.TagMergeResult:
-    """Merge source tags into the target tag and delete the sources.
-
-    All sound event and task tag assignments and preset memberships of the
-    source tags are moved to the target tag. If the target has no group,
-    species or shortcut, it takes those of the first source tag that has one.
-    """
-    source_ids = sorted(set(source_tag_ids) - {target_tag_id})
-    if not source_ids:
-        raise ValueError("Select at least one tag other than the target tag.")
-
-    target = await session.get(Tag, target_tag_id)
-    if target is None:
-        raise exceptions.NotFoundError(f"Tag {target_tag_id} not found")
-    sources = (await session.scalars(select(Tag).where(Tag.id.in_(source_ids)))).all()
-    if len(sources) != len(source_ids):
-        raise exceptions.NotFoundError("One or more source tags were not found")
-
-    sea_moved, sea_removed = await _merge_association(
-        session, SeaTag, "sound_event_annotation_id", source_ids, target_tag_id
-    )
-    task_moved, task_removed = await _merge_association(
-        session, TaskTag, "annotation_task_id", source_ids, target_tag_id
-    )
-
-    # Presets that contained a source tag now contain the target tag.
-    preset_ids = (
-        await session.scalars(
-            select(PresetTag.tag_preset_id).where(PresetTag.tag_id.in_(source_ids)).distinct()
-        )
-    ).all()
-    existing = set(
-        (
-            await session.scalars(select(PresetTag.tag_preset_id).where(PresetTag.tag_id == target_tag_id))
-        ).all()
-    )
-    new_preset_ids = [pid for pid in preset_ids if pid not in existing]
-    if new_preset_ids:
-        await session.execute(
-            insert(PresetTag),
-            [{"tag_preset_id": pid, "tag_id": target_tag_id, "created_on": _now()} for pid in new_preset_ids],
-        )
-    await session.execute(delete(PresetTag).where(PresetTag.tag_id.in_(source_ids)))
-
-    if target.group_id is None:
-        target.group_id = next((s.group_id for s in sources if s.group_id is not None), None)
-    if target.species_id is None:
-        target.species_id = next((s.species_id for s in sources if s.species_id is not None), None)
-    shortcut = target.shortcut or next((s.shortcut for s in sources if s.shortcut is not None), None)
-
-    source_keys = [(s.key, s.value) for s in sources]
-    await session.execute(delete(Tag).where(Tag.id.in_(source_ids)).execution_options(synchronize_session=False))
-    for source in sources:
-        session.expunge(source)
-    # Set after the sources are gone: shortcut keys are unique.
-    target.shortcut = shortcut
-    await session.flush()
-
-    _clear_tag_cache([*source_keys, (target.key, target.value)])
-    await _invalidate_all_species_counts(session)
-
-    [detail] = await _tag_details(session, [target_tag_id])
-    return schemas.TagMergeResult(
-        target=detail,
-        merged_tags=len(source_ids),
-        sound_event_tags_moved=sea_moved,
-        task_tags_moved=task_moved,
-        duplicates_removed=sea_removed + task_removed,
-    )
-
-
-# ---------------------------------------------------------------------------
-# Groups
 
 
 def _group_schema(group: models.TagGroup, tag_count: int = 0) -> schemas.TagGroup:

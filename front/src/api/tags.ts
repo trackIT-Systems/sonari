@@ -6,7 +6,6 @@ import {
   AnnotationTaskSchema,
   RecordingSchema,
   SoundEventAnnotationSchema,
-  SpeciesTagsSchema,
   StringFilterSchema,
   TagDetailSchema,
   TagGroupSchema,
@@ -14,7 +13,7 @@ import {
   TagSchema,
 } from "@/schemas";
 
-import type { SpeciesTags, Tag, TagGroup, TagPreset } from "@/types";
+import type { Tag, TagGroup, TagPreset } from "@/types";
 
 const TagPageSchema = Page(TagSchema);
 
@@ -73,16 +72,6 @@ export type TagPresetCreate = {
   tag_ids: number[];
 };
 
-const TagMergeResultSchema = z.object({
-  target: TagDetailSchema,
-  merged_tags: z.number().int(),
-  sound_event_tags_moved: z.number().int(),
-  task_tags_moved: z.number().int(),
-  duplicates_removed: z.number().int(),
-});
-
-export type TagMergeResult = z.infer<typeof TagMergeResultSchema>;
-
 const SpeciesGroupsSchema = z.record(z.string(), z.array(z.string()));
 
 /** Group → species tag values that belong to it. */
@@ -103,9 +92,7 @@ const DEFAULT_ENDPOINTS = {
   create: "/api/v1/tags/",
   manage: "/api/v1/tags/manage/",
   assignGroup: "/api/v1/tags/assign_group/",
-  merge: "/api/v1/tags/merge/",
   shortcuts: "/api/v1/tags/shortcuts/",
-  speciesDuplicates: "/api/v1/tags/species/duplicates/",
   speciesGroups: "/api/v1/tags/species/groups/",
   speciesNames: "/api/v1/tags/species/names/",
   groups: "/api/v1/tags/groups/",
@@ -171,17 +158,6 @@ export function registerTagAPI(
     return z.number().parse(response.data);
   }
 
-  async function mergeTags(
-    sourceTagIds: number[],
-    targetTagId: number,
-  ): Promise<TagMergeResult> {
-    const response = await instance.post(endpoints.merge, {
-      source_tag_ids: sourceTagIds,
-      target_tag_id: targetTagId,
-    });
-    return TagMergeResultSchema.parse(response.data);
-  }
-
   /** Tags with a keyboard shortcut (keys 0-9, shared by all users). */
   async function getShortcuts(): Promise<Tag[]> {
     const response = await instance.get(endpoints.shortcuts);
@@ -198,12 +174,6 @@ export function registerTagAPI(
       tag_id: tagId,
     });
     return z.array(TagSchema).parse(response.data);
-  }
-
-  /** Species named by several tags (e.g. German and Latin), to merge. */
-  async function getSpeciesDuplicates(): Promise<SpeciesTags[]> {
-    const response = await instance.get(endpoints.speciesDuplicates);
-    return z.array(SpeciesTagsSchema).parse(response.data);
   }
 
   /** Bat groups (the taxonomy's genus labels) with the species tag values in each. */
@@ -271,10 +241,8 @@ export function registerTagAPI(
     create: createTag,
     getDetails: getTagDetails,
     assignGroup,
-    merge: mergeTags,
     getShortcuts,
     setShortcut,
-    getSpeciesDuplicates,
     getSpeciesGroups,
     getBatSpeciesNames,
     getGroups,

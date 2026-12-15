@@ -28,7 +28,6 @@ import {
   TagSchema,
   TagDetailSchema,
   SpeciesInfoSchema,
-  SpeciesTagsSchema,
   TagGroupSchema,
   TagPresetSchema,
   TagScopeSchema,
@@ -49,7 +48,6 @@ export type TagDetail = z.infer<typeof TagDetailSchema>;
 
 export type SpeciesInfo = z.infer<typeof SpeciesInfoSchema>;
 
-export type SpeciesTags = z.infer<typeof SpeciesTagsSchema>;
 
 export type TagGroup = z.infer<typeof TagGroupSchema>;
 

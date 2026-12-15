@@ -95,12 +95,6 @@ export const TagPresetSchema = z.object({
   tags: z.array(TagDetailSchema).default([]),
 });
 
-/** A species named by several tags, e.g. in German and in Latin. */
-export const SpeciesTagsSchema = z.object({
-  species: SpeciesInfoSchema,
-  tags: z.array(TagDetailSchema),
-});
-
 export const TagScopeSchema = z.enum(["auto", "group", "preset", "all"]);
 
 /** The group or preset that decides which tags a project shows. */

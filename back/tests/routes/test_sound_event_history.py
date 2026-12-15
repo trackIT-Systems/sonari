@@ -286,29 +286,6 @@ async def test_bulk_replace_creates_versions(
 
 
 @pytest.mark.asyncio
-async def test_tag_merge_moves_version_tags(
-    auth_client: AsyncClient,
-    db_session: AsyncSession,
-    species_tag,
-    test_annotation_task: schemas.AnnotationTask,
-):
-    typo, target, other = await species_tag(), await species_tag(), await species_tag()
-    event = await _imported_event(db_session, test_annotation_task, typo)
-    session_id = str(uuid.uuid4())
-    await _tag(auth_client, "DELETE", event.id, typo, session_id)
-    await _tag(auth_client, "POST", event.id, other, session_id)
-
-    response = await auth_client.post(
-        "/api/v1/tags/merge/",
-        json={"source_tag_ids": [typo.id], "target_tag_id": target.id},
-    )
-    assert response.status_code == 200, response.text
-
-    (version,) = (await _history(auth_client, test_annotation_task.id)).versions
-    assert [t.value for t in version.tags] == [target.value]
-
-
-@pytest.mark.asyncio
 async def test_project_stats_compare_edits_with_versions(
     auth_client: AsyncClient,
     db_session: AsyncSession,

@@ -5,7 +5,6 @@ import api from "@/app/api";
 
 import type {
   ProjectTagScope,
-  SpeciesTags,
   Tag,
   TagGroup,
   TagPreset,
@@ -15,7 +14,6 @@ export const TAG_GROUPS_KEY = ["tag_groups"] as const;
 export const TAG_PRESETS_KEY = ["tag_presets"] as const;
 export const TAG_DETAILS_KEY = "tag_details";
 export const PROJECT_TAG_SCOPE_KEY = "annotation_project_tag_scope";
-export const SPECIES_DUPLICATES_KEY = ["species_duplicates"] as const;
 export const TAG_SHORTCUTS_KEY = ["tag_shortcuts"] as const;
 
 /** Shortcut keys in keyboard order. */
@@ -43,14 +41,6 @@ export function useTagShortcuts() {
     queryKey: TAG_SHORTCUTS_KEY,
     queryFn: api.tags.getShortcuts,
     staleTime: 60_000,
-  });
-}
-
-/** Species named by several tags, e.g. species:Amsel and species:Turdus merula. */
-export function useSpeciesDuplicates() {
-  return useQuery<SpeciesTags[]>({
-    queryKey: SPECIES_DUPLICATES_KEY,
-    queryFn: api.tags.getSpeciesDuplicates,
   });
 }
 
@@ -106,7 +96,6 @@ export function useInvalidateTagQueries() {
     client.invalidateQueries({ queryKey: TAG_PRESETS_KEY });
     client.invalidateQueries({ queryKey: [TAG_DETAILS_KEY] });
     client.invalidateQueries({ queryKey: [PROJECT_TAG_SCOPE_KEY] });
-    client.invalidateQueries({ queryKey: SPECIES_DUPLICATES_KEY });
     client.invalidateQueries({ queryKey: TAG_SHORTCUTS_KEY });
     client.invalidateQueries({ queryKey: ["tags"] });
   }, [client]);

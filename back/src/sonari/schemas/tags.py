@@ -11,7 +11,6 @@ from sonari.schemas.users import SimpleUser
 __all__ = [
     "ProjectTagScope",
     "SpeciesInfo",
-    "SpeciesTags",
     "Tag",
     "TagAssignGroup",
     "TagCreate",
@@ -19,8 +18,6 @@ __all__ = [
     "TagGroup",
     "TagGroupCreate",
     "TagGroupUpdate",
-    "TagMerge",
-    "TagMergeResult",
     "TagPreset",
     "TagPresetCreate",
     "TagPresetUpdate",
@@ -178,23 +175,6 @@ class TagAssignGroup(BaseModel):
     group_id: int | None = None
 
 
-class TagMerge(BaseModel):
-    """Merge the source tags into the target tag."""
-
-    source_tag_ids: list[int] = Field(min_length=1)
-    target_tag_id: int
-
-
-class TagMergeResult(BaseModel):
-    """Result of a tag merge."""
-
-    target: TagDetail
-    merged_tags: int
-    sound_event_tags_moved: int
-    task_tags_moved: int
-    duplicates_removed: int
-
-
 class ProjectTagScope(BaseModel):
     """The tags an annotation project shows in its tag search."""
 
@@ -216,10 +196,3 @@ class TagShortcutSet(BaseModel):
 
     shortcut: ShortcutKey
     tag_id: int | None = None
-
-
-class SpeciesTags(BaseModel):
-    """A species named by several tags, e.g. in German and in Latin."""
-
-    species: SpeciesInfo
-    tags: list[TagDetail]

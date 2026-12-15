@@ -7,11 +7,11 @@ import { TagIcon, TagsIcon } from "@/components/icons";
 import Tabs from "@/components/Tabs";
 import GroupsTab from "@/components/tags/management/GroupsTab";
 import PresetsTab from "@/components/tags/management/PresetsTab";
-import SpeciesTab from "@/components/tags/management/SpeciesTab";
+import SpeciesDisplaySelect from "@/components/tags/management/SpeciesDisplaySelect";
 import TagsTab, { type GroupFilter } from "@/components/tags/management/TagsTab";
 import { useTagGroups, useTagPresets } from "@/hooks/api/useTagManagement";
 
-type TabId = "tags" | "species" | "groups" | "presets";
+type TabId = "tags" | "groups" | "presets";
 
 export default function TagsPage() {
   const { user } = useAuth();
@@ -37,13 +37,6 @@ export default function TagsPage() {
                 onClick: () => setTab("tags"),
               },
               {
-                id: "species",
-                title: "Same species",
-                isActive: tab === "species",
-                icon: <TagsIcon className="h-5 w-5 align-middle" />,
-                onClick: () => setTab("species"),
-              },
-              {
                 id: "groups",
                 title: "Groups",
                 isActive: tab === "groups",
@@ -59,22 +52,14 @@ export default function TagsPage() {
               },
             ]}
           />
-          {!isSuperuser && (
-            <span className="text-xs text-stone-500">
-              Only administrators can merge tags.
-            </span>
-          )}
+          <SpeciesDisplaySelect />
         </div>
         {tab === "tags" && (
           <TagsTab
             groups={groups.data ?? []}
-            canMerge={isSuperuser}
             groupFilter={groupFilter}
             onGroupFilterChange={setGroupFilter}
           />
-        )}
-        {tab === "species" && (
-          <SpeciesTab groups={groups.data ?? []} canMerge={isSuperuser} />
         )}
         {tab === "groups" && (
           <GroupsTab
