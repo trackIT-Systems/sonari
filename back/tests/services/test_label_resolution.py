@@ -353,3 +353,38 @@ async def test_adding_a_human_label_returns_the_resolved_tags(auth_client: Async
     )
     assert response.status_code == 200, response.text
     assert scene.names([tag["value"] for tag in response.json()["tags"]]) == {"D", "p1", "assigned"}
+
+
+@pytest.mark.asyncio
+async def test_tag_filters_run_without_jit_and_other_queries_keep_it(db_session: AsyncSession, scene: Scene):
+    """PostgreSQL only: JIT off for the statement with the per-link resolution, then back."""
+    from sqlalchemy import event as sa_event, text
+
+    from sonari.filters.annotation_tasks import AnnotationTaskFilter
+
+    if db_session.bind.dialect.name != "postgresql":
+        pytest.skip("JIT is PostgreSQL's")
+
+    statements: list[str] = []
+
+    def record(conn, cursor, statement, *args):
+        statements.append(statement)
+
+    engine = db_session.bind.sync_engine
+    sa_event.listen(engine, "before_cursor_execute", record)
+    try:
+        query = AnnotationTaskFilter(
+            sound_event_annotation_tag__keys="species",
+            sound_event_annotation_tag__values=scene.tags["C"].value,
+        ).filter(select(models.AnnotationTask.id))
+        with use_stage("passes"):
+            assert list(await db_session.scalars(query)) == [scene.task.id]
+        assert (await db_session.execute(text("SHOW jit"))).scalar() == "on"
+        await db_session.scalars(select(models.Tag.id).limit(1))
+    finally:
+        sa_event.remove(engine, "before_cursor_execute", record)
+
+    jit = [i for i, s in enumerate(statements) if "jit" in s.lower() and s.startswith("SET")]
+    assert [statements[i] for i in jit] == ["SET LOCAL jit = off", "SET LOCAL jit TO DEFAULT"]
+    assert "effective_link" in statements[jit[0] + 1]
+    assert len(statements) == jit[1] + 3  # SHOW jit and the tag query run after the reset

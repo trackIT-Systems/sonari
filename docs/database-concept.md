@@ -209,6 +209,13 @@ Implementation (sonari#151, [services/label_resolution.py](../back/src/sonari/se
 - Two SQL forms of one rule, both checked against the Python form: per-link lookups for
   the per-task tag filters (they stop at the first match), window functions over a task
   or project scope for counts, statistics and payloads.
+- **JIT off for the tag filters only.** The per-link lookups make PostgreSQL estimate a tag
+  filter at millions of cost units, so it compiled them with JIT: 250–400 ms for a query
+  that runs in 25–45 ms. A session hook (`_without_jit` in `label_resolution.py`) runs
+  each statement that contains the per-link subquery with `SET LOCAL jit = off` and
+  resets it right after; every other query keeps the server's JIT setting. If other
+  queries show the same problem, turning JIT off for all of Sonari's connections
+  (`server_settings` in `create_async_db_engine`) is the broader fix.
 
 ### 8.7 Write strategy
 

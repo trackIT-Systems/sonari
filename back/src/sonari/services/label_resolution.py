@@ -31,9 +31,11 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from sqlalchemy import and_, case, false, func, literal, or_, select
+from sqlalchemy import event as sa_event
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased
-from sqlalchemy.sql import ColumnElement
+from sqlalchemy.orm import ORMExecuteState, Session, aliased
+from sqlalchemy.sql import ColumnElement, visitors
+from sqlalchemy.sql.selectable import Subquery
 
 from sonari import models, schemas
 from sonari.schemas.annotation_projects import Stage
@@ -71,6 +73,10 @@ REJECTED = "rejected"
 SPECIES_KEY = "species"
 
 _stage: ContextVar[Optional[str]] = ContextVar("sonari_label_stage", default=None)
+
+#: Name of the subquery :func:`effective_links_subquery` builds; statements that contain
+#: it run without JIT (see :func:`_without_jit`).
+PER_LINK_SUBQUERY = "effective_link"
 
 
 def current_stage() -> Optional[str]:
@@ -289,7 +295,7 @@ def effective_links_subquery(stage: Optional[str] = None):
                 and_(order >= stage_order, ~_rejected(link), ~shadowed),
             )
         )
-        .subquery("effective_link")
+        .subquery(PER_LINK_SUBQUERY)
     )
 
 
@@ -393,9 +399,9 @@ def scoped_effective_links(
                 ),
             )
         )
-        .subquery("effective_link")
+        .subquery("scoped_effective_link")
     )
-    return aliased(models.SoundEventAnnotationTag, shown, name="effective_link"), shown
+    return aliased(models.SoundEventAnnotationTag, shown, name="scoped_effective_link"), shown
 
 
 async def default_stage(
@@ -513,3 +519,38 @@ async def resolve_task_tags(
         else task
         for task in tasks
     ]
+
+
+# --- JIT -----------------------------------------------------------------------------
+
+
+def _uses_per_link_resolution(statement) -> bool:
+    return any(
+        isinstance(element, Subquery) and element.name == PER_LINK_SUBQUERY for element in visitors.iterate(statement)
+    )
+
+
+@sa_event.listens_for(Session, "do_orm_execute")
+def _without_jit(state: ORMExecuteState):
+    """Run statements with the per-link resolution (the tag filters) without JIT.
+
+    Its per-link lookups make PostgreSQL estimate the tag filters at millions of cost
+    units, so it compiles them with JIT: 250-400 ms for a filter that runs in 25-45 ms
+    (sonari#151, measured on PostgreSQL 17 with 1M links). ``SET LOCAL`` before the
+    statement and back to the default right after: every other query keeps JIT.
+
+    Registered after the live-events hook of :mod:`sonari.models`, so the statement it
+    runs already has that hook's criteria.
+    """
+    if not state.is_select or state.is_column_load or state.is_relationship_load:
+        return None
+    if not _uses_per_link_resolution(state.statement):
+        return None
+    connection = state.session.connection()
+    if connection.dialect.name != "postgresql":
+        return None
+    connection.exec_driver_sql("SET LOCAL jit = off")
+    try:
+        return state.invoke_statement()
+    finally:
+        connection.exec_driver_sql("SET LOCAL jit TO DEFAULT")
