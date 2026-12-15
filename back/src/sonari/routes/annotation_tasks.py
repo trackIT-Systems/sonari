@@ -13,6 +13,7 @@ from soundevent.data import AnnotationState
 from sonari import api, schemas
 from sonari.api.main_frequencies import compute_main_frequencies
 from sonari.services import sound_event_history
+from sonari.services.label_resolution import default_stage, resolve_task_tags, use_stage
 from sonari.filters.annotation_tasks import NO_RECORDING_TIME, AnnotationTaskFilter
 from sonari.filters.recordings import IDFilter as RecordingIDFilter
 from sonari.routes.dependencies import CurrentEdit, Session
@@ -26,6 +27,12 @@ MAX_NIGHT_STATS = 200
 __all__ = [
     "get_annotation_tasks_router",
 ]
+
+
+async def _filter_stage(session, stage: schemas.Stage | None, filter) -> str | None:
+    """``stage``, else the default stage of the project the filter selects."""
+    project_id = next((value for name, value in filter if name == "annotation_project__eq"), None)
+    return await default_stage(session, stage, project_id=project_id)
 
 
 def _get_night_day_tasks(
@@ -147,30 +154,37 @@ def get_annotation_tasks_router(settings: SonariSettings):
         include_sound_event_annotation_features: bool = False,
         include_sound_event_annotation_users: bool = False,
         include_note_users: bool = False,
+        stage: schemas.Stage | None = None,
     ):
-        """Get a page of annotation tasks."""
+        """Get a page of annotation tasks.
+
+        Sound event tags and tag filters follow ``stage`` (default: each project's
+        default stage).
+        """
         nigh_filter = next((f for f in filter if f[0] == "night__tz" and f[1] is not None), None)
         day_filter = next((f for f in filter if f[0] == "day__tz" and f[1] is not None), None)
 
-        tasks, total = await api.annotation_tasks.get_many(
-            session,
-            limit=limit,
-            offset=offset,
-            filters=[filter],
-            sort_by=sort_by,
-            include_recording=include_recording,
-            include_annotation_project=include_annotation_project,
-            include_sound_event_annotations=include_sound_event_annotations,
-            include_sound_event_tags=include_sound_event_tags,
-            include_tags=include_tags,
-            include_notes=include_notes,
-            include_features=include_features,
-            include_status_badges=include_status_badges,
-            include_status_badge_users=include_status_badge_users,
-            include_sound_event_annotation_features=include_sound_event_annotation_features,
-            include_sound_event_annotation_users=include_sound_event_annotation_users,
-            include_note_users=include_note_users,
-        )
+        with use_stage(await _filter_stage(session, stage, filter)):
+            tasks, total = await api.annotation_tasks.get_many(
+                session,
+                limit=limit,
+                offset=offset,
+                filters=[filter],
+                sort_by=sort_by,
+                include_recording=include_recording,
+                include_annotation_project=include_annotation_project,
+                include_sound_event_annotations=include_sound_event_annotations,
+                include_sound_event_tags=include_sound_event_tags,
+                include_tags=include_tags,
+                include_notes=include_notes,
+                include_features=include_features,
+                include_status_badges=include_status_badges,
+                include_status_badge_users=include_status_badge_users,
+                include_sound_event_annotation_features=include_sound_event_annotation_features,
+                include_sound_event_annotation_users=include_sound_event_annotation_users,
+                include_note_users=include_note_users,
+            )
+            tasks = await resolve_task_tags(session, tasks)
 
         if nigh_filter is not None:
             tasks, total = _get_night_day_tasks(tasks, nigh_filter[1], True)
@@ -194,15 +208,17 @@ def get_annotation_tasks_router(settings: SonariSettings):
         limit: Limit | None = None,
         offset: Offset = 0,
         sort_by: str = "recording_datetime",
+        stage: schemas.Stage | None = None,
     ):
         """Get minimal task index for navigation."""
-        tasks, total = await api.annotation_tasks.get_index(
-            session,
-            limit=limit,
-            offset=offset,
-            filters=[filter],
-            sort_by=sort_by,
-        )
+        with use_stage(await _filter_stage(session, stage, filter)):
+            tasks, total = await api.annotation_tasks.get_index(
+                session,
+                limit=limit,
+                offset=offset,
+                filters=[filter],
+                sort_by=sort_by,
+            )
 
         return schemas.Page(
             items=tasks,
@@ -221,6 +237,7 @@ def get_annotation_tasks_router(settings: SonariSettings):
         utc_offset: Annotated[int, Query(ge=-14 * 60, le=14 * 60)] = 0,
         limit: Limit | None = None,
         offset: Offset = 0,
+        stage: schemas.Stage | None = None,
     ):
         """The nights (noon to noon local time) of the matching tasks, with their task counts.
 
@@ -229,13 +246,14 @@ def get_annotation_tasks_router(settings: SonariSettings):
         come from ``/nights/stats/``, the tasks of one night from the task list
         with ``recording_night__eq`` and the same offset.
         """
-        nights, total = await api.annotation_tasks.get_nights(
-            session,
-            filters=[filter],
-            utc_offset=utc_offset,
-            limit=limit,
-            offset=offset,
-        )
+        with use_stage(await _filter_stage(session, stage, filter)):
+            nights, total = await api.annotation_tasks.get_nights(
+                session,
+                filters=[filter],
+                utc_offset=utc_offset,
+                limit=limit,
+                offset=offset,
+            )
         return schemas.Page(items=nights, total=total, limit=limit or total, offset=offset)
 
     @annotation_tasks_router.get(
@@ -250,6 +268,7 @@ def get_annotation_tasks_router(settings: SonariSettings):
             Query(min_length=1, max_length=MAX_NIGHT_STATS),
         ],
         utc_offset: Annotated[int, Query(ge=-14 * 60, le=14 * 60)] = 0,
+        stage: schemas.Stage | None = None,
     ):
         """Status counts of the matching tasks of each ``night`` ("YYYY-MM-DD", or "none").
 
@@ -258,9 +277,10 @@ def get_annotation_tasks_router(settings: SonariSettings):
         """
         nights = [None if n == NO_RECORDING_TIME else n for n in night]
         try:
-            return await api.annotation_tasks.get_night_stats(
-                session, nights, filters=[filter], utc_offset=utc_offset
-            )
+            with use_stage(await _filter_stage(session, stage, filter)):
+                return await api.annotation_tasks.get_night_stats(
+                    session, nights, filters=[filter], utc_offset=utc_offset
+                )
         except ValueError as error:
             # A well-formed but impossible date, e.g. 2026-02-30
             raise HTTPException(status_code=422, detail=str(error)) from error
@@ -272,12 +292,14 @@ def get_annotation_tasks_router(settings: SonariSettings):
     async def get_tasks_stats(
         session: Session,
         filter: Annotated[AnnotationTaskFilter, Depends(AnnotationTaskFilter)],  # type: ignore
+        stage: schemas.Stage | None = None,
     ):
         """Get aggregate statistics for tasks."""
-        stats = await api.annotation_tasks.get_stats(
-            session,
-            filters=[filter],
-        )
+        with use_stage(await _filter_stage(session, stage, filter)):
+            stats = await api.annotation_tasks.get_stats(
+                session,
+                filters=[filter],
+            )
 
         return stats
 
@@ -390,24 +412,27 @@ def get_annotation_tasks_router(settings: SonariSettings):
         include_sound_event_annotation_features: bool = False,
         include_sound_event_annotation_users: bool = False,
         include_note_users: bool = False,
+        stage: schemas.Stage | None = None,
     ):
-        """Get an annotation task."""
-        return await api.annotation_tasks.get(
-            session,
-            annotation_task_id,
-            include_recording=include_recording,
-            include_annotation_project=include_annotation_project,
-            include_sound_event_annotations=include_sound_event_annotations,
-            include_sound_event_tags=include_sound_event_tags,
-            include_tags=include_tags,
-            include_notes=include_notes,
-            include_features=include_features,
-            include_status_badges=include_status_badges,
-            include_status_badge_users=include_status_badge_users,
-            include_sound_event_annotation_features=include_sound_event_annotation_features,
-            include_sound_event_annotation_users=include_sound_event_annotation_users,
-            include_note_users=include_note_users,
-        )
+        """Get an annotation task; sound event tags follow ``stage`` (default: the project's)."""
+        with use_stage(await default_stage(session, stage, task_id=annotation_task_id)):
+            task = await api.annotation_tasks.get(
+                session,
+                annotation_task_id,
+                include_recording=include_recording,
+                include_annotation_project=include_annotation_project,
+                include_sound_event_annotations=include_sound_event_annotations,
+                include_sound_event_tags=include_sound_event_tags,
+                include_tags=include_tags,
+                include_notes=include_notes,
+                include_features=include_features,
+                include_status_badges=include_status_badges,
+                include_status_badge_users=include_status_badge_users,
+                include_sound_event_annotation_features=include_sound_event_annotation_features,
+                include_sound_event_annotation_users=include_sound_event_annotation_users,
+                include_note_users=include_note_users,
+            )
+            return (await resolve_task_tags(session, [task]))[0]
 
     @annotation_tasks_router.post(
         "/detail/tags/",
@@ -418,6 +443,7 @@ def get_annotation_tasks_router(settings: SonariSettings):
         annotation_task_id: int,
         tag: schemas.TagCreate,
         user: CurrentUser,
+        stage: schemas.Stage | None = None,
     ):
         """Add a tag to an annotation task."""
         annotation_task = await api.annotation_tasks.get(
@@ -438,7 +464,8 @@ def get_annotation_tasks_router(settings: SonariSettings):
             user=user,
         )
         await session.commit()
-        return updated
+        with use_stage(await default_stage(session, stage, task_id=annotation_task_id)):
+            return (await resolve_task_tags(session, [updated]))[0]
 
     @annotation_tasks_router.delete(
         "/detail/tags/",
@@ -449,6 +476,7 @@ def get_annotation_tasks_router(settings: SonariSettings):
         annotation_task_id: int,
         key: str,
         value: str,
+        stage: schemas.Stage | None = None,
     ):
         """Remove a tag from an annotation task."""
         annotation_task = await api.annotation_tasks.get(
@@ -468,7 +496,8 @@ def get_annotation_tasks_router(settings: SonariSettings):
             tag,
         )
         await session.commit()
-        return updated
+        with use_stage(await default_stage(session, stage, task_id=annotation_task_id)):
+            return (await resolve_task_tags(session, [updated]))[0]
 
     @annotation_tasks_router.post(
         "/detail/notes/",
@@ -479,6 +508,7 @@ def get_annotation_tasks_router(settings: SonariSettings):
         annotation_task_id: int,
         note: schemas.NoteCreate,
         user: CurrentUser,
+        stage: schemas.Stage | None = None,
     ):
         """Add a note to an annotation task."""
         annotation_task = await api.annotation_tasks.get(
@@ -509,7 +539,8 @@ def get_annotation_tasks_router(settings: SonariSettings):
             note_obj,
         )
         await session.commit()
-        return updated
+        with use_stage(await default_stage(session, stage, task_id=annotation_task_id)):
+            return (await resolve_task_tags(session, [updated]))[0]
 
     @annotation_tasks_router.delete(
         "/detail/notes/",
@@ -519,6 +550,7 @@ def get_annotation_tasks_router(settings: SonariSettings):
         session: Session,
         annotation_task_id: int,
         note_id: int,
+        stage: schemas.Stage | None = None,
     ):
         """Remove a note from an annotation task."""
         annotation_task = await api.annotation_tasks.get(
@@ -540,7 +572,8 @@ def get_annotation_tasks_router(settings: SonariSettings):
             note,
         )
         await session.commit()
-        return updated
+        with use_stage(await default_stage(session, stage, task_id=annotation_task_id)):
+            return (await resolve_task_tags(session, [updated]))[0]
 
     @annotation_tasks_router.post(
         "/detail/badges/",

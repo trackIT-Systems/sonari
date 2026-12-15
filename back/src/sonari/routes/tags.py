@@ -9,6 +9,7 @@ from sonari.filters.tags import TagFilter
 from sonari.routes.dependencies import CurrentUser, Session
 from sonari.routes.dependencies.auth import create_authenticated_router
 from sonari.routes.types import Limit, Offset
+from sonari.services.label_resolution import default_stage, use_stage
 from sonari.utils.bat_groups import bat_group_species
 from sonari.utils.species_catalog import bat_species_names
 
@@ -33,11 +34,13 @@ def get_tags_router() -> APIRouter:
         offset: Offset = 0,
         sort_by: str | None = "value",
         annotation_project_id: int | None = None,
+        stage: schemas.Stage | None = None,
     ):
         """Get all tags.
 
         If ``annotation_project_id`` is given, only the tags visible in that
         project (its tag group or preset, plus ungrouped tags) are returned.
+        Filters on sound events count the tags that show in ``stage``.
         """
         filters: list = [filter]
         if annotation_project_id is not None:
@@ -47,13 +50,14 @@ def get_tags_router() -> APIRouter:
             if condition is not None:
                 filters.append(condition)
 
-        tags, total = await api.tags.get_many(
-            session,
-            limit=limit,
-            offset=offset,
-            filters=filters,
-            sort_by=sort_by,
-        )
+        with use_stage(await default_stage(session, stage, project_id=annotation_project_id)):
+            tags, total = await api.tags.get_many(
+                session,
+                limit=limit,
+                offset=offset,
+                filters=filters,
+                sort_by=sort_by,
+            )
         return schemas.Page(
             items=tags,
             total=total,

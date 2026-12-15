@@ -4,6 +4,7 @@ from sqlalchemy import Select, or_, select
 
 from sonari import models
 from sonari.filters import base
+from sonari.services.label_resolution import effective_links
 
 __all__ = [
     "KeyFilter",
@@ -59,14 +60,15 @@ class SoundEventAnnotationFilter(base.Filter):
         if self.eq is None:
             return query
 
+        links = effective_links()
         return (
             query.join(
-                models.SoundEventAnnotationTag,
-                models.SoundEventAnnotationTag.tag_id == models.Tag.id,
+                links,
+                links.tag_id == models.Tag.id,
             )
             .join(
                 models.SoundEventAnnotation,
-                models.SoundEventAnnotation.id == models.SoundEventAnnotationTag.sound_event_annotation_id,
+                models.SoundEventAnnotation.id == links.sound_event_annotation_id,
             )
             .where(models.SoundEventAnnotation.id == self.eq)
         )

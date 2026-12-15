@@ -1,16 +1,32 @@
 """Filters for Annotation Tasks."""
 
-from datetime import datetime, timedelta, time
+from datetime import datetime, time, timedelta
 from typing import Literal
 
 from pydantic import Field, field_validator
 from soundevent import data
-from sqlalchemy import Boolean, Float, Integer, Select, String, and_, exists, false, func, literal, not_, or_, select, true
+from sqlalchemy import (
+    Boolean,
+    Float,
+    Integer,
+    Select,
+    String,
+    and_,
+    exists,
+    false,
+    func,
+    literal,
+    not_,
+    or_,
+    select,
+    true,
+)
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.sql.expression import FunctionElement
 
 from sonari import models
 from sonari.filters import base
+from sonari.services.label_resolution import effective_links
 
 __all__ = [
     "AnnotationProjectFilter",
@@ -385,20 +401,20 @@ TagLevel = Literal["sound_event", "task"]
 
 
 def _task_tag_links(level: TagLevel, *columns):
-    """Select of the task's tag links: on its sound events, or on the task itself."""
+    """Select of the task's tag links: on its sound events, or on the task itself.
+
+    Sound event links are the ones that show in the request's stage (``effective_links``).
+    """
     if level == "sound_event":
+        links = effective_links()
         # select_from keeps the live-event filter on (it doesn't reach a FROM inferred from WHERE).
         return (
             select(*columns)
             .select_from(models.SoundEventAnnotation)
-            .join(
-                models.SoundEventAnnotationTag,
-                models.SoundEventAnnotationTag.sound_event_annotation_id
-                == models.SoundEventAnnotation.id,
-            )
+            .join(links, links.sound_event_annotation_id == models.SoundEventAnnotation.id)
             .where(models.SoundEventAnnotation.annotation_task_id == models.AnnotationTask.id)
             .correlate(models.AnnotationTask)
-        ), models.SoundEventAnnotationTag.tag_id
+        ), links.tag_id
     return (
         select(*columns)
         .select_from(models.AnnotationTaskTag)
@@ -430,13 +446,8 @@ def _task_has_tag(level: TagLevel, key: str, value: str):
 
 def _task_tag_count(level: TagLevel):
     """Number of distinct tags the task carries (0 without any)."""
-    tag_id = (
-        models.SoundEventAnnotationTag.tag_id
-        if level == "sound_event"
-        else models.AnnotationTaskTag.tag_id
-    )
-    links, _ = _task_tag_links(level, func.count(tag_id.distinct()))
-    return links.scalar_subquery()
+    links, tag_id = _task_tag_links(level, literal(1))
+    return links.with_only_columns(func.count(tag_id.distinct())).scalar_subquery()
 
 
 def _task_has_tag_outside(level: TagLevel, known_pairs: list[tuple[str, str]]):
@@ -700,14 +711,14 @@ def _task_sound_event_count_expression():
 
 
 def _sound_event_annotation_has_tag(key: str, value: str):
-    """This sound event annotation carries the given tag."""
+    """This sound event annotation shows the given tag (in the request's stage)."""
+    links = effective_links()
     return exists(
         select(1)
-        .select_from(models.SoundEventAnnotationTag)
+        .select_from(links)
         .where(
-            models.SoundEventAnnotationTag.sound_event_annotation_id
-            == models.SoundEventAnnotation.id,
-            models.SoundEventAnnotationTag.tag_id == _tag_id_subquery(key, value),
+            links.sound_event_annotation_id == models.SoundEventAnnotation.id,
+            links.tag_id == _tag_id_subquery(key, value),
         )
     )
 
@@ -976,6 +987,7 @@ def _task_has_confident_sound_event(
     ran it as a scan of every confidence value in the database.
     """
     tag_creator_user = models.User.__table__.alias("tag_creator_user")
+    links = effective_links()
 
     subquery = (
         select(1)
@@ -984,11 +996,8 @@ def _task_has_confident_sound_event(
             models.SoundEventAnnotationFeature,
             models.SoundEventAnnotation.id == models.SoundEventAnnotationFeature.sound_event_annotation_id,
         )
-        .join(
-            models.SoundEventAnnotationTag,
-            models.SoundEventAnnotationTag.sound_event_annotation_id == models.SoundEventAnnotation.id,
-        )
-        .join(models.Tag, models.Tag.id == models.SoundEventAnnotationTag.tag_id)
+        .join(links, links.sound_event_annotation_id == models.SoundEventAnnotation.id)
+        .join(models.Tag, models.Tag.id == links.tag_id)
         .outerjoin(
             tag_creator_user,
             tag_creator_user.c.id == models.Tag.created_by_id,
@@ -1100,6 +1109,7 @@ def _median_confidence_values(*columns, tag_key: str | None = None, tag_value: s
     Same feature selection as ``_task_has_confident_sound_event``.
     """
     tag_creator_user = models.User.__table__.alias("median_tag_creator")
+    links = effective_links()
     values = (
         select(*columns)
         .select_from(models.SoundEventAnnotation)
@@ -1107,11 +1117,8 @@ def _median_confidence_values(*columns, tag_key: str | None = None, tag_value: s
             models.SoundEventAnnotationFeature,
             models.SoundEventAnnotation.id == models.SoundEventAnnotationFeature.sound_event_annotation_id,
         )
-        .join(
-            models.SoundEventAnnotationTag,
-            models.SoundEventAnnotationTag.sound_event_annotation_id == models.SoundEventAnnotation.id,
-        )
-        .join(models.Tag, models.Tag.id == models.SoundEventAnnotationTag.tag_id)
+        .join(links, links.sound_event_annotation_id == models.SoundEventAnnotation.id)
+        .join(models.Tag, models.Tag.id == links.tag_id)
         .outerjoin(tag_creator_user, tag_creator_user.c.id == models.Tag.created_by_id)
         .where(confidence_feature_name_clause_for_tag_creator(tag_creator_user.c.username))
     )

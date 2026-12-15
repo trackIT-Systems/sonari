@@ -15,6 +15,7 @@ from sonari.api import common
 from sonari.api.common import BaseAPI
 from sonari.filters.annotation_tasks import confidence_feature_name_clause_for_tag_creator
 from sonari.filters.base import Filter
+from sonari.services.label_resolution import scoped_effective_links
 from sonari.services.sound_event_history import EditContext
 from sonari.api.bulk_sound_event_tag_replace import (
     BulkSoundEventTagReplaceParams,
@@ -1061,27 +1062,29 @@ class AnnotationTaskAPI(
         if not task_ids:
             return {}
 
-        query = (
-            select(
-                models.SoundEventAnnotation.annotation_task_id,
-                models.Tag.id,
-                models.Tag.key,
-                models.Tag.value,
+        def _query(links):
+            query = (
+                select(
+                    models.SoundEventAnnotation.annotation_task_id,
+                    models.Tag.id,
+                    models.Tag.key,
+                    models.Tag.value,
+                )
+                .select_from(models.SoundEventAnnotation)
+                .join(
+                    links,
+                    models.SoundEventAnnotation.id == links.sound_event_annotation_id,
+                )
+                .join(models.Tag, links.tag_id == models.Tag.id)
             )
-            .select_from(models.SoundEventAnnotation)
-            .join(
-                models.SoundEventAnnotationTag,
-                models.SoundEventAnnotation.id == models.SoundEventAnnotationTag.sound_event_annotation_id,
-            )
-            .join(models.Tag, models.SoundEventAnnotationTag.tag_id == models.Tag.id)
-        )
+            return query
 
         # Chunk the IN list to stay under the database's bound-parameter limit.
         tags_by_task: dict[int, list[schemas.Tag]] = {}
         for start in range(0, len(task_ids), 500):
             chunk = task_ids[start : start + 500]
             result = await session.execute(
-                query.where(models.SoundEventAnnotation.annotation_task_id.in_(chunk))
+                _query(_task_links(chunk)).where(models.SoundEventAnnotation.annotation_task_id.in_(chunk))
             )
             for task_id, tag_id, tag_key, tag_value in result.all():
                 tags_by_task.setdefault(task_id, []).append(
@@ -1103,36 +1106,38 @@ class AnnotationTaskAPI(
         if not task_ids:
             return {}
 
-        tag_creator = models.User.__table__.alias("stats_tag_creator")
-        query = (
-            select(
-                models.SoundEventAnnotation.annotation_task_id,
-                models.Tag.key,
-                models.Tag.value,
-                models.SoundEventAnnotationFeature.value,
+        def _query(links):
+            tag_creator = models.User.__table__.alias("stats_tag_creator")
+            query = (
+                select(
+                    models.SoundEventAnnotation.annotation_task_id,
+                    models.Tag.key,
+                    models.Tag.value,
+                    models.SoundEventAnnotationFeature.value,
+                )
+                .select_from(models.SoundEventAnnotation)
+                .join(
+                    links,
+                    models.SoundEventAnnotation.id == links.sound_event_annotation_id,
+                )
+                .join(models.Tag, links.tag_id == models.Tag.id)
+                .outerjoin(tag_creator, tag_creator.c.id == models.Tag.created_by_id)
+                .outerjoin(
+                    models.SoundEventAnnotationFeature,
+                    and_(
+                        models.SoundEventAnnotationFeature.sound_event_annotation_id == models.SoundEventAnnotation.id,
+                        confidence_feature_name_clause_for_tag_creator(tag_creator.c.username),
+                    ),
+                )
             )
-            .select_from(models.SoundEventAnnotation)
-            .join(
-                models.SoundEventAnnotationTag,
-                models.SoundEventAnnotation.id == models.SoundEventAnnotationTag.sound_event_annotation_id,
-            )
-            .join(models.Tag, models.SoundEventAnnotationTag.tag_id == models.Tag.id)
-            .outerjoin(tag_creator, tag_creator.c.id == models.Tag.created_by_id)
-            .outerjoin(
-                models.SoundEventAnnotationFeature,
-                and_(
-                    models.SoundEventAnnotationFeature.sound_event_annotation_id == models.SoundEventAnnotation.id,
-                    confidence_feature_name_clause_for_tag_creator(tag_creator.c.username),
-                ),
-            )
-        )
+            return query
 
         # (task_id, key, value) -> [event count, confidences]
         grouped: dict[tuple[int, str, str], tuple[list[int], list[float]]] = {}
         for start in range(0, len(task_ids), 500):
             chunk = task_ids[start : start + 500]
             result = await session.execute(
-                query.where(models.SoundEventAnnotation.annotation_task_id.in_(chunk))
+                _query(_task_links(chunk)).where(models.SoundEventAnnotation.annotation_task_id.in_(chunk))
             )
             for task_id, key, value, confidence in result.all():
                 count, confidences = grouped.setdefault((task_id, key, value), ([0], []))
@@ -1472,26 +1477,29 @@ class AnnotationTaskAPI(
         if not task_ids:
             return []
 
-        query = (
-            select(
-                models.Tag.key,
-                models.Tag.value,
-                func.count(models.SoundEventAnnotationTag.id),
+        def _query(links):
+            query = (
+                select(
+                    models.Tag.key,
+                    models.Tag.value,
+                    func.count(links.id),
+                )
+                .select_from(links)
+                .join(
+                    models.SoundEventAnnotation,
+                    links.sound_event_annotation_id
+                    == models.SoundEventAnnotation.id,
+                )
+                .join(models.Tag, links.tag_id == models.Tag.id)
+                .group_by(models.Tag.key, models.Tag.value)
             )
-            .select_from(models.SoundEventAnnotationTag)
-            .join(
-                models.SoundEventAnnotation,
-                models.SoundEventAnnotationTag.sound_event_annotation_id
-                == models.SoundEventAnnotation.id,
-            )
-            .join(models.Tag, models.SoundEventAnnotationTag.tag_id == models.Tag.id)
-            .group_by(models.Tag.key, models.Tag.value)
-        )
+            return query
+
         counts: dict[tuple[str, str], int] = {}
         for start in range(0, len(task_ids), _ID_LOOKUP_CHUNK_SIZE):
             chunk = task_ids[start : start + _ID_LOOKUP_CHUNK_SIZE]
             result = await session.execute(
-                query.where(models.SoundEventAnnotation.annotation_task_id.in_(chunk)),
+                _query(_task_links(chunk)).where(models.SoundEventAnnotation.annotation_task_id.in_(chunk)),
             )
             for key, value, count in result.all():
                 counts[(key, value)] = counts.get((key, value), 0) + count
@@ -1727,3 +1735,9 @@ def _consecutive_runs(nights: Sequence[str]) -> list[tuple[str, str]]:
             runs.append((night, night))
         previous = day
     return runs
+
+
+def _task_links(task_ids: list[int]):
+    """Tag links that show on the live sound events of these tasks (request's stage)."""
+    links, _ = scoped_effective_links(lambda event: event.annotation_task_id.in_(task_ids))
+    return links

@@ -43,3 +43,19 @@ async def get_or_set(
         value = await factory()
         _cache[key] = (monotonic(), value)
         return value
+
+
+#: Stages the species counts are cached for; None is the project's default stage.
+_SPECIES_COUNT_STAGES = (None, "detector", "species_list", "passes")
+
+
+def species_counts_key(annotation_project_id: int, stage: str | None = None) -> str:
+    """Cache key of a project's species counts in ``stage`` (None: default stage)."""
+    suffix = f":{stage}" if stage is not None else ""
+    return f"species_counts:{annotation_project_id}{suffix}"
+
+
+def invalidate_species_counts(annotation_project_id: int) -> None:
+    """Drop the project's cached species counts, for every stage."""
+    for stage in _SPECIES_COUNT_STAGES:
+        invalidate_cache(species_counts_key(annotation_project_id, stage))

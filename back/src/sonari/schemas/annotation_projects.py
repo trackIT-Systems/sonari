@@ -133,6 +133,9 @@ class AnnotationProjectUpdate(BaseModel):
     tag_preset_id: int | None = None
     """Tag preset used when tag_scope is "preset"."""
 
+    default_stage: Stage | None = None
+    """Stage of model labels the project shows by default; can't be set to None."""
+
 
 class GuidedTourEnsureRequest(BaseModel):
     """Request body for ensuring a user's guided tour project exists."""

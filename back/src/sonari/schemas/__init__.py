@@ -26,6 +26,7 @@ from sonari.schemas.annotation_projects import (
     PredictionCorrectionStats,
     PredictionCorrectionTarget,
     SpeciesTagCount,
+    Stage,
 )
 from sonari.schemas.annotation_tasks import (
     SoundEventMainFrequency,
@@ -129,6 +130,7 @@ __all__ = [
     "PredictionCorrectionStats",
     "PredictionCorrectionTarget",
     "SpeciesTagCount",
+    "Stage",
     "AnnotationStatusBadge",
     "AnnotationStatusBadgeUpdate",
     "AnnotationTask",

@@ -162,6 +162,14 @@ def _postgres_time_limits() -> dict[str, str]:
     }
 
 
+#: Planner settings for sonari's own connections. JIT compiles a query when its estimated
+#: cost is high, which the per-task and per-link subqueries of the tag filters and of label
+#: resolution (sonari#151) make it even for small projects: compiling took 250 ms of a
+#: 300 ms tag filter that ran 45 ms without it. Sonari's queries are short; none gains
+#: from JIT.
+_POSTGRES_PLANNER = {"jit": "off"}
+
+
 def create_async_db_engine(database_url: str | URL) -> AsyncEngine:
     """Create the database engine.
 
@@ -209,7 +217,7 @@ def create_async_db_engine(database_url: str | URL) -> AsyncEngine:
             pool_timeout=5,
             pool_recycle=1800,
             pool_pre_ping=True,
-            connect_args={"server_settings": _postgres_time_limits()},
+            connect_args={"server_settings": {**_postgres_time_limits(), **_POSTGRES_PLANNER}},
         )
 
     raise ValueError(f"Unsupported database backend: {backend}. Supported backends are: sqlite, postgresql")

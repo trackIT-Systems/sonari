@@ -196,6 +196,22 @@ The resolver (sonari#151) decides per event, in this order:
 4. When an event has no label in the chosen stage, the resolver falls back: passes, then
    species list (marked "no pass"), then detector.
 
+Implementation (sonari#151, [services/label_resolution.py](../back/src/sonari/services/label_resolution.py)):
+- The fallback works per key: in stage `passes`, a box with a pass label but only a
+  detector `type:` shows both. Rejected links don't block it: rejecting the pass label
+  shows the species-list label.
+- Read endpoints take an optional `stage` (task list, index, nights, stats, task detail,
+  sound event list and detail, tags, project species counts); without it the project's
+  default applies. Event payloads carry `tags` as resolved and `no_pass`. Writes that
+  return events or tasks (tag and note edits, geometry) resolve their response the same
+  way.
+- `PATCH /annotation_projects/detail/` sets `default_stage`.
+- Two SQL forms of one rule, both checked against the Python form: per-link lookups for
+  the per-task tag filters (they stop at the first match), window functions over a task
+  or project scope for counts, statistics and payloads.
+- Sonari's own PostgreSQL connections run with `jit = off`: the planner's cost estimates
+  for these subqueries made it compile filters that ran 45 ms for 250 ms.
+
 ### 8.7 Write strategy
 
 **Box index.** At the first write, every event gets `detector_user_id` (the model user) and

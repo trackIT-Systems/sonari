@@ -16,7 +16,7 @@ from sqlalchemy.orm import aliased
 
 from sonari import exceptions, models, schemas
 from sonari.api.species_catalog import normalize_name
-from sonari.cache import invalidate_cache
+from sonari.cache import invalidate_species_counts
 from sonari.shared_cache_global import get_shared_cache
 
 __all__ = [
@@ -84,7 +84,7 @@ async def _reset_project_scopes(session: AsyncSession, condition: ColumnElement[
 async def _invalidate_all_species_counts(session: AsyncSession) -> None:
     project_ids = (await session.scalars(select(models.AnnotationProject.id))).all()
     for project_id in project_ids:
-        invalidate_cache(f"species_counts:{project_id}")
+        invalidate_species_counts(project_id)
 
 
 def _detail_select():

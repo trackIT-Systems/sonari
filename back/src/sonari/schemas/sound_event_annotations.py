@@ -113,7 +113,12 @@ class SoundEventAnnotation(BaseSchema):
     """UUID of the user that created the sound event annotation"""
 
     tags: Optional[list[Tag]] = None
-    """Tags attached to this annotation."""
+    """Tags attached to this annotation. Read endpoints return the tags that show in the
+    requested stage (sonari.services.label_resolution)."""
+
+    no_pass: bool = False
+    """Stage ``passes``, and the event's species label comes from the species list: the
+    event is in no pass."""
 
     features: Optional[list[Feature]] = None
     """Features associated with this sound event."""

@@ -86,6 +86,10 @@
         "description": "Bat species tags now store the short code of the taxonomy (Ppip), and each user picks how species are shown under Account settings → Species names: scientific name (the default, so nothing changes), German or English name, or the code. Search and the tag pickers find a bat by any of these names. Exports keep writing scientific names."
       },
       {
+        "title": "Your label comes first",
+        "description": "When a sound event has a label from the detector and one of yours of the same kind, for example two species, only yours shows. Task table, tag filters and species counts follow it."
+      },
+      {
         "title": "Fixes",
         "description": "Replacing tags with a tag the sound event already has no longer leaves it untagged. While the next page of tasks loads, the previous page's tasks are no longer shown in its place. The Tags page loads quickly on large databases. The measure tool on the selected sound event's spectrogram places its markers under the cursor again on high resolution screens. The Annotate button opens a large project right away again."
       }

@@ -9,11 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sonari import models, schemas
 from sonari.api.annotation_tasks import annotation_tasks
 from sonari.api.common import BaseAPI
-from sonari.cache import get_or_set, invalidate_cache
+from sonari.cache import get_or_set, invalidate_species_counts, species_counts_key
 from sonari.filters.annotation_tasks import (
     AnnotationProjectFilter,
 )
 from sonari.filters.base import Filter
+from sonari.services.label_resolution import default_stage, scoped_effective_links
 
 __all__ = [
     "AnnotationProjectAPI",
@@ -136,13 +137,15 @@ class AnnotationProjectAPI(
         self,
         session: AsyncSession,
         annotation_project_id: int,
+        stage: schemas.Stage | None = None,
     ) -> list[schemas.SpeciesTagCount]:
         """Count species tags on sound event annotations in a project.
 
         Each annotation is classified by its parent task's primary status
-        badge (verified > rejected > completed > assigned > none).
+        badge (verified > rejected > completed > assigned > none). Tags are
+        the ones that show in ``stage`` (default: the project's default stage).
         """
-        cache_key = f"species_counts:{annotation_project_id}"
+        cache_key = species_counts_key(annotation_project_id, stage)
 
         async def compute() -> list[schemas.SpeciesTagCount]:
             task_status = (
@@ -227,11 +230,19 @@ class AnnotationProjectAPI(
                 & (task_status.c.has_assigned == 0)
             )
 
+            project_tasks = select(models.AnnotationTask.id).where(
+                models.AnnotationTask.annotation_project_id == annotation_project_id
+            )
+            _, links = scoped_effective_links(
+                lambda event: event.annotation_task_id.in_(project_tasks),
+                await default_stage(session, stage, project_id=annotation_project_id),
+                tag_scope=lambda tag: tag.key.not_in(NON_SPECIES_TAG_KEYS),
+            )
             count_expr = func.count(func.distinct(annotation_id)).label("count")
             query = (
                 select(
-                    models.Tag.key,
-                    models.Tag.value,
+                    links.c.tag_key.label("key"),
+                    links.c.tag_value.label("value"),
                     count_expr,
                     _count_distinct_if(is_accepted, annotation_id).label(
                         "accepted"
@@ -264,21 +275,16 @@ class AnnotationProjectAPI(
                     == models.AnnotationTask.id,
                 )
                 .join(
-                    models.SoundEventAnnotationTag,
-                    models.SoundEventAnnotationTag.sound_event_annotation_id
+                    links,
+                    links.c.sound_event_annotation_id
                     == models.SoundEventAnnotation.id,
-                )
-                .join(
-                    models.Tag,
-                    models.Tag.id == models.SoundEventAnnotationTag.tag_id,
                 )
                 .where(
                     models.AnnotationTask.annotation_project_id
                     == annotation_project_id,
-                    models.Tag.key.not_in(NON_SPECIES_TAG_KEYS),
                 )
-                .group_by(models.Tag.key, models.Tag.value)
-                .order_by(count_expr.desc(), models.Tag.key, models.Tag.value)
+                .group_by(links.c.tag_key, links.c.tag_value)
+                .order_by(count_expr.desc(), links.c.tag_key, links.c.tag_value)
             )
 
             result = await session.execute(query)
@@ -313,7 +319,7 @@ class AnnotationProjectAPI(
         )
         project_id = result.scalar_one_or_none()
         if project_id is not None:
-            invalidate_cache(f"species_counts:{project_id}")
+            invalidate_species_counts(project_id)
 
 
 annotation_projects = AnnotationProjectAPI()
