@@ -205,8 +205,13 @@ def _merge_rows(
     Returns (rows moved, rows deleted).
     """
     other = table.alias()
+    # ``=`` for NOT NULL columns: PostgreSQL uses no index for IS NOT DISTINCT FROM, and on
+    # a production copy (43M links) the check then scanned every link once per link.
     duplicate = exists().where(
-        *[other.c[col].is_not_distinct_from(table.c[col]) for col in same],
+        *[
+            other.c[col].is_not_distinct_from(table.c[col]) if table.c[col].nullable else other.c[col] == table.c[col]
+            for col in same
+        ],
         or_(
             other.c.tag_id == target_id,
             and_(other.c.tag_id.in_(source_ids), other.c[order] < table.c[order]),
