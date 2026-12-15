@@ -209,8 +209,6 @@ Implementation (sonari#151, [services/label_resolution.py](../back/src/sonari/se
 - Two SQL forms of one rule, both checked against the Python form: per-link lookups for
   the per-task tag filters (they stop at the first match), window functions over a task
   or project scope for counts, statistics and payloads.
-- Sonari's own PostgreSQL connections run with `jit = off`: the planner's cost estimates
-  for these subqueries made it compile filters that ran 45 ms for 250 ms.
 
 ### 8.7 Write strategy
 
