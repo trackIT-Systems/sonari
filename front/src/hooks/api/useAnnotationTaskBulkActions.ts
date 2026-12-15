@@ -36,6 +36,7 @@ function formatBulkFailures(failures: AnnotationTaskBulkResult["failures"]): str
 function formatBulkResultSummary(
   result: AnnotationTaskBulkResult,
   soundEventVerb: string = "updated",
+  skippedReason: string = "other tags present",
 ): string {
   const parts = [
     `${result.tasks_updated} task(s) updated`,
@@ -47,7 +48,7 @@ function formatBulkResultSummary(
     parts.push(`${result.sound_events_updated} sound event(s) ${soundEventVerb}`);
   }
   if (result.sound_events_skipped > 0) {
-    parts.push(`${result.sound_events_skipped} sound event(s) skipped (other tags present)`);
+    parts.push(`${result.sound_events_skipped} sound event(s) skipped (${skippedReason})`);
   }
   if (result.failures.length > 0) {
     parts.push(`${result.failures.length} failed`);
@@ -141,9 +142,9 @@ export default function useAnnotationTaskBulkActions({
   );
 
   const handleResult = useCallback(
-    (result: BatchedResult, soundEventVerb?: string) => {
+    (result: BatchedResult, soundEventVerb?: string, skippedReason?: string) => {
       invalidateTaskListQueries(client);
-      const summary = formatBulkResultSummary(result, soundEventVerb);
+      const summary = formatBulkResultSummary(result, soundEventVerb, skippedReason);
       if (result.stopped) {
         toast(`Stopped: ${summary}`);
       } else {
@@ -245,12 +246,34 @@ export default function useAnnotationTaskBulkActions({
     onError: handleError,
   });
 
+  const bulkResetToModel = useMutation<
+    BatchedResult,
+    AxiosError,
+    { annotation_task_ids?: number[] }
+  >({
+    mutationFn: ({ annotation_task_ids }) =>
+      runBatched(annotation_task_ids, (batch) =>
+        api.annotationTasks.bulkResetSoundEventsToModel({
+          filter,
+          annotation_task_ids: batch,
+        }),
+      ),
+    onSuccess: (result) => {
+      handleResult(result, "reset", "no model label to go back to");
+      // The open task and its events show the model labels now.
+      client.invalidateQueries({ queryKey: ["annotation_task"] });
+      client.invalidateQueries({ queryKey: ["sound_event_annotation"] });
+    },
+    onError: handleError,
+  });
+
   return {
     bulkAddBadge,
     bulkRemoveBadge,
     bulkAddTag,
     bulkReplaceSoundEventTags,
     bulkDeleteSoundEventsByTag,
+    bulkResetToModel,
     progress,
     stop,
   };

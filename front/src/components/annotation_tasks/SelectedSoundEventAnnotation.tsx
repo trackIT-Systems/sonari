@@ -1,6 +1,7 @@
 import Card from "@/components/Card";
 import PassContext from "@/components/annotation_tasks/PassContext";
 import SoundEventAnnotationDetails from "@/components/sound_event_annotations/SoundEventAnnotationDetails";
+import ResetToModelButton from "@/components/sound_event_annotations/ResetToModelButton";
 import SoundEventAnnotationTags from "@/components/sound_event_annotations/SoundEventAnnotationTags";
 import useSoundEventAnnotation from "@/hooks/api/useSoundEventAnnotation";
 import SoundEventAnnotationSpectrogramView from "../sound_event_annotations/SoundEventAnnotationSpectrogram";
@@ -142,6 +143,10 @@ export default function SelectedSoundEventAnnotation({
                   void soundEventAnnotation.removeTag.mutateAsync(tag);
                 })
               }
+            />
+            <ResetToModelButton
+              soundEventAnnotation={currentAnnotation}
+              onReset={() => soundEventAnnotation.resetToModel.mutateAsync(currentAnnotation)}
             />
           </div>
           <div className="min-w-0 flex-1">

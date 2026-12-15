@@ -44,6 +44,8 @@ export type TimelineStep = {
   /** When the session started; null for the import. */
   time: Date | null;
   username: string | null;
+  /** The session reset events to their model labels (sonari#154). */
+  reset: boolean;
   state: TimelineState;
 };
 
@@ -157,7 +159,7 @@ function pairable(a: string, b: string): boolean {
 /** A state of one event, valid from step `from` until before step `until`. */
 type Span = { event: TimelineEvent; from: number; until: number };
 
-type Session = { editId: string; time: Date; username: string | null };
+type Session = { editId: string; time: Date; username: string | null; reset: boolean };
 
 function versionEvent(version: SoundEventVersion, id: number): TimelineEvent {
   return {
@@ -196,11 +198,18 @@ export function buildTimeline(current: SoundEventAnnotation[], history: SoundEve
     if (editId == null) return;
     const known = sessions.get(editId);
     if (known == null || time < known.time) {
-      sessions.set(editId, { editId, time, username: username ?? known?.username ?? null });
+      sessions.set(editId, {
+        editId,
+        time,
+        username: username ?? known?.username ?? null,
+        reset: known?.reset ?? false,
+      });
     }
   };
   for (const version of history.versions) {
     note(version.superseded_edit_id, version.superseded_on, version.superseded_by_username);
+    const session = version.superseded_edit_id != null ? sessions.get(version.superseded_edit_id) : undefined;
+    if (session != null && version.version_reason === "reset") session.reset = true;
   }
   lineages.forEach((versions, id) => {
     const first = versions[0] ?? liveById.get(id);
@@ -250,7 +259,7 @@ export function buildTimeline(current: SoundEventAnnotation[], history: SoundEve
   };
 
   const steps: TimelineStep[] = [
-    { kind: "import", editId: null, time: null, username: null, state: stateAt(0) },
+    { kind: "import", editId: null, time: null, username: null, reset: false, state: stateAt(0) },
   ];
   for (let step = 1; step <= lastStep; step++) {
     const session = ordered[step - 1];
@@ -259,6 +268,7 @@ export function buildTimeline(current: SoundEventAnnotation[], history: SoundEve
       editId: session?.editId ?? null,
       time: session?.time ?? null,
       username: session?.username ?? null,
+      reset: session?.reset ?? false,
       state: stateAt(step),
     });
   }

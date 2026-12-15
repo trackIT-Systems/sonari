@@ -769,6 +769,28 @@ def get_annotation_tasks_router(settings: SonariSettings):
         )
         return result
 
+    @annotation_tasks_router.post(
+        "/bulk/sound_events/reset/",
+        response_model=schemas.AnnotationTaskBulkResult,
+    )
+    async def bulk_reset_sound_events_to_model(
+        session: Session,
+        user: CurrentUser,
+        filter: Annotated[AnnotationTaskFilter, Depends(AnnotationTaskFilter)],  # type: ignore
+        body: schemas.AnnotationTaskBulkResolve,
+    ):
+        """Reset the sound events of many tasks to their model labels (sonari#154)."""
+        task_ids = await api.annotation_tasks.resolve_bulk_task_ids(
+            session,
+            filters=[filter],
+            annotation_task_ids=body.annotation_task_ids,
+        )
+        return await api.annotation_tasks.bulk_reset_sound_events_to_model(
+            session,
+            task_ids=task_ids,
+            user=user,
+        )
+
     @annotation_tasks_router.delete(
         "/detail/badges/",
         response_model=schemas.AnnotationTask,

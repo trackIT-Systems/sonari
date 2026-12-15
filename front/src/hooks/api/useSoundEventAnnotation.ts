@@ -135,6 +135,12 @@ export default function useSoundEventAnnotation({
     onSuccess: handleRemoveTag,
   });
 
+  const resetToModel = useMutation({
+    mutationFn: (annotation: SoundEventAnnotation) =>
+      api.soundEventAnnotations.resetToModel(annotation),
+    onSuccess: handleUpdate,
+  });
+
 
   return {
     ...query,
@@ -142,5 +148,6 @@ export default function useSoundEventAnnotation({
     delete: delete_,
     addTag,
     removeTag,
+    resetToModel,
   } as const;
 }

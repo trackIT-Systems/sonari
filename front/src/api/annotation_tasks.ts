@@ -375,7 +375,7 @@ const SoundEventVersionSchema = z.object({
   superseded_by_username: z.string().nullish(),
   /** Edit session that replaced this state; null for GUANO versions. */
   superseded_edit_id: z.string().nullish(),
-  version_reason: z.enum(["edited", "deleted", "guano"]),
+  version_reason: z.enum(["edited", "deleted", "guano", "reset"]),
 });
 
 /** When a live sound event got its current state. */
@@ -417,6 +417,7 @@ const DEFAULT_ENDPOINTS = {
   bulkReplaceSoundEventTags: "/api/v1/annotation_tasks/bulk/sound_event_tags/replace/",
   bulkSoundEventTagSummary: "/api/v1/annotation_tasks/bulk/sound_event_tags/summary/",
   bulkDeleteSoundEventsByTag: "/api/v1/annotation_tasks/bulk/sound_events/delete/",
+  bulkResetSoundEventsToModel: "/api/v1/annotation_tasks/bulk/sound_events/reset/",
   getHistory: "/api/v1/annotation_tasks/detail/history/",
   getTimeNeighbours: "/api/v1/annotation_tasks/detail/time_neighbours/",
   getMainFrequencies: "/api/v1/annotation_tasks/detail/main_frequencies/",
@@ -817,6 +818,22 @@ export function registerAnnotationTasksAPI(
     return AnnotationTaskBulkResultSchema.parse(response.data);
   }
 
+  /** Hand every sound event of the tasks back to the model (sonari#154). */
+  async function bulkResetSoundEventsToModel({
+    filter,
+    annotation_task_ids,
+  }: {
+    filter: AnnotationTaskFilter;
+    annotation_task_ids?: number[];
+  }): Promise<AnnotationTaskBulkResult> {
+    const response = await instance.post(
+      endpoints.bulkResetSoundEventsToModel,
+      { annotation_task_ids },
+      { params: buildAnnotationTaskFilterQueryParams(filter) },
+    );
+    return AnnotationTaskBulkResultSchema.parse(response.data);
+  }
+
   async function bulkDeleteSoundEventsByTag({
     filter,
     annotation_task_ids,
@@ -893,6 +910,7 @@ export function registerAnnotationTasksAPI(
     bulkReplaceSoundEventTags,
     bulkSoundEventTagSummary,
     bulkDeleteSoundEventsByTag,
+    bulkResetSoundEventsToModel,
     getHistory,
     getTimeNeighbours,
     getMainFrequencies,
