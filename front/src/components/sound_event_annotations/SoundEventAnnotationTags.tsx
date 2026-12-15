@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import Empty from "@/components/Empty";
 import { H4 } from "@/components/Headings";
 import { TagsIcon } from "@/components/icons";
+import TagSourceMarker, { tagSourcesByTag } from "@/components/stages/TagSourceMarker";
 import AddTagButton from "@/components/tags/AddTagButton";
 import TagComponent, { getTagKey } from "@/components/tags/Tag";
 import { filterTagsByVisibility } from "@/utils/passes";
@@ -43,6 +44,7 @@ export default function SoundEventAnnotationTags({
     },
     [soundEventAnnotation, tagVisibility],
   );
+  const sources = useMemo(() => tagSourcesByTag(soundEventAnnotation), [soundEventAnnotation]);
 
   return (
     <div className={compact ? "flex min-w-0 max-w-full flex-col gap-1" : "flex min-w-0 max-w-full flex-col gap-2"}>
@@ -56,13 +58,15 @@ export default function SoundEventAnnotationTags({
       )}
       <div className="flex min-w-0 flex-row flex-wrap items-center gap-1">
         {tags.map((tag) => (
-          <TagComponent
-            key={getTagKey(tag)}
-            tag={tag}
-            onClick={() => onClickTag?.(tag)}
-            onClose={onRemoveTag ? () => onRemoveTag(tag) : undefined}
-            count={null}
-          />
+          <span key={getTagKey(tag)} className="inline-flex min-w-0 max-w-full items-start gap-0.5">
+            <TagComponent
+              tag={tag}
+              onClick={() => onClickTag?.(tag)}
+              onClose={onRemoveTag ? () => onRemoveTag(tag) : undefined}
+              count={null}
+            />
+            <TagSourceMarker tag={tag} sources={sources} />
+          </span>
         ))}
         {tags.length === 0 && !compact && <NoTags />}
       </div>

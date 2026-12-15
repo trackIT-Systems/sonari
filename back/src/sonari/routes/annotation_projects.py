@@ -21,6 +21,7 @@ from sonari.services.guided_tour import (
     get_user_guided_tours,
 )
 from sonari.services import call_level_jobs, prediction_history
+from sonari.services.label_resolution import project_has_stages
 from sonari.services.prediction_corrections import get_prediction_corrections, summarize_corrections
 
 __all__ = [
@@ -132,7 +133,13 @@ async def get_annotation_project(
     annotation_project_id: int,
 ):
     """Get an annotation project."""
-    return await api.annotation_projects.get(session, annotation_project_id)
+    return await _with_stages(session, await api.annotation_projects.get(session, annotation_project_id))
+
+
+async def _with_stages(session, annotation_project: schemas.AnnotationProject) -> schemas.AnnotationProject:
+    """Return the project with ``has_stages`` set (sonari#152)."""
+    has_stages = await project_has_stages(session, annotation_project.id)
+    return annotation_project.model_copy(update={"has_stages": has_stages})
 
 
 @annotation_projects_router.patch(
@@ -171,7 +178,7 @@ async def update_annotation_project(
     await session.commit()
     if stage_changed:
         invalidate_species_counts(annotation_project_id)
-    return annotation_project
+    return await _with_stages(session, annotation_project)
 
 
 @annotation_projects_router.get(

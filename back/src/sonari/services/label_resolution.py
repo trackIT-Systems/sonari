@@ -359,6 +359,10 @@ def scoped_effective_links(
     by_key = (link.sound_event_annotation_id, tag.key)
     order = _order(link)
     candidate = and_(order >= stage_order, rejection.id.is_(None))
+    # For the markers of sonari#152: the key's detector label, and whether a model label of
+    # the key exists in any stage (not rejected), which a human label then overrides.
+    model_label = and_(order.is_not(None), rejection.id.is_(None))
+    detector_label = and_(_cls(link) == "detector", rejection.id.is_(None))
     ranked = query.with_only_columns(
         link.id,
         link.sound_event_annotation_id,
@@ -375,6 +379,8 @@ def scoped_effective_links(
         order.label("stage_rank"),
         func.max(flag(_is_human(link))).over(partition_by=by_key).label("key_human"),
         func.min(case((candidate, order), else_=None)).over(partition_by=by_key).label("best_rank"),
+        func.min(case((detector_label, link.tag_id), else_=None)).over(partition_by=by_key).label("detector_tag_id"),
+        func.max(flag(model_label)).over(partition_by=by_key).label("key_model"),
     ).subquery("ranked_links")
 
     shown = (
@@ -389,6 +395,8 @@ def scoped_effective_links(
             ranked.c.stage,
             ranked.c.tag_key,
             ranked.c.tag_value,
+            ranked.c.detector_tag_id,
+            ranked.c.key_model,
         )
         .where(
             or_(
@@ -403,6 +411,36 @@ def scoped_effective_links(
         .subquery("scoped_effective_link")
     )
     return aliased(models.SoundEventAnnotationTag, shown, name="scoped_effective_link"), shown
+
+
+async def project_has_stages(session: AsyncSession, annotation_project_id: int) -> bool:
+    """Whether the project holds model labels of the species-list or passes stage.
+
+    Only events written per stage carry a box index (sonari#150), so the lookup goes
+    through the partial box index per task and stops at the first such label: a project
+    without stages costs one index probe per task. Cached for a few minutes.
+    """
+    from sonari.cache import get_or_set
+
+    async def lookup() -> bool:
+        event = aliased(models.SoundEventAnnotation, name="staged_event")
+        link = aliased(models.SoundEventAnnotationTag, name="staged_link")
+        found = await session.scalar(
+            select(literal(1))
+            .select_from(models.AnnotationTask)
+            .join(event, event.annotation_task_id == models.AnnotationTask.id)
+            .join(link, link.sound_event_annotation_id == event.id)
+            .where(
+                models.AnnotationTask.annotation_project_id == annotation_project_id,
+                event.superseded_on.is_(None),
+                event.detector_box_index.is_not(None),
+                link.source_class.in_(("species_list", "passes")),
+            )
+            .limit(1)
+        )
+        return found is not None
+
+    return await get_or_set(f"project_has_stages:{annotation_project_id}", lookup)
 
 
 async def default_stage(
@@ -446,11 +484,14 @@ class ShownTags:
     """Stage ``passes``, and the species label comes from the species list."""
     confidences: dict[int, float] = field(default_factory=dict)
     """Per tag id: the confidence of the shown link, where it carries one."""
+    sources: list[schemas.TagSource] = field(default_factory=list)
+    """Stage and markers per shown tag, in the order of ``tags``."""
 
     def update(self) -> dict:
         """Fields of a ``schemas.SoundEventAnnotation`` copy that shows these tags."""
         return {
             "tags": self.tags,
+            "tag_sources": self.sources,
             "no_pass": self.no_pass,
             "tag_confidences": [
                 schemas.TagConfidence(key=tag.key, value=tag.value, confidence=self.confidences[tag.id])
@@ -489,8 +530,11 @@ async def load_effective_tags(
             sub.c.tag_key,
             sub.c.tag_value,
             sub.c.confidence,
+            sub.c.detector_tag_id,
+            sub.c.key_model,
         ).order_by(sub.c.sound_event_annotation_id, sub.c.id)
-        for event_id, cls, event_stage, tag_id, key, value, confidence in (await session.execute(query)).all():
+        rows = (await session.execute(query)).all()
+        for event_id, cls, event_stage, tag_id, key, value, confidence, detector_tag_id, key_model in rows:
             tag = tags_by_id.get(tag_id)
             if tag is None:
                 tag = tags_by_id[tag_id] = schemas.Tag(id=tag_id, key=key, value=value)
@@ -499,6 +543,17 @@ async def load_effective_tags(
             shown.no_pass = shown.no_pass or (event_stage == "passes" and key == SPECIES_KEY and cls == "species_list")
             if confidence is not None:
                 shown.confidences[tag_id] = max(confidence, shown.confidences.get(tag_id, confidence))
+            shown.sources.append(
+                schemas.TagSource(
+                    key=key,
+                    value=value,
+                    source_class=cls,
+                    differs_from_detector=cls in ("species_list", "passes")
+                    and detector_tag_id is not None
+                    and detector_tag_id != tag_id,
+                    overrides_model=cls == HUMAN and bool(key_model),
+                )
+            )
     return result
 
 

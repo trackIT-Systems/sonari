@@ -19,6 +19,7 @@ import SpectrogramSettings from "@/components/spectrograms/SpectrogramSettings";
 import SpectrogramTags from "@/components/spectrograms/SpectrogramTags";
 import TagComponent, { getTagKey } from "@/components/tags/Tag";
 import TagVisibilityControls from "@/components/annotation_tasks/TagVisibilityControls";
+import StageSwitch from "@/components/stages/StageSwitch";
 import useAnnotateTask from "@/hooks/annotation/useAnnotateTask";
 import useAudio from "@/hooks/audio/useAudio";
 import useCanvas from "@/hooks/draw/useCanvas";
@@ -665,7 +666,8 @@ export default function AnnotationTaskSpectrogram({
         </div>
       )}
       {toolsVisible && withSoundEvent && (
-        <div className="mb-2">
+        <div className="mb-2 flex flex-row flex-wrap items-center gap-x-4 gap-y-1">
+          <StageSwitch />
           <TagVisibilityControls
             visibility={tagVisibility}
             onChange={onTagVisibilityChange}

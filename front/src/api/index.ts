@@ -21,6 +21,7 @@ import { registerTagAPI } from "./tags";
 import { registerUserAPI } from "./user";
 import { registerWaveformsAPI } from "./waveforms";
 import { setupEditSessionInterceptor } from "@/utils/editSession";
+import { setupStageInterceptor } from "@/utils/stage";
 
 type APIConfig = {
   baseURL: string;
@@ -40,6 +41,7 @@ export default function createAPI(config: APIConfig) {
 
   setupAuthInterceptor(instance);
   setupEditSessionInterceptor(instance);
+  setupStageInterceptor(instance);
 
   const annotationProjectAPI = registerAnnotationProjectAPI(instance);
   const annotationTasksAPI = registerAnnotationTasksAPI(instance);

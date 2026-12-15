@@ -219,6 +219,13 @@ Implementation (sonari#151, [services/label_resolution.py](../back/src/sonari/se
   return events or tasks (tag and note edits, geometry) resolve their response the same
   way.
 - `PATCH /annotation_projects/detail/` sets `default_stage`.
+- Stage switch (sonari#152): event payloads carry `tag_sources`, per shown tag its stage
+  and two markers: `differs_from_detector` (a species-list or pass label that isn't the
+  key's detector label) and `overrides_model` (a human label that hides a model label of
+  its key). The project detail endpoints set `has_stages` when an event with a box index
+  carries a species-list or pass label; the frontend shows the switch only then. The
+  chosen stage is view state: the project page keeps it per browser tab and a request
+  interceptor sends it as `stage`.
 - Two SQL forms of one rule, both checked against the Python form: per-link lookups for
   the per-task tag filters (they stop at the first match), window functions over a task
   or project scope for counts, statistics and payloads.

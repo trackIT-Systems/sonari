@@ -288,6 +288,19 @@ export const GeometrySchema = z.discriminatedUnion("type", [
   MultiPolygonSchema,
 ]);
 
+export const StageSchema = z.enum(["detector", "species_list", "passes"]);
+
+/** Where a tag that shows on a sound event comes from, and its markers (sonari#152). */
+export const TagSourceSchema = z.object({
+  key: z.string(),
+  value: z.string(),
+  source_class: z.enum(["detector", "species_list", "passes", "human", "rejected"]),
+  /** A species-list or pass label that differs from the detector label */
+  differs_from_detector: z.boolean().optional().default(false),
+  /** A human label that hides a model label of its key */
+  overrides_model: z.boolean().optional().default(false),
+});
+
 /** The model's confidence in a tag that shows on a sound event (link confidence, sonari#150). */
 export const TagConfidenceSchema = z.object({
   key: z.string(),
@@ -305,6 +318,7 @@ const SoundEventAnnotationBaseSchema = z.object({
   created_by_id: z.string().uuid(),
   tags: z.array(TagSchema).nullish(),
   tag_confidences: z.array(TagConfidenceSchema).nullish(),
+  tag_sources: z.array(TagSourceSchema).nullish(),
   features: z.array(FeatureSchema).nullish(),
   recording: RecordingSchema.nullish(),
   created_by: UserSchema.nullish(),
@@ -329,6 +343,7 @@ export const SoundEventAnnotationSchema: z.ZodType<SoundEventAnnotation> = z.obj
   created_by_id: z.string().uuid(),
   tags: z.array(TagSchema).nullish(),
   tag_confidences: z.array(TagConfidenceSchema).nullish(),
+  tag_sources: z.array(TagSourceSchema).nullish(),
   features: z.array(FeatureSchema).nullish(),
   annotation_task: z.lazy(() => AnnotationTaskSchema).nullish(),
   recording: RecordingSchema.nullish(),
@@ -365,6 +380,10 @@ export const AnnotationProjectSchema = z.object({
   detector: z.string().nullish(),
   /** False for detectors whose sound events are classifier windows (birdedge), not call boxes */
   has_call_boxes: z.boolean().optional().default(true),
+  /** Stage whose model labels the project shows when the user picks none (sonari#151) */
+  default_stage: StageSchema.optional().default("passes"),
+  /** The project holds species-list or pass labels: the views offer a stage switch */
+  has_stages: z.boolean().optional().default(false),
 });
 
 // Base schema without circular reference

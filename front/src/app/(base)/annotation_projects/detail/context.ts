@@ -10,6 +10,8 @@ const AnnotationProjectContext = createContext<AnnotationProject>({
   is_guided_tour: false,
   tag_scope: "auto",
   has_call_boxes: true,
+  default_stage: "passes",
+  has_stages: false,
 });
 
 export default AnnotationProjectContext;
