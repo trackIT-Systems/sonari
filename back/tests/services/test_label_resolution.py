@@ -5,7 +5,7 @@ import uuid
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import insert, select
+from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sonari import api, models, schemas
@@ -420,6 +420,30 @@ async def test_payloads_mark_where_a_label_differs_or_a_human_overrides(auth_cli
     assert passes[scene.three]["C"] == ("passes", True, False)
     assert passes[scene.three]["p1"] == ("passes", False, False)
     assert passes[scene.human_label] == {"D": ("human", False, True)}
+
+
+@pytest.mark.asyncio
+async def test_payloads_name_the_revision_of_a_model_label(auth_client: AsyncClient, scene: Scene):
+    # Pass ids only hold within one revision, so the frontend groups passes by it (§8.5).
+    revision = models.PostprocessRevision(
+        ecohub_run_id=int(uuid.uuid4().int % 10**9), ecohub_revision_id=None, trigger="analyze"
+    )
+    scene.session.add(revision)
+    await scene.session.flush()
+    await scene.session.execute(
+        update(models.SoundEventAnnotationTag)
+        .where(
+            models.SoundEventAnnotationTag.sound_event_annotation_id == scene.three,
+            models.SoundEventAnnotationTag.tag_id == scene.tags["p1"].id,
+        )
+        .values(postprocess_revision_id=revision.id)
+    )
+    await scene.session.commit()
+
+    events = await _task_events(auth_client, scene.task.id, "passes")
+    revisions = {scene.names([s["value"]]).pop(): s["revision_id"] for s in events[scene.three]["tag_sources"]}
+    assert revisions["p1"] == revision.id
+    assert revisions["C"] is None
 
 
 @pytest.mark.asyncio

@@ -35,6 +35,8 @@ export type TagGroup = {
   position: Position;
   active?: boolean;
   disabled?: boolean;
+  /** Bat passes stage: the call belongs to no pass. */
+  noPass?: boolean;
   onAdd?: (tag: Tag) => void;
 };
 

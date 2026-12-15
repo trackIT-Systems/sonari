@@ -532,9 +532,10 @@ async def load_effective_tags(
             sub.c.confidence,
             sub.c.detector_tag_id,
             sub.c.key_model,
+            sub.c.postprocess_revision_id,
         ).order_by(sub.c.sound_event_annotation_id, sub.c.id)
         rows = (await session.execute(query)).all()
-        for event_id, cls, event_stage, tag_id, key, value, confidence, detector_tag_id, key_model in rows:
+        for event_id, cls, event_stage, tag_id, key, value, confidence, detector_tag_id, key_model, revision_id in rows:
             tag = tags_by_id.get(tag_id)
             if tag is None:
                 tag = tags_by_id[tag_id] = schemas.Tag(id=tag_id, key=key, value=value)
@@ -552,6 +553,7 @@ async def load_effective_tags(
                     and detector_tag_id is not None
                     and detector_tag_id != tag_id,
                     overrides_model=cls == HUMAN and bool(key_model),
+                    revision_id=revision_id,
                 )
             )
     return result

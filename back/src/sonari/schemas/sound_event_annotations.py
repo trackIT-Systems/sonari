@@ -49,6 +49,8 @@ class TagSource(BaseModel):
     """A species-list or pass label that differs from the detector label of its key."""
     overrides_model: bool = False
     """A human label that hides a model label of its key."""
+    revision_id: int | None = None
+    """The postprocess revision that wrote the model label; passes group by it (§8.5)."""
 
 
 class SoundEventAnnotationTag(BaseModel):

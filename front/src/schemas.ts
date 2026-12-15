@@ -293,6 +293,8 @@ export const TagSourceSchema = z.object({
   differs_from_detector: z.boolean().optional().default(false),
   /** A human label that hides a model label of its key */
   overrides_model: z.boolean().optional().default(false),
+  /** The postprocess revision that wrote the model label; pass ids hold only within one */
+  revision_id: z.number().int().nullish(),
 });
 
 /** The model's confidence in a tag that shows on a sound event (link confidence, sonari#150). */
@@ -313,6 +315,8 @@ const SoundEventAnnotationBaseSchema = z.object({
   tags: z.array(TagSchema).nullish(),
   tag_confidences: z.array(TagConfidenceSchema).nullish(),
   tag_sources: z.array(TagSourceSchema).nullish(),
+  /** Bat passes stage: the call belongs to no pass (its species comes from the species list) */
+  no_pass: z.boolean().nullish(),
   features: z.array(FeatureSchema).nullish(),
   recording: RecordingSchema.nullish(),
   created_by: UserSchema.nullish(),
@@ -338,6 +342,8 @@ export const SoundEventAnnotationSchema: z.ZodType<SoundEventAnnotation> = z.obj
   tags: z.array(TagSchema).nullish(),
   tag_confidences: z.array(TagConfidenceSchema).nullish(),
   tag_sources: z.array(TagSourceSchema).nullish(),
+  /** Bat passes stage: the call belongs to no pass (its species comes from the species list) */
+  no_pass: z.boolean().nullish(),
   features: z.array(FeatureSchema).nullish(),
   annotation_task: z.lazy(() => AnnotationTaskSchema).nullish(),
   recording: RecordingSchema.nullish(),

@@ -84,6 +84,21 @@ function SpectrogramTag({
   );
 }
 
+/** A hollow dot that reads "no pass" on hover, after the tags of a call without a pass. */
+function NoPassMarker() {
+  return (
+    <span
+      className="flex flex-row gap-1 -my-2 items-center px-2 rounded-full transition-all group bg-stone-200/0 dark:bg-stone-800/0 hover:bg-stone-200 hover:dark:bg-stone-800"
+      title="This call belongs to no pass"
+    >
+      <span className="inline-block my-2 w-2 h-2 rounded-full border border-dashed border-stone-100 ring-1 ring-stone-900"></span>
+      <span className="hidden text-sm font-medium italic whitespace-nowrap text-stone-800 opacity-0 transition-all group-hover:inline-block group-hover:opacity-100 dark:text-stone-400">
+        no pass
+      </span>
+    </span>
+  );
+}
+
 function AddTagButton({
   filter,
   onCreate,
@@ -156,6 +171,7 @@ export function TagGroup({
             disabled={disabled}
           />
         ))}
+        {group.noPass && <NoPassMarker />}
       </div>
       {!disabled && (
         <AddTagButton

@@ -6,7 +6,13 @@ import { CloseIcon, NextIcon, PreviousIcon } from "@/components/icons";
 import SoundEventAnnotationTags from "@/components/sound_event_annotations/SoundEventAnnotationTags";
 import SoundEventAnnotationSpectrogramView from "@/components/sound_event_annotations/SoundEventAnnotationSpectrogram";
 import useSoundEventAnnotation from "@/hooks/api/useSoundEventAnnotation";
-import { formatPassLabel, getPassContext } from "@/utils/passes";
+import {
+  formatPassLabel,
+  formatPassState,
+  getPassContext,
+  getPassState,
+  isNoPass,
+} from "@/utils/passes";
 
 import type {
   AnnotationTask,
@@ -84,6 +90,7 @@ export default function FullscreenSelectedSoundEventOverlay({
   );
 
   const passContext = getPassContext(currentAnnotation, allSoundEventAnnotations);
+  const passState = getPassState(currentAnnotation.tags);
   const confidence = getConfidenceLabel(currentAnnotation);
   const createdBy = currentAnnotation.created_by?.username;
 
@@ -142,11 +149,18 @@ export default function FullscreenSelectedSoundEventOverlay({
         </p>
       )}
 
+      {passContext == null && isNoPass(currentAnnotation) && (
+        <p className="mb-1 text-xs text-stone-600 dark:text-stone-400">
+          No pass{passState != null && <> · {formatPassState(passState)}</>}
+        </p>
+      )}
+
       {passContext != null && (
         <div className="mb-1 flex items-center justify-between gap-1 text-xs text-stone-600 dark:text-stone-400">
           <span className="min-w-0 truncate">
             Pass {formatPassLabel(passContext.passTag)} · {passContext.index + 1}/
             {passContext.total}
+            {passState != null && <> · {formatPassState(passState)}</>}
           </span>
           <div className="flex shrink-0 items-center gap-0.5">
             <Button
