@@ -12,6 +12,8 @@ interface AuthContextType {
   isForbidden: boolean;
   forbiddenMessage: string | null;
   user: User | null;
+  /** Replace the user after a settings change (e.g. how species are shown). */
+  updateUser: (user: User) => void;
   login: () => Promise<void>;
   logout: () => Promise<void>;
   getAuthToken: () => Promise<string | null>;
@@ -46,6 +48,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     username: userInfo.preferred_username,
     email: userInfo.email || '',
     name: userInfo.name || `${userInfo.given_name || ''} ${userInfo.family_name || ''}`.trim() || userInfo.preferred_username,
+    species_display: "scientific",
   });
 
   const fetchUserFromBackend = async (): Promise<User | null> => {
@@ -191,6 +194,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isForbidden,
     forbiddenMessage,
     user,
+    updateUser: setUser,
     login,
     logout,
     getAuthToken,

@@ -6,6 +6,7 @@ const UserContext = createContext<User>({
   id: "",
   username: "",
   email: "",
+  species_display: "scientific",
 });
 
 export default UserContext;

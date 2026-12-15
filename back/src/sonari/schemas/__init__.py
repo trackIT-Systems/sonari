@@ -92,6 +92,7 @@ from sonari.schemas.spectrograms import (
 )
 from sonari.schemas.tags import (
     ProjectTagScope,
+    BatSpeciesName,
     SpeciesInfo,
     SpeciesTags,
     Tag,
@@ -110,7 +111,7 @@ from sonari.schemas.tags import (
     TagShortcutSet,
     TagUpdate,
 )
-from sonari.schemas.users import SimpleUser, UserCreate, UserUpdate
+from sonari.schemas.users import SimpleUser, SpeciesDisplay, UserCreate, UserPreferencesUpdate, UserUpdate
 
 __all__ = [
     "SoundEventMainFrequency",
@@ -182,6 +183,7 @@ __all__ = [
     "SoundEventVersionTag",
     "SpectrogramParameters",
     "ProjectTagScope",
+    "BatSpeciesName",
     "SpeciesInfo",
     "SpeciesTags",
     "Tag",
@@ -200,7 +202,9 @@ __all__ = [
     "TagShortcutSet",
     "TagUpdate",
     "UserCreate",
+    "UserPreferencesUpdate",
     "UserUpdate",
+    "SpeciesDisplay",
     "Window",
 ]
 

@@ -36,6 +36,7 @@ Documentation = "https://github.com/trackIT-Systems/sonari"
 [project.scripts]
 sonari-create_app_token = "sonari.cli.create_app_token:main"
 sonari-guided-tour = "sonari.cli.guided_tour:main"
+sonari-species-codes = "sonari.cli.species_codes:main"
 
 [build-system]
 requires = ["hatchling"]

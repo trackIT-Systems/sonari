@@ -81,12 +81,12 @@ def test_build_predictions_maps_and_groups_like_ecohub():
     tags = {p.coords: [(t.key, t.values, t.detection_confidence) for t in p.tags] for p in predictions}
     assert tags == {
         (0.1, 20000.0, 0.2, 80000.0): [
-            ("species", ("Myotis myotis",), 0.8),
-            ("species", ("Myotis daubentonii",), 0.7),
+            ("species", ("Mmyo",), 0.8),
+            ("species", ("Mdau",), 0.7),
         ],
         (0.3, 20000.0, 0.4, 80000.0): [("type", ("feeding-buzz",), 0.9)],
         (0.5, 20000.0, 0.6, 80000.0): [
-            ("species", ("Pipistrellus pipistrellus",), 0.9),
+            ("species", ("Ppip",), 0.9),
             ("type", ("social-call",), 0.9),
         ],
     }
@@ -184,14 +184,14 @@ async def reviewed_project(
     yolobat_id = await db_session.scalar(select(models.User.id).where(models.User.username == "yolobat"))
 
     # Predicted Mmyo, still there
-    await _event(db_session, reviewed, yolobat_id, [0.01, 20000.0, 0.02, 80000.0], [("species", "Myotis myotis")])
+    await _event(db_session, reviewed, yolobat_id, [0.01, 20000.0, 0.02, 80000.0], [("species", "Mmyo")])
     # Predicted Mdau, relabeled by the reviewer
-    await _event(db_session, reviewed, yolobat_id, [0.05, 20000.0, 0.06, 80000.0], [("species", "Myotis bechsteinii")])
+    await _event(db_session, reviewed, yolobat_id, [0.05, 20000.0, 0.06, 80000.0], [("species", "Mbec")])
     # Predicted Nnoc, box moved but tag kept
-    await _event(db_session, reviewed, yolobat_id, [0.101, 20000.0, 0.111, 79000.0], [("species", "Nyctalus noctula")])
+    await _event(db_session, reviewed, yolobat_id, [0.101, 20000.0, 0.111, 79000.0], [("species", "Nnoc")])
     # Missed by the detector, drawn by the reviewer
     await _event(
-        db_session, reviewed, test_user.id, [0.3, 20000.0, 0.31, 60000.0], [("species", "Eptesicus serotinus")]
+        db_session, reviewed, test_user.id, [0.3, 20000.0, 0.31, 60000.0], [("species", "Eser")]
     )
     db_session.add(
         models.AnnotationStatusBadge(
@@ -223,11 +223,11 @@ async def test_prediction_corrections(db_session: AsyncSession, reviewed_project
 
     outcomes = sorted((r.outcome, r.predicted_value, tuple(r.final_values), r.box_changed) for r in corrections.rows)
     assert outcomes == [
-        ("added", None, ("Eptesicus serotinus",), None),
-        ("confirmed", "Myotis myotis", ("Myotis myotis",), False),
-        ("confirmed", "Nyctalus noctula", ("Nyctalus noctula",), True),
-        ("event_deleted", "Pipistrellus pipistrellus", (), None),
-        ("relabeled", "Myotis daubentonii", ("Myotis bechsteinii",), False),
+        ("added", None, ("Eser",), None),
+        ("confirmed", "Mmyo", ("Mmyo",), False),
+        ("confirmed", "Nnoc", ("Nnoc",), True),
+        ("event_deleted", "Ppip", (), None),
+        ("relabeled", "Mdau", ("Mbec",), False),
     ]
     assert {r.annotation_task_id for r in corrections.rows} == {reviewed.id}
     assert {r.review_status for r in corrections.rows} == {"completed"}
@@ -239,10 +239,10 @@ async def test_prediction_corrections(db_session: AsyncSession, reviewed_project
     assert stats.match_rate == pytest.approx(2 / 3)
     assert not stats.reliable
     by_value = {s.value: s for s in stats.species}
-    assert by_value["Myotis daubentonii"].relabeled_to[0].value == "Myotis bechsteinii"
-    assert by_value["Nyctalus noctula"].box_changed == 1
-    assert by_value["Pipistrellus pipistrellus"].event_deleted == 1
-    assert [(a.value, a.count) for a in stats.added] == [("Eptesicus serotinus", 1)]
+    assert by_value["Mdau"].relabeled_to[0].value == "Mbec"
+    assert by_value["Nnoc"].box_changed == 1
+    assert by_value["Ppip"].event_deleted == 1
+    assert [(a.value, a.count) for a in stats.added] == [("Eser", 1)]
 
 
 @pytest.mark.asyncio
@@ -304,12 +304,12 @@ async def test_guano_backfill_creates_versions_for_earlier_edits(
     assert (stats.backfill.originals_created, stats.backfill.match_rate) == (3, 1.0)
 
     by_value = {s.value: s for s in stats.species}
-    assert by_value["Myotis myotis"].confirmed == 1
-    assert by_value["Myotis daubentonii"].relabeled == 1
-    assert by_value["Myotis daubentonii"].relabeled_to[0].value == "Myotis bechsteinii"
-    assert (by_value["Nyctalus noctula"].confirmed, by_value["Nyctalus noctula"].box_changed) == (1, 1)
-    assert by_value["Pipistrellus pipistrellus"].event_deleted == 1
-    assert [(a.value, a.count) for a in stats.added] == [("Eptesicus serotinus", 1)]
+    assert by_value["Mmyo"].confirmed == 1
+    assert by_value["Mdau"].relabeled == 1
+    assert by_value["Mdau"].relabeled_to[0].value == "Mbec"
+    assert (by_value["Nnoc"].confirmed, by_value["Nnoc"].box_changed) == (1, 1)
+    assert by_value["Ppip"].event_deleted == 1
+    assert [(a.value, a.count) for a in stats.added] == [("Eser", 1)]
     assert (stats.reviewed_tasks, stats.predicted_events, stats.edited_events) == (1, 4, 3)
 
     # A rerun skips the task, which already has GUANO versions.

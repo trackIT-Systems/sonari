@@ -359,8 +359,20 @@ used (§8.12).
 
 ### 8.11 Species codes (S0-p, sonari#155/#156)
 
-- Bat `species:` tags store taxonomy codes (`species:Ppip`); sonari#156 migrates existing
-  tags.
+- Bat `species:` tags store taxonomy codes (`species:Ppip`). Migration `f3c9a2d7e1b4`
+  (sonari#156) converts existing tags with `services/species_codes.py`:
+  - a value that names a bat of the catalog (code, scientific, German or English name,
+    alias; case-insensitive) gets the code. Misspellings are Sonari-only aliases in
+    `catalogs/bats_sonari.json`, which is the fix list;
+  - links point to the tag id, so a tag is renamed in place. When two tags end up as one
+    code, links move onto one tag, keeping author, `source_class` and confidence, and exact
+    duplicates are dropped;
+  - acoustic groups: `Myotini` becomes `Myotis`. `Nyctaloid` and `Pipistrelloid` span
+    several genera and keep their value, as do `group:` tags;
+  - other values stay as they are and are listed in the report (value, links, projects);
+  - `sonari-species-codes` prints the same report without writing (the inventory), and
+    `--apply` repeats the conversion for names an older ecohub host wrote. Idempotent.
+- New tags created through the API with a bat name are stored with the code.
 - Each user picks the display in `user.species_display`, default `scientific`, so nobody
   sees a change after the migration. It applies wherever a species is shown: annotation
   view, task table, filters, tag pickers.
@@ -368,9 +380,12 @@ used (§8.12).
   (sonari#155). It holds class codes of merged classes too (`Mbart`, `Plecotus`):
   species-list and pass labels can be a class code (S0-l), and display, search and exports
   have to resolve them.
-- Exports (ProBat and others) write scientific names through the catalog.
-  `services/detector_taxonomy.py` and the prediction corrections read codes.
-- Search, filters and tag pickers accept a code or any name and find the code.
+- Exports (ProBat and others) write scientific names through the catalog. The prediction
+  corrections map yolobat labels to codes through the catalog (the hand copy of ecohub's
+  mapping is gone); stored names and older confidence feature names
+  (`detection_confidence:<name>`) count as their code.
+- Search, filters and tag pickers accept a code or any name and find the code; aliases
+  are not searched. `species` gets `code` and `name_en`, filled by the catalog sync.
 
 ### 8.12 GUANO only in the corrections export
 

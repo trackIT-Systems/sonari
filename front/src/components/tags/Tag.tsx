@@ -6,6 +6,7 @@ import { type HTMLProps } from "react";
 import { CloseIcon } from "@/components/icons";
 import { ALL_COLORS, ALL_COLORS_DARK } from "@/components/colors";
 import type { Tag } from "@/types";
+import { useTagLabel } from "@/components/tags/SpeciesDisplayContext";
 
 const COLOR_NAMES = [
   "slate",
@@ -96,6 +97,7 @@ export default function Tag({
   onClose?: () => void;
 } & HTMLProps<HTMLDivElement>) {
 
+  const label = useTagLabel()(tag);
   const {color, level} = getTagColor(getTagKey(tag))
   const classNames = getTagClassNames(color, level);
 
@@ -120,7 +122,13 @@ export default function Tag({
         type="button"
         className="group flex min-w-0 max-w-full flex-row items-center overflow-hidden"
         onClick={onClick}
-        title={compact ? `${tag.key}: ${tag.value}${count != null ? ` (${count})` : ""}` : undefined}
+        title={
+          compact
+            ? `${tag.key}: ${label}${count != null ? ` (${count})` : ""}`
+            : label !== tag.value
+              ? `${tag.key}: ${tag.value}`
+              : undefined
+        }
       >
         <span
           className={classnames(
@@ -136,7 +144,7 @@ export default function Tag({
             compact ? "max-w-[5.5rem] truncate sm:max-w-[7rem] lg:max-w-[9rem]" : "grow flex-1",
           )}
         >
-          {tag.value}
+          {label}
         </span>
         {count == null ? (
             <span/>

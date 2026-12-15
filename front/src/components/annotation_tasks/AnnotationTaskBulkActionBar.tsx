@@ -35,6 +35,7 @@ import type { AnnotationTaskBulkResult } from "@/api/annotation_tasks";
 import type { AxiosError } from "axios";
 import type { BulkProgress } from "@/hooks/api/useAnnotationTaskBulkActions";
 import { emitGuidedTourEvent } from "@/components/workshop/guidedTour/events";
+import { useTagLabel } from "@/components/tags/SpeciesDisplayContext";
 
 type BulkMutation<T> = UseMutationResult<
   AnnotationTaskBulkResult,
@@ -67,8 +68,8 @@ const STATUS_LABELS: Record<AnnotationStatus, string> = {
   verified: "Verified",
 };
 
-function tagLabel(tag: Pick<Tag, "key" | "value">): string {
-  return `"${tag.key}: ${tag.value}"`;
+function quoteTag(tag: Pick<Tag, "key" | "value">, label: (tag: Pick<Tag, "key" | "value">) => string): string {
+  return `"${tag.key}: ${label(tag)}"`;
 }
 
 /** Replacing tags on more than this many tasks asks for confirmation. */
@@ -252,6 +253,8 @@ export default function AnnotationTaskBulkActionBar({
   onSelectPageOnly?: () => void;
   onTagBulkPanelOpenChange?: (panel: TagBulkPanel, open: boolean) => void;
 }) {
+  const showTag = useTagLabel();
+  const tagLabel = (tag: Pick<Tag, "key" | "value">) => quoteTag(tag, showTag);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [confirmContent, setConfirmContent] = useState<ConfirmContent | null>(null);

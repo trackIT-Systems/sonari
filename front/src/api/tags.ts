@@ -88,6 +88,16 @@ const SpeciesGroupsSchema = z.record(z.string(), z.array(z.string()));
 /** Group → species tag values that belong to it. */
 export type SpeciesGroups = z.infer<typeof SpeciesGroupsSchema>;
 
+const BatSpeciesNameSchema = z.object({
+  code: z.string(),
+  scientific: z.string(),
+  de: z.string().default(""),
+  en: z.string().default(""),
+});
+
+/** The names of a bat with a taxonomy code; bat `species:` tags store the code. */
+export type BatSpeciesName = z.infer<typeof BatSpeciesNameSchema>;
+
 const DEFAULT_ENDPOINTS = {
   get: "/api/v1/tags/",
   create: "/api/v1/tags/",
@@ -97,6 +107,7 @@ const DEFAULT_ENDPOINTS = {
   shortcuts: "/api/v1/tags/shortcuts/",
   speciesDuplicates: "/api/v1/tags/species/duplicates/",
   speciesGroups: "/api/v1/tags/species/groups/",
+  speciesNames: "/api/v1/tags/species/names/",
   groups: "/api/v1/tags/groups/",
   group: "/api/v1/tags/groups/detail/",
   presets: "/api/v1/tags/presets/",
@@ -201,6 +212,12 @@ export function registerTagAPI(
     return SpeciesGroupsSchema.parse(response.data);
   }
 
+  /** Code, scientific, German and English name of every bat with a code. */
+  async function getBatSpeciesNames(): Promise<BatSpeciesName[]> {
+    const response = await instance.get(endpoints.speciesNames);
+    return z.array(BatSpeciesNameSchema).parse(response.data);
+  }
+
   async function getGroups(): Promise<TagGroup[]> {
     const response = await instance.get(endpoints.groups);
     return z.array(TagGroupSchema).parse(response.data);
@@ -259,6 +276,7 @@ export function registerTagAPI(
     setShortcut,
     getSpeciesDuplicates,
     getSpeciesGroups,
+    getBatSpeciesNames,
     getGroups,
     createGroup,
     updateGroup,

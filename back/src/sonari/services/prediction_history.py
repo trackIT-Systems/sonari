@@ -35,6 +35,7 @@ from sonari.services.prediction_corrections import (
     REVIEWED_STATES,
     get_prediction_corrections,
 )
+from sonari.services.species_codes import species_tag_code
 
 __all__ = [
     "get_backfill_status",
@@ -225,7 +226,8 @@ async def get_prediction_history_stats(session: AsyncSession, project_id: int) -
 
     for event_id, names in confidences.items():
         tags = tags_now[event_id]
-        predicted = {name.split(":", 1)[1] for name in names if ":" in name}
+        # Older features name the species, the tag stores its code (sonari#156).
+        predicted = {_species_code(name.split(":", 1)[1]) for name in names if ":" in name}
         edited = False
         for key, value in tags:
             # Call types, and every tag of older imports whose bare confidence name doesn't say
@@ -381,6 +383,11 @@ def _prediction_geometry(coords: Sequence[float]):
     if len(coords) == 4:
         return BoundingBox(coordinates=list(coords))
     return TimeInterval(coordinates=[coords[0], coords[1]])
+
+
+def _species_code(value: str) -> str:
+    """The code a bat species name converts to; other values unchanged."""
+    return species_tag_code(value) or value
 
 
 async def _tag_ids(session: AsyncSession, needed: set[tuple[str, str]]) -> dict[tuple[str, str], int]:

@@ -86,8 +86,19 @@ async def sync_species_catalog(session: AsyncSession) -> tuple[int, int]:
             del existing[renamed.scientific_name]
             renamed.scientific_name = entry["scientific"]
             existing[entry["scientific"]] = renamed
+    # Codes are unique: free a code before another species takes it.
+    code_of = {entry["scientific"]: entry.get("code") for entry in entries}
+    for species in existing.values():
+        if species.code is not None and code_of.get(species.scientific_name) != species.code:
+            species.code = None
+    await session.flush()
     for entry in entries:
-        values = {"name_de": entry.get("de") or "", "group_id": group_ids[entry["group"]]}
+        values = {
+            "code": entry.get("code"),
+            "name_de": entry.get("de") or "",
+            "name_en": entry.get("en") or "",
+            "group_id": group_ids[entry["group"]],
+        }
         species = existing.get(entry["scientific"])
         if species is None:
             species = models.Species(scientific_name=entry["scientific"], **values)

@@ -8,12 +8,12 @@ from typing import Any, Dict, List, Tuple
 
 from ..charts import generate_time_buckets, generate_time_series_chart
 from ..charts.chart_utils import convert_time_period_to_seconds
-from sonari.utils.bat_groups import bat_group_of
-
 from ..constants import ExportConstants
 from ..data import extract_events_with_datetime
 from ..data.processors import group_events_by_species
 from .base import BaseExportService
+from sonari.utils.bat_groups import bat_group_of
+from sonari.utils.species_catalog import scientific_name
 
 
 class PassesService(BaseExportService):
@@ -132,7 +132,7 @@ class PassesService(BaseExportService):
                     pass_data["project_name"],
                     pass_data["time_period_start"],
                     pass_data["time_period_end"],
-                    pass_data["species_tag"],
+                    scientific_name(pass_data["species_tag"]),
                     pass_data["status"],
                     pass_data["event_count"],
                     pass_data["pass_threshold"],

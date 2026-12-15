@@ -8,11 +8,12 @@ from typing import Any, Dict, List
 
 from fastapi.responses import StreamingResponse
 
-from sonari.utils.bat_groups import bat_group_of
 from ..data import get_filtered_annotation_tasks
 from ..utils import create_csv_streaming_response, extract_tag_set, find_matching_tags
 from .base import BaseExportService
 from sonari import models
+from sonari.utils.bat_groups import bat_group_of
+from sonari.utils.species_catalog import scientific_name
 
 
 class StatsService(BaseExportService):
@@ -62,7 +63,7 @@ class StatsService(BaseExportService):
                     writer.writerow([
                         stat["annotation_project"],
                         stat["status_badge"],
-                        stat["tag"],
+                        scientific_name(stat["tag"]),
                         stat["recording_count"],
                         stat["total_duration_seconds"],
                         stat["total_duration_hours"],

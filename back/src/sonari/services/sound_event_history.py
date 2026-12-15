@@ -31,6 +31,7 @@ from sqlalchemy.orm import selectinload
 
 from sonari import models, schemas
 from sonari.models import INCLUDE_VERSIONS
+from sonari.services.species_codes import species_tag_code
 from sonari.utils.bat_groups import GROUP_TAG_KEY, SPECIES_TAG_KEY
 
 __all__ = [
@@ -71,10 +72,24 @@ def pairable(old_key: str | None, new_key: str | None) -> bool:
 
 
 def confidence_for(features: dict[str, float], tag_value: str) -> float | None:
-    """Return the detector confidence of a tag, from an event's features."""
-    for name in [f"{prefix}:{tag_value}" for prefix in CONFIDENCE_PREFIXES] + list(CONFIDENCE_PREFIXES):
+    """Return the detector confidence of a tag, from an event's features.
+
+    Features of events written before bat tags stored codes name the species
+    (``detection_confidence:Pipistrellus pipistrellus``); they count for the code too.
+    """
+    code = species_tag_code(tag_value)
+    for prefix in CONFIDENCE_PREFIXES:
+        name = f"{prefix}:{tag_value}"
         if name in features:
             return features[name]
+        if code is not None:
+            for name, value in features.items():
+                head, _, named = name.partition(":")
+                if head == prefix and named and species_tag_code(named) == code:
+                    return value
+    for prefix in CONFIDENCE_PREFIXES:
+        if prefix in features:
+            return features[prefix]
     return None
 
 

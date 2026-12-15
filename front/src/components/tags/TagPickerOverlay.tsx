@@ -6,6 +6,7 @@ import Button from "@/components/Button";
 import TagComponent, { getTagKey } from "@/components/tags/Tag";
 
 import type { Tag } from "@/types";
+import { useTagSearchText } from "@/components/tags/SpeciesDisplayContext";
 
 export type TagOption = { tag: Tag; count: number };
 
@@ -84,9 +85,15 @@ export default function TagPickerOverlay({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
+  const searchText = useTagSearchText();
+  // A bat is found by its code and every name, whatever the user's display.
   const fuse = useMemo(
-    () => new Fuse(options, { keys: ["tag.key", "tag.value"], threshold: 0.3 }),
-    [options],
+    () =>
+      new Fuse(options, {
+        keys: ["tag.key", { name: "names", getFn: (option) => searchText(option.tag) }],
+        threshold: 0.3,
+      }),
+    [options, searchText],
   );
   const filtered = useMemo(
     () => (query ? fuse.search(query).map((result) => result.item) : options),

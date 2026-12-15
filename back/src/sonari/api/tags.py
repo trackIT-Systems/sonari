@@ -9,6 +9,7 @@ from sonari import exceptions, models, schemas
 from sonari.api.common import BaseAPI
 from sonari.api.species_catalog import find_species
 from sonari.schemas.users import SimpleUser
+from sonari.services.species_codes import SPECIES_KEY, species_tag_code
 
 __all__ = [
     "TagAPI",
@@ -55,7 +56,9 @@ class TagAPI(
         -------
         schemas.Tag
             The tag.
+
         """
+        value = _stored_value(key, value)
         # A tag naming a catalog species is linked to it and joins its group
         # (this also covers tags created by detectors through this API).
         species = await find_species(session, value)
@@ -92,7 +95,9 @@ class TagAPI(
         -------
         schemas.Tag
             The tag.
+
         """
+        value = _stored_value(key, value)
         try:
             return await self.get(session, (key, value))
         except exceptions.NotFoundError:
@@ -114,6 +119,13 @@ class TagAPI(
             self._model.key,
             self._model.value,
         )
+
+
+def _stored_value(key: str, value: str) -> str:
+    """The value a new tag is stored with: a bat ``species:`` tag stores the bat's code."""
+    if key == SPECIES_KEY:
+        return species_tag_code(value) or value
+    return value
 
 
 def find_tag(
@@ -139,6 +151,7 @@ def find_tag(
     -------
     tag : schemas.Tag | None
         The tag, or the default value if the tag was not found.
+
     """
     return next((t for t in tags if t.key == key), default)
 
@@ -163,6 +176,7 @@ def find_tag_value(
     -------
     value : float | None
         The tag value, or the default value if the tag was not found.
+
     """
     tag = find_tag(tags, key)
     if tag is None:

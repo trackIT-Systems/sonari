@@ -5,6 +5,7 @@ import { SideMenu } from "@/components/navigation/SideMenu";
 import { AuthProvider, useAuth } from "@/components/auth/AuthContext";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { ReleaseNotesProvider } from "@/components/ReleaseNotesProvider";
+import { SpeciesDisplayProvider } from "@/components/tags/SpeciesDisplayContext";
 import UserContext from "./context";
 
 function AuthenticatedContent({ children }: { children: ReactNode }) {
@@ -18,12 +19,14 @@ function AuthenticatedContent({ children }: { children: ReactNode }) {
 
   return (
     <UserContext.Provider value={user}>
-      <ReleaseNotesProvider userId={user.id}>
-        <div className="flex h-full min-w-0 w-full">
-          <SideMenu />
-          <div className="min-w-0 flex-1 h-full">{children}</div>
-        </div>
-      </ReleaseNotesProvider>
+      <SpeciesDisplayProvider display={user.species_display}>
+        <ReleaseNotesProvider userId={user.id}>
+          <div className="flex h-full min-w-0 w-full">
+            <SideMenu />
+            <div className="min-w-0 flex-1 h-full">{children}</div>
+          </div>
+        </ReleaseNotesProvider>
+      </SpeciesDisplayProvider>
     </UserContext.Provider>
   );
 }

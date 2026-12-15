@@ -32,6 +32,7 @@ import type { Filter } from "@/hooks/utils/useFilter";
 import type { Tag } from "@/types";
 import TagSearchBar from "@/components/tags/TagSearchBar";
 import { DateRangeFilter, formatDate, formatTime } from "./DateRangeFilter";
+import { useTagLabel } from "@/components/tags/SpeciesDisplayContext";
 
 type TaskFilterTag = Tag & { exclude?: boolean };
 
@@ -124,6 +125,7 @@ function TagFilterSelector({
   /** Tags on sound events: offer the sound event amount and correlate with confidence */
   soundEvents: boolean;
 }) {
+  const tagLabel = useTagLabel();
   const [includeMode, setIncludeMode] = useState(true);
   // Remount the search bar after each pick so the input is cleared and refocused.
   const [searchKey, setSearchKey] = useState(0);
@@ -206,7 +208,7 @@ function TagFilterSelector({
             <FilterBadge
               key={soundEventTagEntryKey(tag)}
               field={tag.exclude ? "Exclude" : "Include"}
-              value={`${tag.key}: ${tag.value}`}
+              value={`${tag.key}: ${tagLabel(tag)}`}
               onRemove={() => removeTag(tag)}
             />
           ))}
@@ -269,13 +271,14 @@ function TagFilterSelector({
 /** Badges of a tag filter's included and excluded tags, each removable. */
 function renderTagBadges(field: TagFilterFields["tags"], label: string): FilterDef<AnnotationTaskFilter>["render"] {
   return function TagBadges({ value, clear, setFilter }) {
+    const tagLabel = useTagLabel();
     const tags = (Array.isArray(value) ? value : [value]) as TaskFilterTag[];
     return tags.map((tag) => (
       <FilterBadge
         key={soundEventTagEntryKey(tag)}
         field={label}
         operation={tag.exclude ? "Exclude" : "Include"}
-        value={`${tag.key}: ${tag.value}`}
+        value={`${tag.key}: ${tagLabel(tag)}`}
         onRemove={() => {
           const rest = tags.filter(
             (t) => !(t.key === tag.key && t.value === tag.value && !!t.exclude === !!tag.exclude),

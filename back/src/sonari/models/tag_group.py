@@ -48,6 +48,7 @@ class TagGroup(Base):
     project_keywords
         Comma separated, case-insensitive keywords. A project whose name
         contains any of them uses this group by default.
+
     """
 
     __tablename__ = "tag_group"
@@ -73,6 +74,7 @@ class TagPreset(Base):
         using this preset are assigned to this group.
     created_by_id
         The user who created the preset.
+
     """
 
     __tablename__ = "tag_preset"
@@ -119,17 +121,25 @@ class Species(Base):
         The database id of the species.
     scientific_name
         The unique scientific name, e.g. "Turdus merula".
+    code
+        The taxonomy code, e.g. "Ppip". Only bats have one; bat ``species:``
+        tags store it as their value.
     name_de
         The German name, e.g. "Amsel".
+    name_en
+        The English name, e.g. "Common Pipistrelle".
     group_id
         The tag group (e.g. Bird) of the species.
+
     """
 
     __tablename__ = "species"
 
     id: orm.Mapped[int] = orm.mapped_column(primary_key=True, init=False)
     scientific_name: orm.Mapped[str] = orm.mapped_column(unique=True)
+    code: orm.Mapped[Optional[str]] = orm.mapped_column(default=None, nullable=True, unique=True, index=True)
     name_de: orm.Mapped[str] = orm.mapped_column(default="")
+    name_en: orm.Mapped[str] = orm.mapped_column(default="", server_default="")
     group_id: orm.Mapped[Optional[int]] = orm.mapped_column(
         ForeignKey("tag_group.id", ondelete="SET NULL"),
         default=None,

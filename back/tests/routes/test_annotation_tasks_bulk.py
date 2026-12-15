@@ -496,7 +496,7 @@ async def test_bulk_replace_group_replaces_species_with_group_tag(
         for sea in detail.json().get("sound_event_annotations") or []
         for t in sea.get("tags") or []
     )
-    assert values == ["Myotis", "Nyctalus noctula"]
+    assert values == ["Myotis", "Nnoc"]
     keys = {
         t["value"]: t["key"]
         for sea in detail.json().get("sound_event_annotations") or []

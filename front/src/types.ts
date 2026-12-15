@@ -40,6 +40,9 @@ import {
 
 export type User = z.infer<typeof UserSchema>;
 
+/** How a user sees bat species: taxonomy code, scientific, German or English name. */
+export type SpeciesDisplay = User["species_display"];
+
 export type Tag = z.infer<typeof TagSchema>;
 
 export type TagDetail = z.infer<typeof TagDetailSchema>;

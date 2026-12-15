@@ -60,3 +60,49 @@ def load_catalog() -> tuple[dict[str, Any], ...]:
             if other != entry["scientific"]:
                 raise ValueError(f"Catalog name '{name}' is used by '{other}' and '{entry['scientific']}'")
     return entries
+
+
+@cache
+def _entries_by_name() -> dict[str, dict[str, Any]]:
+    return {name: entry for entry in load_catalog() for name in _entry_names(entry)}
+
+
+def find_entry(value: str) -> dict[str, Any] | None:
+    """The catalog entry a tag value names (code, any name or alias, case-insensitive)."""
+    return _entries_by_name().get(normalize_name(value))
+
+
+def bat_code(value: str) -> str | None:
+    """The taxonomy code of the bat a tag value names, or None if it names no bat with a code."""
+    entry = find_entry(value)
+    if entry is None or entry["group"] != "Bat":
+        return None
+    return entry.get("code")
+
+
+def scientific_name(value: str) -> str:
+    """The scientific name of the bat a tag value names; other values unchanged.
+
+    Exports write bat species by scientific name, also when the tag stores the code.
+    """
+    entry = find_entry(value)
+    if entry is None or entry["group"] != "Bat":
+        return value
+    return entry["scientific"]
+
+
+def bat_species_names() -> list[dict[str, str]]:
+    """Code, scientific, German and English name of every bat with a code, for display.
+
+    Aliases are left out: they resolve stored values but are never shown or offered.
+    """
+    return [
+        {
+            "code": entry["code"],
+            "scientific": entry["scientific"],
+            "de": entry.get("de") or "",
+            "en": entry.get("en") or "",
+        }
+        for entry in load_catalog()
+        if entry["group"] == "Bat" and entry.get("code")
+    ]

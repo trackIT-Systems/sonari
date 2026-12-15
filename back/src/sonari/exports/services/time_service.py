@@ -8,10 +8,11 @@ from typing import Any, Dict, List, Tuple
 
 from ..charts import generate_time_buckets, generate_time_series_chart
 from ..charts.chart_utils import convert_time_period_to_seconds
-from sonari.utils.bat_groups import bat_group_of
 from ..data import extract_events_with_datetime
 from ..data.processors import group_events_by_species
 from .base import BaseExportService
+from sonari.utils.bat_groups import bat_group_of
+from sonari.utils.species_catalog import scientific_name
 
 
 class TimeService(BaseExportService):
@@ -126,7 +127,7 @@ class TimeService(BaseExportService):
                     time_entry["project_name"],
                     time_entry["time_period_start"],
                     time_entry["time_period_end"],
-                    time_entry["species_tag"],
+                    scientific_name(time_entry["species_tag"]),
                     time_entry["status"],
                     time_entry["event_count"],
                 ])

@@ -6,10 +6,11 @@ from io import StringIO
 from typing import Any, Dict, List
 
 from ..charts.yearly_activity_chart import generate_yearly_activity_heatmap
-from sonari.utils.bat_groups import bat_group_of
 from ..data import extract_events_with_datetime
 from ..data.processors import group_events_by_species
 from .base import BaseExportService
+from sonari.utils.bat_groups import bat_group_of
+from sonari.utils.species_catalog import scientific_name
 
 
 class YearlyActivityService(BaseExportService):
@@ -102,7 +103,7 @@ class YearlyActivityService(BaseExportService):
             for activity_data in all_yearly_activity_data:
                 writer.writerow([
                     activity_data["project_name"],
-                    activity_data["species_tag"],
+                    scientific_name(activity_data["species_tag"]),
                     activity_data["status"],
                     activity_data["hour_of_day"],
                     activity_data["day_of_year"],

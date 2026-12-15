@@ -11,6 +11,7 @@ from fastapi.responses import StreamingResponse
 from ..utils import create_csv_streaming_response
 from .base import BaseExportService
 from sonari.services.prediction_corrections import CorrectionRow, get_prediction_corrections
+from sonari.utils.species_catalog import scientific_name
 
 HEADERS = [
     "annotation_project",
@@ -45,6 +46,11 @@ def _coords(coords: tuple[float, ...] | None) -> str:
     return " ".join(str(c) for c in coords) if coords else ""
 
 
+def _value(key: str, value: str | None) -> str | None:
+    """Bat species by scientific name, also when the tag stores the code."""
+    return scientific_name(value) if key == "species" and value else value
+
+
 def _row(row: CorrectionRow) -> list:
     return [
         row.annotation_project,
@@ -63,11 +69,11 @@ def _row(row: CorrectionRow) -> list:
         row.source_file,
         row.outcome,
         row.key,
-        row.predicted_value or "",
+        _value(row.key, row.predicted_value) or "",
         row.predicted_label or "",
         "" if row.detection_confidence is None else row.detection_confidence,
         "" if row.species_confidence is None else row.species_confidence,
-        ";".join(row.final_values),
+        ";".join(_value(row.key, value) for value in row.final_values),
         "" if row.box_changed is None else row.box_changed,
         row.sound_event_annotation_id or "",
         _coords(row.predicted_coords),

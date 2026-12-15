@@ -18,6 +18,8 @@ export const UserSchema = z.object({
   email: z.string().email().optional(),
   name: z.string().nullable().optional(),
   is_superuser: z.boolean().nullish(),
+  /** How bat species are shown: taxonomy code, scientific, German or English name. */
+  species_display: z.enum(["code", "scientific", "de", "en"]).default("scientific"),
 });
 
 export const AuthConfigSchema = z.object({

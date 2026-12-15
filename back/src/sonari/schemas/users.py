@@ -1,10 +1,14 @@
 """Schemas for User objects."""
 
 import uuid
+from typing import Literal
 
 from pydantic import EmailStr
 
 from sonari.schemas.base import BaseSchema
+
+SpeciesDisplay = Literal["code", "scientific", "de", "en"]
+"""How a user sees bat species: taxonomy code, scientific, German or English name."""
 
 
 class SimpleUser(BaseSchema):
@@ -17,6 +21,7 @@ class SimpleUser(BaseSchema):
     is_active: bool | None = False
     is_superuser: bool | None = False
     is_verified: bool | None = False
+    species_display: SpeciesDisplay = "scientific"
 
 
 class UserCreate(BaseSchema):
@@ -38,3 +43,9 @@ class UserUpdate(BaseSchema):
     email: EmailStr | None = None
     is_active: bool | None = None
     is_superuser: bool | None = None
+
+
+class UserPreferencesUpdate(BaseSchema):
+    """Settings a user changes for themselves."""
+
+    species_display: SpeciesDisplay

@@ -10,6 +10,7 @@ from sonari.routes.dependencies import CurrentUser, Session
 from sonari.routes.dependencies.auth import create_authenticated_router
 from sonari.routes.types import Limit, Offset
 from sonari.utils.bat_groups import bat_group_species
+from sonari.utils.species_catalog import bat_species_names
 
 __all__ = [
     "get_tags_router",
@@ -172,6 +173,15 @@ def get_tags_router() -> APIRouter:
         group is replaced by the tag ``group:<group>``.
         """
         return bat_group_species()
+
+    @tags_router.get("/species/names/", response_model=list[schemas.BatSpeciesName])
+    async def get_bat_species_names():
+        """Code, scientific, German and English name of every bat with a code.
+
+        Bat ``species:`` tags store the code; the frontend shows the name the
+        user picked (``species_display``). Aliases are not listed.
+        """
+        return bat_species_names()
 
     # ------------------------------------------------------------------
     # Tag groups
