@@ -8,6 +8,7 @@ from sqlalchemy.orm import joinedload, selectinload
 from sonari import models
 from sonari.filters.annotation_tasks import AnnotationTaskFilter
 from sonari.routes.dependencies import Session
+from sonari.services.confidence import confidence_columns
 from sonari.utils.species_catalog import scientific_name
 
 
@@ -41,6 +42,7 @@ async def extract_batch(
         .options(
             # Essential relationships with optimized eager loading
             selectinload(models.SoundEventAnnotation.features),
+            selectinload(models.SoundEventAnnotation.tag_links),
             joinedload(models.SoundEventAnnotation.recording)
             .selectinload(models.Recording.recording_datasets)
             .joinedload(models.DatasetRecording.dataset),
@@ -99,24 +101,11 @@ async def extract_annotation_data(annotation: models.SoundEventAnnotation) -> Di
     sound_event_tags = [scientific_name(tag.value) if tag.key == "species" else tag.value for tag in annotation.tags]
     sound_event_tags_str = ", ".join(sound_event_tags)
 
-    features = {
-        "media_duration": None,
-        "detection_confidence": None,
-        "species_confidence": None,
-    }
-
+    # Link confidence per stage (sonari#150), else the features of older rows.
+    features = {"media_duration": None, **confidence_columns(annotation)}
     for feature_rel in annotation.features:
-        feature_name = feature_rel.name
-        feature_value = feature_rel.value
-
-        if feature_name == "media_duration":
-            features["media_duration"] = feature_value
-        elif feature_name.startswith("detection_confidence"):
-            if features["detection_confidence"] is None or feature_value > features["detection_confidence"]:
-                features["detection_confidence"] = feature_value
-        elif feature_name.startswith("species_confidence"):
-            if features["species_confidence"] is None or feature_value > features["species_confidence"]:
-                features["species_confidence"] = feature_value
+        if feature_rel.name == "media_duration":
+            features["media_duration"] = feature_rel.value
 
     # Extract bounding box coordinates from geometry
     from .processors import extract_bounding_box_coordinates

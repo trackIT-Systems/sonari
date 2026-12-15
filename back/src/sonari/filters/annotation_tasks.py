@@ -26,6 +26,7 @@ from sqlalchemy.sql.expression import FunctionElement
 
 from sonari import models
 from sonari.filters import base
+from sonari.services.confidence import feature_confidence_clause, link_confidence
 from sonari.services.label_resolution import effective_links
 
 __all__ = [
@@ -963,16 +964,31 @@ class SampleFilter(base.Filter):
 
 def confidence_feature_name_clause_for_tag_creator(tag_creator_username):
     """Pick confidence feature from the user who created the tag (birdedge → species)."""
-    return or_(
-        and_(
-            tag_creator_username == "birdedge",
-            models.SoundEventAnnotationFeature.name.like("species_confidence%"),
-        ),
-        and_(
-            tag_creator_username.is_distinct_from("birdedge"),
-            models.SoundEventAnnotationFeature.name.like("detection_confidence%"),
-        ),
+    return feature_confidence_clause(tag_creator_username)
+
+
+def _tagged_confidences(tag_key: str | None = None, tag_value: str | None = None):
+    """Confidence values of the tags that show on sound events (optionally of one tag).
+
+    A link's own confidence, else for rows written before sonari#150 the event's confidence
+    feature (``services.confidence``). Returns the select, from sound events, and the value
+    column; rows without a confidence are left out.
+    """
+    tag_creator_user = models.User.__table__.alias("tag_creator_user")
+    links = effective_links()
+    on, value = link_confidence(links, tag_creator_user.c.username)
+    query = (
+        select(value)
+        .select_from(models.SoundEventAnnotation)
+        .join(links, links.sound_event_annotation_id == models.SoundEventAnnotation.id)
+        .join(models.Tag, models.Tag.id == links.tag_id)
+        .outerjoin(tag_creator_user, tag_creator_user.c.id == models.Tag.created_by_id)
+        .outerjoin(models.SoundEventAnnotationFeature, on)
+        .where(value.is_not(None))
     )
+    if tag_key is not None and tag_value is not None:
+        query = query.where(models.Tag.key == tag_key, models.Tag.value == tag_value)
+    return query, value
 
 
 def _task_has_confident_sound_event(
@@ -986,39 +1002,16 @@ def _task_has_confident_sound_event(
     Checked per task (see ``_per_task_exists``): as an ``EXISTS``, PostgreSQL
     ran it as a scan of every confidence value in the database.
     """
-    tag_creator_user = models.User.__table__.alias("tag_creator_user")
-    links = effective_links()
-
+    subquery, value = _tagged_confidences(tag_key, tag_value)
     subquery = (
-        select(1)
-        .select_from(models.SoundEventAnnotation)
-        .join(
-            models.SoundEventAnnotationFeature,
-            models.SoundEventAnnotation.id == models.SoundEventAnnotationFeature.sound_event_annotation_id,
-        )
-        .join(links, links.sound_event_annotation_id == models.SoundEventAnnotation.id)
-        .join(models.Tag, models.Tag.id == links.tag_id)
-        .outerjoin(
-            tag_creator_user,
-            tag_creator_user.c.id == models.Tag.created_by_id,
-        )
-        .where(
-            models.SoundEventAnnotation.annotation_task_id == models.AnnotationTask.id,
-            confidence_feature_name_clause_for_tag_creator(tag_creator_user.c.username),
-        )
+        subquery.with_only_columns(literal(1))
+        .where(models.SoundEventAnnotation.annotation_task_id == models.AnnotationTask.id)
         .correlate(models.AnnotationTask)
     )
-
-    if tag_key is not None and tag_value is not None:
-        subquery = subquery.where(
-            models.Tag.key == tag_key,
-            models.Tag.value == tag_value,
-        )
-
     if gt is not None:
-        subquery = subquery.where(models.SoundEventAnnotationFeature.value > gt)
+        subquery = subquery.where(value > gt)
     if lt is not None:
-        subquery = subquery.where(models.SoundEventAnnotationFeature.value < lt)
+        subquery = subquery.where(value < lt)
 
     return _per_task_exists(subquery)
 
@@ -1026,7 +1019,8 @@ def _task_has_confident_sound_event(
 class ConfidenceFilter(base.Filter):
     """Filter by confidence on tagged sound events.
 
-    species_confidence when the sound event tag was created by birdedge,
+    The confidence of each tag that shows: its link's, or for rows written before
+    sonari#150 species_confidence when the tag was created by birdedge,
     detection_confidence otherwise. Tag filters optionally restrict which tags
     must satisfy the range.
     """
@@ -1103,30 +1097,6 @@ def _apply_tag_exclude_and_confidence_filters(
     return query
 
 
-def _median_confidence_values(*columns, tag_key: str | None = None, tag_value: str | None = None):
-    """Select from the confidence values of tagged sound events (optionally of one tag).
-
-    Same feature selection as ``_task_has_confident_sound_event``.
-    """
-    tag_creator_user = models.User.__table__.alias("median_tag_creator")
-    links = effective_links()
-    values = (
-        select(*columns)
-        .select_from(models.SoundEventAnnotation)
-        .join(
-            models.SoundEventAnnotationFeature,
-            models.SoundEventAnnotation.id == models.SoundEventAnnotationFeature.sound_event_annotation_id,
-        )
-        .join(links, links.sound_event_annotation_id == models.SoundEventAnnotation.id)
-        .join(models.Tag, models.Tag.id == links.tag_id)
-        .outerjoin(tag_creator_user, tag_creator_user.c.id == models.Tag.created_by_id)
-        .where(confidence_feature_name_clause_for_tag_creator(tag_creator_user.c.username))
-    )
-    if tag_key is not None and tag_value is not None:
-        values = values.where(models.Tag.key == tag_key, models.Tag.value == tag_value)
-    return values
-
-
 def _task_median_confidence_in_range_per_task(
     gt: float | None,
     lt: float | None,
@@ -1142,9 +1112,10 @@ def _task_median_confidence_in_range_per_task(
     a row only when the median is in range (HAVING), so the median is
     computed once even with both bounds.
     """
-    median = func.percentile_cont(0.5).within_group(models.SoundEventAnnotationFeature.value)
+    values, value = _tagged_confidences(tag_key, tag_value)
+    median = func.percentile_cont(0.5).within_group(value)
     medians = (
-        _median_confidence_values(literal(1), tag_key=tag_key, tag_value=tag_value)
+        values.with_only_columns(literal(1))
         .where(models.SoundEventAnnotation.annotation_task_id == models.AnnotationTask.id)
         .correlate(models.AnnotationTask)
     )
@@ -1171,12 +1142,8 @@ def _task_median_confidence_in_range_ranked(
     ``2 * rn in (cnt, cnt + 1, cnt + 2)``.
     """
     task_id = models.SoundEventAnnotation.annotation_task_id
-    values = _median_confidence_values(
-        task_id.label("task_id"),
-        models.SoundEventAnnotationFeature.value.label("value"),
-        tag_key=tag_key,
-        tag_value=tag_value,
-    )
+    values, value = _tagged_confidences(tag_key, tag_value)
+    values = values.with_only_columns(task_id.label("task_id"), value.label("value"))
     if candidate_tasks is not None:
         values = values.where(task_id.in_(candidate_tasks))
     values = values.subquery("median_values")

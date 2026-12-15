@@ -31,6 +31,7 @@ from sqlalchemy.orm import selectinload
 
 from sonari import models, schemas
 from sonari.models import INCLUDE_VERSIONS
+from sonari.services.confidence import link_confidences
 from sonari.services.species_codes import species_tag_code
 from sonari.utils.bat_groups import GROUP_TAG_KEY, SPECIES_TAG_KEY
 
@@ -336,7 +337,7 @@ async def get_task_history(session: AsyncSession, annotation_task_id: int) -> sc
         await session.scalars(
             select(Sea)
             .where(Sea.annotation_task_id == annotation_task_id, Sea.superseded_on.is_not(None))
-            .options(selectinload(Sea.tags), selectinload(Sea.features))
+            .options(selectinload(Sea.tags), selectinload(Sea.features), selectinload(Sea.tag_links))
             .order_by(Sea.superseded_on, Sea.id)
             .execution_options(**INCLUDE_VERSIONS)
         )
@@ -364,6 +365,8 @@ async def get_task_history(session: AsyncSession, annotation_task_id: int) -> sc
 
     def version_schema(version: models.SoundEventAnnotation) -> schemas.SoundEventVersion:
         features = {f.name: f.value for f in version.features}
+        # The link's confidence (sonari#150), else the feature of a row written before.
+        linked = link_confidences(version.tag_links)
         return schemas.SoundEventVersion(
             id=version.id,
             version_of_id=version.version_of_id,
@@ -372,7 +375,9 @@ async def get_task_history(session: AsyncSession, annotation_task_id: int) -> sc
             geometry=version.geometry,
             tags=[
                 schemas.SoundEventVersionTag(
-                    key=tag.key, value=tag.value, confidence=confidence_for(features, tag.value)
+                    key=tag.key,
+                    value=tag.value,
+                    confidence=linked[tag.id] if tag.id in linked else confidence_for(features, tag.value),
                 )
                 for tag in sorted(version.tags, key=lambda t: (t.key, t.value))
             ],

@@ -101,6 +101,7 @@ async def test_extract_annotation_data_structure(
         .where(models.SoundEventAnnotation.id == test_sound_event_annotation.id)
         .options(
             selectinload(models.SoundEventAnnotation.features),
+            selectinload(models.SoundEventAnnotation.tag_links),
             selectinload(models.SoundEventAnnotation.tags),
             joinedload(models.SoundEventAnnotation.recording)
             .selectinload(models.Recording.recording_datasets)

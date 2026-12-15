@@ -203,6 +203,13 @@ class SoundEventAnnotation(Base):
         repr=False,
         default_factory=list,
     )
+    tag_links: orm.Mapped[list["SoundEventAnnotationTag"]] = orm.relationship(
+        viewonly=True,
+        init=False,
+        repr=False,
+        default_factory=list,
+    )
+    """The tag links themselves, with stage and confidence (read only)."""
 
 
 class SoundEventAnnotationFeature(Base):

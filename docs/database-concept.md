@@ -160,12 +160,25 @@ this rule in one place.
   NULL.
 - New writes (ecohub#380) no longer create `detection_confidence:*` /
   `species_confidence:*` features. Old rows keep theirs; there's no backfill.
-- Readers take the link's confidence and fall back to the features for old rows:
-  - confidence and median filters ([filters/annotation_tasks.py](../back/src/sonari/filters/annotation_tasks.py));
-  - tag stats ([api/annotation_tasks.py](../back/src/sonari/api/annotation_tasks.py));
-  - bulk tag replace;
-  - history (`confidence_for`), prediction stats and prediction corrections;
-  - exports (ProBat, MultiBase, dump, extractors).
+- Readers take the link's confidence and fall back to the features for old rows
+  ([services/confidence.py](../back/src/sonari/services/confidence.py)):
+  - confidence and median filters ([filters/annotation_tasks.py](../back/src/sonari/filters/annotation_tasks.py))
+    and tag stats ([api/annotation_tasks.py](../back/src/sonari/api/annotation_tasks.py)): the
+    confidence of each link that shows in the stage. The features are outer-joined only
+    for links without a confidence of their own (`link_confidence`);
+  - event payloads: `tag_confidences` (key, value, confidence) for the shown links that
+    carry one; the details panel shows them per tag, else the features as before;
+  - history: a version tag's confidence is its link's, else `confidence_for` on the
+    features;
+  - exports (dump, MultiBase, ProBat): the two columns of before map onto the stages,
+    `detection_confidence` the detector stage and `species_confidence` the species-list
+    stage. ProBat takes a tag's highest link confidence;
+  - prediction stats: an event with a model link of a stage is a prediction, also without
+    features. Tags compare in one stage (the request's, else the project default) as the
+    resolver shows them, human labels winning per key;
+  - bulk tag replace and the edit hook keep deleting old confidence features as before;
+    model links keep their confidence. Prediction corrections read GUANO files, not the
+    database.
 
 ### 8.5 Passes
 

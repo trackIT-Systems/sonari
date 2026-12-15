@@ -27,7 +27,7 @@ Both must agree; the tests check them on the same links.
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from sqlalchemy import and_, case, false, func, literal, or_, select
@@ -50,6 +50,7 @@ __all__ = [
     "effective_links",
     "effective_links_subquery",
     "is_no_pass",
+    "ShownTags",
     "load_effective_tags",
     "resolve_event_tags",
     "resolve_task_tags",
@@ -436,14 +437,37 @@ async def default_stage(
     return (await session.execute(query)).scalar_one_or_none()
 
 
+@dataclass
+class ShownTags:
+    """The tags that show on one event."""
+
+    tags: list[schemas.Tag] = field(default_factory=list)
+    no_pass: bool = False
+    """Stage ``passes``, and the species label comes from the species list."""
+    confidences: dict[int, float] = field(default_factory=dict)
+    """Per tag id: the confidence of the shown link, where it carries one."""
+
+    def update(self) -> dict:
+        """Fields of a ``schemas.SoundEventAnnotation`` copy that shows these tags."""
+        return {
+            "tags": self.tags,
+            "no_pass": self.no_pass,
+            "tag_confidences": [
+                schemas.TagConfidence(key=tag.key, value=tag.value, confidence=self.confidences[tag.id])
+                for tag in self.tags
+                if tag.id in self.confidences
+            ],
+        }
+
+
 async def load_effective_tags(
     session: AsyncSession,
     event_ids: Sequence[int] = (),
     stage: Optional[str] = None,
     *,
     task_ids: Sequence[int] = (),
-) -> dict[int, tuple[list[schemas.Tag], bool]]:
-    """Per event: the tags that show, and whether it is marked "no pass".
+) -> dict[int, ShownTags]:
+    """Per event: the tags that show, whether it is marked "no pass", and their confidence.
 
     Reads the events given, or every live event of the tasks given (one query per 500
     tasks instead of per 500 events). Events without a shown tag are missing.
@@ -452,7 +476,7 @@ async def load_effective_tags(
         ids, column = list(dict.fromkeys(task_ids)), "annotation_task_id"
     else:
         ids, column = list(dict.fromkeys(event_ids)), "id"
-    result: dict[int, tuple[list[schemas.Tag], bool]] = {}
+    result: dict[int, ShownTags] = {}
     tags_by_id: dict[int, schemas.Tag] = {}
     for start in range(0, len(ids), 500):
         chunk = ids[start : start + 500]
@@ -464,15 +488,17 @@ async def load_effective_tags(
             sub.c.tag_id,
             sub.c.tag_key,
             sub.c.tag_value,
+            sub.c.confidence,
         ).order_by(sub.c.sound_event_annotation_id, sub.c.id)
-        for event_id, cls, event_stage, tag_id, key, value in (await session.execute(query)).all():
+        for event_id, cls, event_stage, tag_id, key, value, confidence in (await session.execute(query)).all():
             tag = tags_by_id.get(tag_id)
             if tag is None:
                 tag = tags_by_id[tag_id] = schemas.Tag(id=tag_id, key=key, value=value)
-            tags, no_pass = result.get(event_id, ([], False))
-            tags.append(tag)
-            no_pass = no_pass or (event_stage == "passes" and key == SPECIES_KEY and cls == "species_list")
-            result[event_id] = (tags, no_pass)
+            shown = result.setdefault(event_id, ShownTags())
+            shown.tags.append(tag)
+            shown.no_pass = shown.no_pass or (event_stage == "passes" and key == SPECIES_KEY and cls == "species_list")
+            if confidence is not None:
+                shown.confidences[tag_id] = max(confidence, shown.confidences.get(tag_id, confidence))
     return result
 
 
@@ -493,8 +519,7 @@ async def resolve_event_tags(
         if event.tags is None:
             result.append(event)
             continue
-        tags, no_pass = resolved.get(event.id, ([], False))
-        result.append(event.model_copy(update={"tags": tags, "no_pass": no_pass}))
+        result.append(event.model_copy(update=resolved.get(event.id, ShownTags()).update()))
     return result
 
 
@@ -510,7 +535,7 @@ async def resolve_task_tags(
     by_id = {
         event.id: event
         if event.tags is None
-        else event.model_copy(update=dict(zip(("tags", "no_pass"), resolved.get(event.id, ([], False)), strict=True)))
+        else event.model_copy(update=resolved.get(event.id, ShownTags()).update())
         for event in events
     }
     return [

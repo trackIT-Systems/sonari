@@ -18,10 +18,18 @@ class _User:
 
 
 class _Tag:
-    def __init__(self, key: str, value: str, created_by: _User | None = None):
+    def __init__(self, key: str, value: str, created_by: _User | None = None, id: int = 0):
+        self.id = id
         self.key = key
         self.value = value
         self.created_by = created_by
+
+
+class _Link:
+    def __init__(self, tag_id: int, confidence: float | None, source_class: str | None = "detector"):
+        self.tag_id = tag_id
+        self.confidence = confidence
+        self.source_class = source_class
 
 
 class _Feature:
@@ -31,9 +39,10 @@ class _Feature:
 
 
 class _Annotation:
-    def __init__(self, tags, features):
+    def __init__(self, tags, features, tag_links=()):
         self.tags = tags
         self.features = features
+        self.tag_links = list(tag_links)
 
 
 def test_format_probat_datetime_with_time():
@@ -114,3 +123,22 @@ def test_max_confidence_picks_highest_matching_feature():
         ],
     )
     assert max_confidence_for_species(ann, "Nyctalus noctula") == 0.88
+
+
+def test_max_confidence_reads_the_links_of_events_written_per_stage():
+    """sonari#150: the confidence sits on the tag's links; the highest one counts."""
+    ann = _Annotation(
+        tags=[_Tag("species", "Nnoc", _User("yolobat"), id=1), _Tag("species", "Ppip", _User("yolobat"), id=2)],
+        features=[],
+        tag_links=[_Link(1, 0.6), _Link(1, 0.8, "species_list"), _Link(2, 0.9)],
+    )
+    assert max_confidence_for_species(ann, "Nnoc") == 0.8
+
+
+def test_max_confidence_ignores_features_once_links_carry_confidence():
+    ann = _Annotation(
+        tags=[_Tag("species", "Nnoc", _User("yolobat"), id=1), _Tag("type", "buzz", _User("yolobat"), id=3)],
+        features=[_Feature("detection_confidence", 0.5)],
+        tag_links=[_Link(3, 0.7)],
+    )
+    assert max_confidence_for_species(ann, "Nnoc") is None

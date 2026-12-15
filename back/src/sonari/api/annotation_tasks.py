@@ -13,8 +13,8 @@ from sqlalchemy.sql._typing import _ColumnExpressionArgument
 from sonari import exceptions, models, schemas
 from sonari.api import common
 from sonari.api.common import BaseAPI
-from sonari.filters.annotation_tasks import confidence_feature_name_clause_for_tag_creator
 from sonari.filters.base import Filter
+from sonari.services.confidence import link_confidence
 from sonari.services.label_resolution import scoped_effective_links
 from sonari.services.sound_event_history import EditContext
 from sonari.api.bulk_sound_event_tag_replace import (
@@ -1100,7 +1100,8 @@ class AnnotationTaskAPI(
     ) -> dict[int, list[schemas.SoundEventTagStats]]:
         """Load per-tag confidence statistics (median, max) for tasks.
 
-        Confidence is ``species_confidence`` for tags created by ``birdedge`` and
+        Confidence is the link's, or for rows written before sonari#150
+        ``species_confidence`` for tags created by ``birdedge`` and
         ``detection_confidence`` otherwise, matching the confidence filter.
         """
         if not task_ids:
@@ -1108,12 +1109,13 @@ class AnnotationTaskAPI(
 
         def _query(links):
             tag_creator = models.User.__table__.alias("stats_tag_creator")
+            on, confidence = link_confidence(links, tag_creator.c.username)
             query = (
                 select(
                     models.SoundEventAnnotation.annotation_task_id,
                     models.Tag.key,
                     models.Tag.value,
-                    models.SoundEventAnnotationFeature.value,
+                    confidence,
                 )
                 .select_from(models.SoundEventAnnotation)
                 .join(
@@ -1122,13 +1124,7 @@ class AnnotationTaskAPI(
                 )
                 .join(models.Tag, links.tag_id == models.Tag.id)
                 .outerjoin(tag_creator, tag_creator.c.id == models.Tag.created_by_id)
-                .outerjoin(
-                    models.SoundEventAnnotationFeature,
-                    and_(
-                        models.SoundEventAnnotationFeature.sound_event_annotation_id == models.SoundEventAnnotation.id,
-                        confidence_feature_name_clause_for_tag_creator(tag_creator.c.username),
-                    ),
-                )
+                .outerjoin(models.SoundEventAnnotationFeature, on)
             )
             return query
 

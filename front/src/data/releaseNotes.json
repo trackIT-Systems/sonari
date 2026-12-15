@@ -20,7 +20,7 @@
       {
         "title": "Release notes",
         "description": "Annotate View has full screen mode on press of Keyboard w. Selected Sound Event now has zoom and measure actions."
-      } 
+      }
     ]
   },
   "2026.10.4": {
@@ -94,6 +94,13 @@
         "description": "Replacing tags with a tag the sound event already has no longer leaves it untagged. While the next page of tasks loads, the previous page's tasks are no longer shown in its place. The Tags page loads quickly on large databases. The measure tool on the selected sound event's spectrogram places its markers under the cursor again on high resolution screens. The Annotate button opens a large project right away again."
       }
     ]
+  },
+  "2026.12.2": {
+    "highlights": [
+      {
+        "title": "Confidence per label",
+        "description": "For sound events that a model labels per stage, the Details panel shows the confidence of each label, for example the species and the call type. Confidence filters, median confidence, the tag statistics in the task table, the history and the exports read it as well. Older sound events show their confidence as before."
+      }
+    ]
   }
 }
- 

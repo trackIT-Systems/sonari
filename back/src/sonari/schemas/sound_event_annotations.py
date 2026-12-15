@@ -21,11 +21,20 @@ __all__ = [
     "SoundEventAnnotationCreate",
     "SoundEventAnnotationTag",
     "SoundEventAnnotationUpdate",
+    "TagConfidence",
 ]
 
 
 #: Where a tag link comes from (sonari.models.SOURCE_CLASSES).
 SourceClass = Literal["detector", "species_list", "passes", "human", "rejected"]
+
+
+class TagConfidence(BaseModel):
+    """The model's confidence in a tag that shows on a sound event."""
+
+    key: str
+    value: str
+    confidence: float
 
 
 class SoundEventAnnotationTag(BaseModel):
@@ -119,6 +128,10 @@ class SoundEventAnnotation(BaseSchema):
     no_pass: bool = False
     """Stage ``passes``, and the event's species label comes from the species list: the
     event is in no pass."""
+
+    tag_confidences: list[TagConfidence] = Field(default_factory=list)
+    """Confidence of the shown tags whose link carries one (written since sonari#150).
+    Older events carry it in ``features`` instead."""
 
     features: Optional[list[Feature]] = None
     """Features associated with this sound event."""

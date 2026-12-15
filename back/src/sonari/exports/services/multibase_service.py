@@ -11,6 +11,7 @@ from ..data import get_filtered_annotation_tasks
 from ..data.extractors import recording_station
 from ..utils import DateFormatter, extract_tag_set, find_matching_tags
 from .base import BaseExportService
+from sonari.services.confidence import DETECTION_CONFIDENCE, SPECIES_CONFIDENCE, confidence_columns
 from sonari.utils.species_catalog import scientific_name
 
 
@@ -63,15 +64,9 @@ class MultiBaseService(BaseExportService):
                     recording = task.recording
                     station = recording_station(recording)
 
-                    detection_prob = None
-                    species_prob = None
-                    for feature in sound_event_annotation.features:
-                        if feature.name.startswith("detection_confidence"):
-                            if detection_prob is None or feature.value > detection_prob:
-                                detection_prob = feature.value
-                        elif feature.name.startswith("species_confidence"):
-                            if species_prob is None or feature.value > species_prob:
-                                species_prob = feature.value
+                    confidences = confidence_columns(sound_event_annotation)
+                    detection_prob = confidences[DETECTION_CONFIDENCE]
+                    species_prob = confidences[SPECIES_CONFIDENCE]
 
                     # Build Bemerkung field with probabilities and notes
                     bemerkung_parts = []

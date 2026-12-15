@@ -3,6 +3,8 @@
 import datetime
 from typing import TYPE_CHECKING
 
+from sonari.services.confidence import link_confidences
+
 if TYPE_CHECKING:
     from sonari.models.sound_event_annotation import SoundEventAnnotation
 
@@ -56,10 +58,18 @@ def max_confidence_for_species(
     annotation: "SoundEventAnnotation",
     species_tag_value: str,
 ) -> float | None:
-    """Max confidence for an event, using species vs detection per tag creator (birdedge)."""
+    """Max confidence of an event's tag: its links' (sonari#150), else the features.
+
+    Needs ``tags``, ``tag_links`` and ``features`` loaded. Features of older rows: species
+    vs detection confidence per tag creator (birdedge).
+    """
     matching_tags = [tag for tag in annotation.tags if tag.value == species_tag_value]
     if not matching_tags:
         return None
+    if any(link.confidence is not None for link in annotation.tag_links):
+        linked = link_confidences(annotation.tag_links)
+        values = [linked[tag.id] for tag in matching_tags if tag.id in linked]
+        return max(values) if values else None
 
     use_species_confidence = any(
         tag.created_by is not None and tag.created_by.username == BIRDEDGE_USERNAME for tag in matching_tags

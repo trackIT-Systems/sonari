@@ -74,6 +74,7 @@ from sonari.schemas.sound_event_annotations import (
     SoundEventAnnotationCreate,
     SoundEventAnnotationTag,
     SoundEventAnnotationUpdate,
+    TagConfidence,
 )
 from sonari.schemas.call_levels import CallLevelJobStatus, ReferenceCall, ReferenceCalls
 from sonari.schemas.sound_event_history import (
@@ -171,6 +172,7 @@ __all__ = [
     "Scale",
     "SimpleUser",
     "SoundEventAnnotation",
+    "TagConfidence",
     "SoundEventAnnotationCreate",
     "SoundEventAnnotationTag",
     "SoundEventAnnotationUpdate",

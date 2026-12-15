@@ -288,6 +288,13 @@ export const GeometrySchema = z.discriminatedUnion("type", [
   MultiPolygonSchema,
 ]);
 
+/** The model's confidence in a tag that shows on a sound event (link confidence, sonari#150). */
+export const TagConfidenceSchema = z.object({
+  key: z.string(),
+  value: z.string(),
+  confidence: z.number(),
+});
+
 // Base schema without circular reference
 const SoundEventAnnotationBaseSchema = z.object({
   id: z.number().int().positive(),
@@ -297,6 +304,7 @@ const SoundEventAnnotationBaseSchema = z.object({
   geometry: GeometrySchema,
   created_by_id: z.string().uuid(),
   tags: z.array(TagSchema).nullish(),
+  tag_confidences: z.array(TagConfidenceSchema).nullish(),
   features: z.array(FeatureSchema).nullish(),
   recording: RecordingSchema.nullish(),
   created_by: UserSchema.nullish(),
@@ -320,6 +328,7 @@ export const SoundEventAnnotationSchema: z.ZodType<SoundEventAnnotation> = z.obj
   geometry: GeometrySchema,
   created_by_id: z.string().uuid(),
   tags: z.array(TagSchema).nullish(),
+  tag_confidences: z.array(TagConfidenceSchema).nullish(),
   features: z.array(FeatureSchema).nullish(),
   annotation_task: z.lazy(() => AnnotationTaskSchema).nullish(),
   recording: RecordingSchema.nullish(),

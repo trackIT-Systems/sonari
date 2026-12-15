@@ -3,7 +3,11 @@
 The stats read the database only:
 
 - A *prediction* is an imported sound event with a detector confidence. Detectors always
-  write one, edits remove it from the live event, and versions keep it.
+  write one, edits remove it from the live event, and versions keep it. Since sonari#150 a
+  model writes its labels per stage, with the confidence on the link and no feature: an
+  event with such a link is a prediction too.
+- Tags compare in one stage: the request's, else the project's default (sonari#151). The
+  labels that show there count, as the resolver decides (human labels win per key).
 - An edited event is compared through its oldest version: the state before the first
   edit (or the GUANO prediction, see below) against the live event, or a delete.
 - Untouched predictions in completed or verified tasks count as confirmed.
@@ -25,10 +29,19 @@ from typing import Sequence
 
 from sqlalchemy import exists, func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from sonari import exceptions, models, schemas
 from sonari.models import INCLUDE_VERSIONS
 from sonari.services import sound_event_history as history
+from sonari.services.label_resolution import (
+    MODEL_USERNAMES,
+    STAGE_CHAINS,
+    Link,
+    current_stage,
+    default_stage,
+    resolve_links,
+)
 from sonari.services.prediction_corrections import (
     MIN_MATCH_RATE,
     PREDICTED_KEYS,
@@ -98,6 +111,16 @@ def _has_confidence():
     return exists(select(1).where(SeaFeature.sound_event_annotation_id == Sea.id, _is_confidence(SeaFeature.name)))
 
 
+def _has_staged_prediction():
+    """Whether the event in the statement carries a model label of a stage (sonari#150)."""
+    link = aliased(SeaTag)
+    return exists(
+        select(1)
+        .where(link.sound_event_annotation_id == Sea.id, link.source_class.in_(STAGE_CHAINS))
+        .correlate(Sea)
+    )
+
+
 def _has_versions():
     """Whether the live event in the statement has versions."""
     return exists(
@@ -155,7 +178,39 @@ async def get_backfill_status(session: AsyncSession, project_id: int) -> schemas
     return _status(await session.get(Backfill, project_id))
 
 
-async def _oldest_versions(session: AsyncSession, task_ids) -> list[_Oldest]:
+async def _shown_tags(
+    session: AsyncSession, event_ids: Sequence[int], stage: str
+) -> dict[int, tuple[set[tuple[str, str]], bool]]:
+    """Per event (live or version): the (key, value) tags that show in ``stage``, and
+    whether it carries a model label of a stage. Events without links are missing."""
+    links: dict[int, list[Link]] = defaultdict(list)
+    values: dict[int, tuple[str, str]] = {}
+    for chunk in _chunks(sorted(set(event_ids))):
+        for event_id, tag_id, key, value, source_class, username in await session.execute(
+            select(
+                SeaTag.sound_event_annotation_id,
+                SeaTag.tag_id,
+                models.Tag.key,
+                models.Tag.value,
+                SeaTag.source_class,
+                models.User.username,
+            )
+            .join(models.Tag, models.Tag.id == SeaTag.tag_id)
+            .outerjoin(models.User, models.User.id == SeaTag.created_by_id)
+            .where(SeaTag.sound_event_annotation_id.in_(chunk))
+        ):
+            links[event_id].append(Link(tag_id, key, source_class, username in MODEL_USERNAMES))
+            values[tag_id] = (key, value)
+    return {
+        event_id: (
+            {values[link.tag_id] for link in resolve_links(event_links, stage)},
+            any(link.source_class in STAGE_CHAINS for link in event_links),
+        )
+        for event_id, event_links in links.items()
+    }
+
+
+async def _oldest_versions(session: AsyncSession, task_ids, stage: str) -> list[_Oldest]:
     """Oldest version per event in the tasks; GUANO versions come first."""
     rows = (
         await session.execute(
@@ -180,13 +235,10 @@ async def _oldest_versions(session: AsyncSession, task_ids) -> list[_Oldest]:
         for _, row in oldest.values()
     }
     ids = list(result)
+    for version_id, (tags, staged) in (await _shown_tags(session, ids, stage)).items():
+        result[version_id].tags = tags
+        result[version_id].has_confidence = staged
     for chunk in _chunks(ids):
-        for version_id, key, value in await session.execute(
-            select(SeaTag.sound_event_annotation_id, models.Tag.key, models.Tag.value)
-            .join(models.Tag, models.Tag.id == SeaTag.tag_id)
-            .where(SeaTag.sound_event_annotation_id.in_(chunk))
-        ):
-            result[version_id].tags.add((key, value))
         for (version_id,) in await session.execute(
             select(SeaFeature.sound_event_annotation_id)
             .where(SeaFeature.sound_event_annotation_id.in_(chunk), _is_confidence(SeaFeature.name))
@@ -199,6 +251,7 @@ async def _oldest_versions(session: AsyncSession, task_ids) -> list[_Oldest]:
 async def get_prediction_history_stats(session: AsyncSession, project_id: int) -> schemas.PredictionHistoryStats:
     """Outcomes per predicted tag in the project's completed and verified tasks."""
     reviewed = _reviewed_task_ids(project_id)
+    stage = await default_stage(session, current_stage(), project_id=project_id) or "passes"
     reviewed_tasks = await session.scalar(select(func.count(models.AnnotationTask.id)).where(*_reviewed(project_id)))
     outcomes: dict[tuple[str, str], _TagOutcomes] = defaultdict(_TagOutcomes)
     added_counts: dict[tuple[str, str], int] = defaultdict(int)
@@ -206,7 +259,9 @@ async def get_prediction_history_stats(session: AsyncSession, project_id: int) -
 
     # Live events without versions: untouched, or edited before versions existed. The
     # confidence features name the predicted species ("detection_confidence:<species>") and
-    # survive some older edits, so a relabel shows even without a GUANO backfill.
+    # survive some older edits, so a relabel shows even without a GUANO backfill. Events
+    # with model labels per stage (sonari#150) have no features: every edit leaves a
+    # version, so without one they are untouched and their model labels are the prediction.
     without_versions = (Sea.annotation_task_id.in_(reviewed), ~_has_versions())
     confidences: dict[int, set[str]] = defaultdict(set)
     for event_id, name in await session.execute(
@@ -215,19 +270,16 @@ async def get_prediction_history_stats(session: AsyncSession, project_id: int) -
         .where(*without_versions, _is_confidence(SeaFeature.name))
     ):
         confidences[event_id].add(name)
-    tags_now: dict[int, set[tuple[str, str]]] = defaultdict(set)
-    for event_id, key, value in await session.execute(
-        select(SeaTag.sound_event_annotation_id, models.Tag.key, models.Tag.value)
-        .join(models.Tag, models.Tag.id == SeaTag.tag_id)
-        .join(Sea, Sea.id == SeaTag.sound_event_annotation_id)
-        .where(*without_versions, _has_confidence())
-    ):
-        tags_now[event_id].add((key, value))
+    for (event_id,) in await session.execute(select(Sea.id).where(*without_versions, _has_staged_prediction())):
+        confidences.setdefault(event_id, set())
+    shown = await _shown_tags(session, list(confidences), stage)
 
     for event_id, names in confidences.items():
-        tags = tags_now[event_id]
+        tags = shown[event_id][0] if event_id in shown else set()
         # Older features name the species, the tag stores its code (sonari#156).
         predicted = {_species_code(name.split(":", 1)[1]) for name in names if ":" in name}
+        if not names:
+            predicted = {value for key, value in tags if key == SPECIES_KEY}
         edited = False
         for key, value in tags:
             # Call types, and every tag of older imports whose bare confidence name doesn't say
@@ -251,8 +303,8 @@ async def get_prediction_history_stats(session: AsyncSession, project_id: int) -
     untouched_events = len(confidences)
 
     # Events with versions: the oldest version against the live event.
-    oldest = await _oldest_versions(session, reviewed)
-    current = await _current_events(session, [o.event_id for o in oldest if o.event_id is not None])
+    oldest = await _oldest_versions(session, reviewed, stage)
+    current = await _current_events(session, [o.event_id for o in oldest if o.event_id is not None], stage)
     predictions = 0
     for version in oldest:
         event = current.get(version.event_id) if version.event_id is not None else None
@@ -294,7 +346,7 @@ async def get_prediction_history_stats(session: AsyncSession, project_id: int) -
         select(models.Tag.key, models.Tag.value, func.count(func.distinct(Sea.id)))
         .join(SeaTag, SeaTag.sound_event_annotation_id == Sea.id)
         .join(models.Tag, models.Tag.id == SeaTag.tag_id)
-        .where(*without_versions, ~_has_confidence(), models.Tag.key.in_(PREDICTED_KEYS))
+        .where(*without_versions, ~_has_confidence(), ~_has_staged_prediction(), models.Tag.key.in_(PREDICTED_KEYS))
         .group_by(models.Tag.key, models.Tag.value)
     ):
         added_counts[(key, value)] += count
@@ -332,21 +384,17 @@ async def get_prediction_history_stats(session: AsyncSession, project_id: int) -
 
 
 async def _current_events(
-    session: AsyncSession, event_ids: Sequence[int]
+    session: AsyncSession, event_ids: Sequence[int], stage: str
 ) -> dict[int, tuple[history.Bounds, set[tuple[str, str]]]]:
-    """Bounds and (key, value) tags of the live events that still exist."""
+    """Bounds and (key, value) tags that show in ``stage`` of the live events that still exist."""
     events: dict[int, tuple[history.Bounds, set[tuple[str, str]]]] = {}
     for chunk in _chunks(sorted(set(event_ids))):
         for event_id, geometry in await session.execute(select(Sea.id, Sea.geometry).where(Sea.id.in_(chunk))):
             events[event_id] = (history.geometry_bounds(geometry), set())
-        for event_id, key, value in await session.execute(
-            select(SeaTag.sound_event_annotation_id, models.Tag.key, models.Tag.value)
-            .join(models.Tag, models.Tag.id == SeaTag.tag_id)
-            .where(SeaTag.sound_event_annotation_id.in_(chunk))
-        ):
-            # SQLite doesn't enforce FKs, so a deleted event can leave tag links behind.
-            if event_id in events:
-                events[event_id][1].add((key, value))
+    # SQLite doesn't enforce FKs, so a deleted event can leave tag links behind.
+    for event_id, (tags, _) in (await _shown_tags(session, list(events), stage)).items():
+        if event_id in events:
+            events[event_id][1].update(tags)
     return events
 
 
