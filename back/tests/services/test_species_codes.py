@@ -230,6 +230,31 @@ def test_names_merge_into_an_existing_code_tag(conn: Connection):
     assert [(row[0], row[1], row[2]) for row in _links(conn)] == [(1, "Ppip", _MODEL), (2, "Ppip", _HUMAN)]
 
 
+def test_combined_names_become_the_aggregate_and_single_species_keep_their_code(conn: Connection):
+    """D4 (backend#48): combined names and aliases become the aggregate; a tag naming one
+    species gets that species' code and is never folded into an aggregate."""
+    values = {
+        "Plecotus auritus/austriacus": "Plecotus",
+        "Myotis mystacinus/brandtii": "Mmys-complex",
+        "Mbart": "Mmys-complex",
+        "Plecotus auritus": "Paur",
+        "Plecotus austriacus": "Paus",
+        "Myotis brandtii": "Mbra",
+        "Myotis mystacinus": "Mmys",
+        "Myotis davidii": "Mdav",
+    }
+    for event_id, value in enumerate(values, start=1):
+        _link(conn, 1 + event_id % 2, _tag(conn, value), _HUMAN)
+    conn.commit()
+
+    report = convert_species_tags(conn)
+    conn.commit()
+
+    converted = {use.value: code for use, code in [*report.renamed, *report.merged]}
+    assert converted == values
+    assert _species_values(conn) == ["Mbra", "Mdav", "Mmys", "Mmys-complex", "Paur", "Paus", "Plecotus"]
+
+
 def test_a_dry_run_writes_nothing(conn: Connection):
     tag = _tag(conn, "Zwergfledermaus")
     _link(conn, 1, tag, _HUMAN)
