@@ -102,5 +102,25 @@
         "description": "For sound events that a model labels per stage, the Details panel shows the confidence of each label, for example the species and the call type. Confidence filters, median confidence, the tag statistics in the task table, the history and the exports read it as well. Older sound events show their confidence as before."
       }
     ]
+  },
+  "2026.12.3": {
+    "highlights": [
+      {
+        "title": "Choose which model labels you see",
+        "description": "Projects whose model labels each box in several steps get a switch above the task table and in the annotation view: Detector, Species list or Bat passes. Your choice stays while you move between the project's pages. The project page sets which one opens by default. A ✎ marks a label you set yourself, and ≠ marks a species that differs from the detector's."
+      },
+      {
+        "title": "Bat passes at a glance",
+        "description": "The selected call shows its pass and its pass state, such as feeding buzz or social call. A call that belongs to no pass gets a \"No pass\" note and a dashed dot on the spectrogram. The \"Passes\" chip shows and hides both."
+      },
+      {
+        "title": "Reset to model label",
+        "description": "Removing a model's label with × now keeps it hidden, also when the model updates its labels later. \"Reset to model label\" under the tags of a sound event removes your species, type and pass labels and shows the model's again; a moved box goes back to where the model drew it. Undo takes a reset back. In the task table, \"Reset to model labels\" does this for every selected task, and replacing a tag there works on the labels you see."
+      },
+      {
+        "title": "Species names on the Tags page",
+        "description": "Whether bats show as scientific, German or English names or as codes is now set on the Tags page. Merging tags by hand is gone: species tags are kept in one place for you."
+      }
+    ]
   }
 }
