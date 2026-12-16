@@ -22,7 +22,6 @@ from sonari.services.guided_tour import (
 )
 from sonari.services import call_level_jobs, prediction_history
 from sonari.services.label_resolution import project_has_stages
-from sonari.services.prediction_corrections import get_prediction_corrections, summarize_corrections
 
 __all__ = [
     "annotation_projects_router",
@@ -305,21 +304,6 @@ async def get_annotation_project_species_counts(
 
 
 @annotation_projects_router.get(
-    "/detail/prediction_corrections/",
-    response_model=schemas.PredictionCorrectionStats,
-)
-async def get_annotation_project_prediction_corrections(
-    session: Session,
-    settings: SonariSettings,
-    annotation_project_id: int,
-):
-    """Compare completed and verified tasks with the detector predictions in their GUANO files."""
-    annotation_project = await api.annotation_projects.get(session, annotation_project_id)
-    corrections = await get_prediction_corrections(session, annotation_project, settings.audio_dir)
-    return summarize_corrections(corrections)
-
-
-@annotation_projects_router.get(
     "/detail/prediction_history/",
     response_model=schemas.PredictionHistoryStats,
 )
@@ -330,23 +314,6 @@ async def get_annotation_project_prediction_history(
     """What reviewers did with the predictions in completed and verified tasks, from the edit history."""
     await api.annotation_projects.get(session, annotation_project_id)
     return await prediction_history.get_prediction_history_stats(session, annotation_project_id)
-
-
-@annotation_projects_router.post(
-    "/detail/prediction_history/backfill/",
-    response_model=schemas.PredictionBackfillStatus,
-)
-async def start_annotation_project_prediction_backfill(
-    session: Session,
-    settings: SonariSettings,
-    background_tasks: BackgroundTasks,
-    annotation_project_id: int,
-):
-    """Start creating originals from the GUANO files, for edits made before the history existed."""
-    await api.annotation_projects.get(session, annotation_project_id)
-    status = await prediction_history.start_guano_backfill(session, annotation_project_id)
-    background_tasks.add_task(prediction_history.run_guano_backfill, annotation_project_id, settings.audio_dir)
-    return status
 
 
 async def _project_with_call_boxes(session, annotation_project_id: int) -> schemas.AnnotationProject:

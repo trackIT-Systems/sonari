@@ -124,6 +124,10 @@
       {
         "title": "Find species tags by any name",
         "description": "The tag search finds a species by its German, scientific or English name, by its code and by old spellings, for birds as well as bats: searching \"Amsel\" also finds \"Turdus merula\". A typo or two still finds it (\"Zwergfeldermaus\"), and the words may come in any order. The best matches come first. When a tag was found by another of its names, that name shows in front of it."
+      },
+      {
+        "title": "Corrections from the edit history",
+        "description": "The corrections export now compares the detector predictions with the edit history by default. For edits made before Sonari kept an edit history, switch on \"Compare with the GUANO files\" to read the predictions from the GUANO files next to the recordings. The \"Load predictions from GUANO\" button on the project page is gone, and the predictions it had stored are removed from the edit history."
       }
     ]
   }

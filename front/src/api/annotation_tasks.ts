@@ -359,7 +359,7 @@ const SoundEventVersionTagSchema = z.object({
 /** An old state of a sound event, replaced by an edit or ended by a delete. */
 const SoundEventVersionSchema = z.object({
   id: z.number(),
-  /** The event's id; null for GUANO predictions whose event was already gone. */
+  /** The event's id. */
   version_of_id: z.number().nullish(),
   annotation_task_id: z.number(),
   geometry_type: z.string(),
@@ -373,9 +373,9 @@ const SoundEventVersionSchema = z.object({
   superseded_on: z.coerce.date(),
   superseded_by_id: z.string().nullish(),
   superseded_by_username: z.string().nullish(),
-  /** Edit session that replaced this state; null for GUANO versions. */
+  /** Edit session that replaced this state; null for older edits. */
   superseded_edit_id: z.string().nullish(),
-  version_reason: z.enum(["edited", "deleted", "guano", "reset"]),
+  version_reason: z.enum(["edited", "deleted", "reset"]),
 });
 
 /** When a live sound event got its current state. */

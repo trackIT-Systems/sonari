@@ -149,8 +149,7 @@ class SoundEventAnnotation(Base):
     edit_id: orm.Mapped[Optional[UUID]] = orm.mapped_column(default=None, kw_only=True)
     """Edit session that produced this state; NULL for imports and older edits."""
     version_of_id: orm.Mapped[Optional[int]] = orm.mapped_column(default=None, kw_only=True)
-    """On versions: the live event's id. No foreign key, so versions outlive the event.
-    NULL on GUANO versions of predictions whose event no longer exists."""
+    """On versions: the live event's id. No foreign key, so versions outlive the event."""
     superseded_on: orm.Mapped[Optional[datetime.datetime]] = orm.mapped_column(
         DateTime(timezone=True), default=None, kw_only=True
     )
@@ -161,8 +160,8 @@ class SoundEventAnnotation(Base):
     superseded_edit_id: orm.Mapped[Optional[UUID]] = orm.mapped_column(default=None, kw_only=True)
     """Edit session that replaced this state."""
     version_reason: orm.Mapped[Optional[str]] = orm.mapped_column(default=None, kw_only=True)
-    """``edited``, ``deleted`` (the event's last state), or ``guano`` (detector prediction
-    read from a GUANO file for an edit made before versions existed)."""
+    """``edited``, ``deleted`` (the event's last state) or ``reset`` (before a reset to the
+    model label)."""
 
     # Boxes (see the class docstring).
     detector_user_id: orm.Mapped[Optional[UUID]] = orm.mapped_column(ForeignKey("user.id"), default=None, kw_only=True)

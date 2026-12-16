@@ -1,6 +1,6 @@
 """REST API routes for exports."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, Query
 
@@ -63,10 +63,16 @@ async def export_corrections(
     session: Session,
     settings: SonariSettings,
     annotation_project_ids: Annotated[list[int], Query()],
+    source: Literal["history", "guano"] = "history",
 ):
-    """Export reviewer corrections of detector predictions (from GUANO files) in CSV format."""
+    """Export reviewer corrections of detector predictions in CSV format.
+
+    ``history`` compares the edit history with the live events. ``guano`` compares the
+    detections in the GUANO files next to the audio instead, for edits made before
+    versions existed.
+    """
     service = CorrectionsService(session)
-    return await service.export_corrections(annotation_project_ids, settings.audio_dir)
+    return await service.export_corrections(annotation_project_ids, settings.audio_dir, source)
 
 
 @export_router.get("/dump/")

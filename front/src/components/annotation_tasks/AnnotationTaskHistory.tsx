@@ -138,7 +138,6 @@ export default function AnnotationTaskHistory({
                     <span className="text-stone-400">
                       {formatBounds(geometryBounds(event.geometry))}
                       {event.createdBy ? ` · ${event.createdBy}` : ""}
-                      {event.fromGuano ? " · from GUANO" : ""}
                     </span>
                   </li>
                 ))}

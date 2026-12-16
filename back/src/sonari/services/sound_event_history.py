@@ -55,7 +55,6 @@ SeaFeature = models.SoundEventAnnotationFeature
 
 EDITED = "edited"
 DELETED = "deleted"
-GUANO = "guano"
 RESET = "reset"
 #: ``source_class`` of a rejection (× on a model label); see ``services.label_resolution``.
 REJECTED = "rejected"

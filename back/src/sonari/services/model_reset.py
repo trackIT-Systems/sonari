@@ -131,7 +131,6 @@ async def _latest_version(session: AsyncSession, event_id: int, condition: Colum
         .where(
             Sea.version_of_id == event_id,
             Sea.superseded_on.is_not(None),
-            or_(Sea.version_reason.is_(None), Sea.version_reason != history.GUANO),
             condition,
         )
         .order_by(Sea.superseded_on.desc(), Sea.id.desc())

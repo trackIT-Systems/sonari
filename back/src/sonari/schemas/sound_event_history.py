@@ -11,7 +11,6 @@ from sonari.schemas.annotation_projects import PredictionCorrectionCount, Predic
 from sonari.schemas.base import BaseSchema
 
 __all__ = [
-    "PredictionBackfillStatus",
     "PredictionHistoryStats",
     "SoundEventLiveState",
     "SoundEventTaskHistory",
@@ -36,7 +35,7 @@ class SoundEventVersion(BaseSchema):
     id: int
 
     version_of_id: Optional[int] = None
-    """The event's id; None for GUANO predictions whose event was already gone."""
+    """The event's id."""
 
     annotation_task_id: int
     geometry_type: str
@@ -59,10 +58,10 @@ class SoundEventVersion(BaseSchema):
     superseded_by_username: Optional[str] = None
 
     superseded_edit_id: Optional[UUID] = None
-    """Edit session that replaced this state; None for GUANO versions."""
+    """Edit session that replaced this state."""
 
     version_reason: str
-    """``edited``, ``deleted`` (the event's last state) or ``guano``."""
+    """``edited``, ``deleted`` (the event's last state) or ``reset``."""
 
 
 class SoundEventLiveState(BaseSchema):
@@ -82,33 +81,6 @@ class SoundEventTaskHistory(BaseSchema):
     annotation_task_id: int
     versions: list[SoundEventVersion]
     live: list[SoundEventLiveState]
-
-
-class PredictionBackfillStatus(BaseSchema):
-    """State of a project's GUANO backfill."""
-
-    state: str
-    """running, done or failed."""
-
-    started_on: datetime.datetime
-    updated_on: datetime.datetime
-    finished_on: Optional[datetime.datetime] = None
-    reviewed_tasks: int = 0
-    recordings: int = 0
-
-    recordings_with_source: int = 0
-    """Reviewed recordings with a GUANO file holding the predictions."""
-
-    match_rate: Optional[float] = None
-    """Share of the detector's events that matched a GUANO detection exactly."""
-
-    originals_created: int = 0
-    """GUANO versions stored by the run."""
-
-    error: Optional[str] = None
-
-    stale: bool = False
-    """A run that stopped updating, e.g. because its worker restarted. It can be started again."""
 
 
 class PredictionHistoryStats(BaseSchema):
@@ -132,6 +104,3 @@ class PredictionHistoryStats(BaseSchema):
 
     added: list[PredictionCorrectionTarget]
     """Tags of sound events reviewers drew themselves."""
-
-    backfill: Optional[PredictionBackfillStatus] = None
-    """The last GUANO backfill, if one ran."""

@@ -1,11 +1,9 @@
 import Empty from "@/components/Empty";
-import Info from "@/components/Info";
 import { getTagKey } from "@/components/tags/Tag";
 import { useTagLabel } from "@/components/tags/SpeciesDisplayContext";
 
 import type {
   PredictionCorrectionCount,
-  PredictionCorrectionStats,
   PredictionCorrectionTarget,
 } from "@/api/annotation_projects";
 
@@ -139,57 +137,6 @@ export function CorrectionOutcomes({
           </p>
         </div>
       )}
-    </div>
-  );
-}
-
-function Summary({ corrections }: { corrections: PredictionCorrectionStats }) {
-  const parts = [
-    `${corrections.reviewed_tasks} completed or verified ${corrections.reviewed_tasks === 1 ? "task" : "tasks"}`,
-    `GUANO detections for ${corrections.recordings_with_source} of ${corrections.recordings} recordings`,
-    corrections.detector ? `detector ${corrections.detector}` : null,
-    corrections.model_versions.length > 0
-      ? `model ${corrections.model_versions.join(", ")}`
-      : null,
-  ].filter(Boolean);
-  return <p className="text-xs text-stone-500">{parts.join(" · ")}</p>;
-}
-
-export default function AnnotationProjectCorrectionsChart({
-  corrections,
-}: {
-  corrections: PredictionCorrectionStats;
-}) {
-  if (corrections.reviewed_tasks === 0) {
-    return (
-      <Empty padding="p-2">
-        No tasks are completed or verified yet. Corrections are compared on reviewed tasks only.
-      </Empty>
-    );
-  }
-  if (corrections.recordings_with_source === 0) {
-    return (
-      <Empty padding="p-2">
-        No GUANO detection files were found next to the reviewed recordings.
-      </Empty>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <Summary corrections={corrections} />
-      {!corrections.reliable && corrections.match_rate != null && (
-        <Info title="Unreliable comparison">
-          Only {Math.round(corrections.match_rate * 100)}% of the detector&apos;s events match a
-          GUANO detection exactly, so the GUANO files may belong to another run. Treat these numbers
-          with caution.
-        </Info>
-      )}
-      <CorrectionOutcomes
-        species={corrections.species}
-        added={corrections.added}
-        emptyMessage="The GUANO files hold no predictions for the reviewed tasks."
-      />
     </div>
   );
 }

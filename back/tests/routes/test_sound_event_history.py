@@ -1,5 +1,8 @@
 """Tests for sound event versions (edit history) and the prediction stats."""
 
+import csv
+import importlib
+import io
 import uuid
 
 import pytest
@@ -161,9 +164,7 @@ async def test_versions_stay_out_of_queries(
     assert response.status_code == 200, response.text
     assert [e["id"] for e in response.json()["sound_event_annotations"]] == [event.id]
 
-    response = await auth_client.get(
-        "/api/v1/sound_event_annotations/", params={"task__eq": test_annotation_task.id}
-    )
+    response = await auth_client.get("/api/v1/sound_event_annotations/", params={"task__eq": test_annotation_task.id})
     assert response.status_code == 200, response.text
     assert response.json()["total"] == 1
 
@@ -337,7 +338,24 @@ async def test_project_stats_compare_edits_with_versions(
     assert by_value[deleted.value].event_deleted == 1
     assert (result.reviewed_tasks, result.predicted_events, result.edited_events) == (1, 3, 2)
     assert result.added == []
-    assert result.backfill is None
+
+    # The corrections export reads the same comparison by default (sonari#158).
+    response = await auth_client.get(
+        "/api/v1/export/corrections/", params={"annotation_project_ids": [test_annotation_project.id]}
+    )
+    assert response.status_code == 200, response.text
+    rows = {r["predicted_value"]: r for r in csv.DictReader(io.StringIO(response.text))}
+    assert {v: r["outcome"] for v, r in rows.items()} == {
+        kept.value: "confirmed",
+        relabeled.value: "relabeled",
+        deleted.value: "event_deleted",
+    }
+    assert rows[relabeled.value]["final_values"] == new.value
+    assert rows[relabeled.value]["box_changed"] == "False"
+    assert rows[relabeled.value]["sound_event_annotation_id"] == str(to_relabel.id)
+    assert rows[deleted.value]["sound_event_annotation_id"] == ""
+    assert {r["detection_confidence"] for r in rows.values()} == {"0.87"}
+    assert {r["source_file"] for r in rows.values()} == {""}
 
 
 @pytest.mark.asyncio
@@ -397,3 +415,64 @@ async def test_loaded_sound_events_can_be_pickled(
         )
     ).one()
     assert pickle.loads(pickle.dumps(loaded)).id == event.id
+
+
+@pytest.mark.asyncio
+async def test_migration_deletes_guano_versions_only(
+    db_session: AsyncSession,
+    species_tag,
+    test_annotation_task: schemas.AnnotationTask,
+):
+    """The GUANO backfill's versions go, with their links and features; edit versions stay (sonari#158)."""
+    import datetime
+
+    from soundevent import data
+
+    tag = await species_tag()
+    event = await _imported_event(db_session, test_annotation_task, tag)
+    now = datetime.datetime.now(datetime.timezone.utc)
+
+    def version(reason: str) -> models.SoundEventAnnotation:
+        return models.SoundEventAnnotation(
+            annotation_task_id=test_annotation_task.id,
+            recording_id=test_annotation_task.recording_id,
+            geometry_type="BoundingBox",
+            geometry=data.BoundingBox(coordinates=BOX["coordinates"]),
+            created_by_id=None,
+            version_of_id=event.id,
+            superseded_on=now,
+            version_reason=reason,
+        )
+
+    guano, edited = version("guano"), version("edited")
+    db_session.add_all([guano, edited])
+    await db_session.flush()
+    for row in (guano, edited):
+        db_session.add(
+            models.SoundEventAnnotationTag(sound_event_annotation_id=row.id, tag_id=tag.id, created_by_id=None)
+        )
+        db_session.add(
+            models.SoundEventAnnotationFeature(sound_event_annotation_id=row.id, name="detection_confidence", value=0.5)
+        )
+    await db_session.commit()
+    guano_id, edited_id = guano.id, edited.id
+
+    migration = importlib.import_module("sonari.migrations.versions.a1d4e8c2f6b9_remove_guano_versions")
+    connection = await db_session.connection()
+    deleted = await connection.run_sync(migration._delete_guano_versions)
+    await db_session.commit()
+    assert deleted >= 1
+
+    from sqlalchemy import text
+
+    from sonari.models import INCLUDE_VERSIONS
+
+    async def count(table: str, column: str, row_id: int) -> int:
+        query = text(f"SELECT count(*) FROM {table} WHERE {column} = :id").execution_options(**INCLUDE_VERSIONS)
+        return (await db_session.execute(query, {"id": row_id})).scalar_one()
+
+    assert await count("sound_event_annotation", "id", guano_id) == 0
+    assert await count("sound_event_annotation_tag", "sound_event_annotation_id", guano_id) == 0
+    assert await count("sound_event_annotation_feature", "sound_event_annotation_id", guano_id) == 0
+    assert await count("sound_event_annotation", "id", edited_id) == 1
+    assert await count("sound_event_annotation_tag", "sound_event_annotation_id", edited_id) == 1

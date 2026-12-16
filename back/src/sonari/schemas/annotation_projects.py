@@ -289,39 +289,3 @@ class PredictionCorrectionCount(BaseModel):
     relabeled_to: list[PredictionCorrectionTarget] = []
     """Tags the relabeled predictions were changed to."""
 
-
-class PredictionCorrectionStats(BaseModel):
-    """Detector predictions from GUANO files compared with reviewed tasks.
-
-    Only tasks marked completed or verified are compared.
-    """
-
-    detector: str | None
-    """Detector that created the project, from its name or ecohub's id file."""
-
-    run_id: int | None
-    """ecohub run that created the project."""
-
-    model_versions: list[str]
-    """Model versions of the GUANO files that were read."""
-
-    reviewed_tasks: int
-    """Tasks marked completed or verified."""
-
-    recordings: int
-    """Recordings of the reviewed tasks."""
-
-    recordings_with_source: int
-    """Recordings with a GUANO file holding the predictions."""
-
-    match_rate: float | None
-    """Share of the detector's events that match a GUANO detection exactly."""
-
-    reliable: bool
-    """Whether the match rate is high enough to trust the comparison."""
-
-    species: list[PredictionCorrectionCount]
-    """Outcomes per predicted tag, most predicted first."""
-
-    added: list[PredictionCorrectionTarget]
-    """Tags reviewers added that no prediction covered."""

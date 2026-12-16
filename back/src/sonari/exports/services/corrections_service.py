@@ -4,13 +4,14 @@ import csv
 import logging
 from io import StringIO
 from pathlib import Path
-from typing import List
+from typing import List, Literal
 
 from fastapi.responses import StreamingResponse
 
 from ..utils import create_csv_streaming_response
 from .base import BaseExportService
 from sonari.services.prediction_corrections import CorrectionRow, get_prediction_corrections
+from sonari.services.prediction_history import get_history_corrections
 from sonari.utils.species_catalog import scientific_name
 
 HEADERS = [
@@ -88,8 +89,13 @@ class CorrectionsService(BaseExportService):
         self,
         annotation_project_ids: List[int],
         audio_dir: Path,
+        source: Literal["history", "guano"] = "history",
     ) -> StreamingResponse:
-        """Export one row per predicted tag and per tag reviewers added, in completed or verified tasks."""
+        """Export one row per predicted tag and per tag reviewers added, in completed or verified tasks.
+
+        ``source`` picks the comparison: the edit history, or the GUANO files for edits made
+        before versions existed.
+        """
         logger = logging.getLogger(__name__)
         project_ids, projects_by_id = await self.resolve_projects(annotation_project_ids)
 
@@ -100,7 +106,11 @@ class CorrectionsService(BaseExportService):
                 yield output.getvalue()
 
                 for project_id in project_ids:
-                    corrections = await get_prediction_corrections(self.session, projects_by_id[project_id], audio_dir)
+                    project = projects_by_id[project_id]
+                    if source == "guano":
+                        corrections = await get_prediction_corrections(self.session, project, audio_dir)
+                    else:
+                        corrections = await get_history_corrections(self.session, project)
                     output = StringIO()
                     writer = csv.writer(output)
                     for row in corrections.rows:

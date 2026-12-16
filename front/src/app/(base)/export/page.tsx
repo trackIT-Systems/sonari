@@ -70,7 +70,7 @@ export default function ExportPage() {
             </h2>
             <p className="text-sm mb-4">
               Export how reviewers changed the detector predictions (BirdEdge, YOLOBat, AnuraVox)
-              in completed or verified tasks, compared with the GUANO detection files.
+              in completed or verified tasks, from the edit history or the GUANO detection files.
             </p>
             <Link
               mode="text"

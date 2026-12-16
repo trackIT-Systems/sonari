@@ -29,7 +29,6 @@ from sonari.models.sound_event_annotation import (
     SoundEventAnnotationFeature,
     SoundEventAnnotationTag,
 )
-from sonari.models.prediction_backfill import PredictionBackfill
 from sonari.models.call_level_job import CallLevelJob
 from sonari.models.sound_event_versions import INCLUDE_VERSIONS, live
 from sonari.models.tag import Tag
@@ -57,7 +56,6 @@ __all__ = [
     "SoundEventAnnotationTag",
     "SOURCE_CLASSES",
     "INCLUDE_VERSIONS",
-    "PredictionBackfill",
     "CallLevelJob",
     "live",
     "Species",

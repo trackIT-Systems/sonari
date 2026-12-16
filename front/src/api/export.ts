@@ -175,10 +175,16 @@ export function registerExportAPI(
     return { blob, filename };
   }
 
+  /**
+   * Corrections of detector predictions in reviewed tasks. ``history`` compares the edit
+   * history; ``guano`` reads the GUANO files instead, for edits made before the history.
+   */
   async function exportCorrections(
     annotationProjects: AnnotationProject[],
+    source: "history" | "guano" = "history",
   ): Promise<{ blob: Blob; filename: string }> {
     const params = buildCommonParams({ annotationProjects });
+    params.append("source", source);
 
     const response = await instance.get(`${endpoints.corrections}?${params.toString()}`, {
       responseType: 'blob',

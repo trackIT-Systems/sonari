@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { SoundEventLiveState, SoundEventTaskHistory, SoundEventVersion } from "@/api/annotation_tasks";
 import type { SoundEventAnnotation } from "@/types";
 
-import { buildTimeline, describeStep, geometryBounds, previewStep } from "./soundEventTimeline";
+import { buildTimeline, describeStep, geometryBounds } from "./soundEventTimeline";
 
 const T0 = new Date("2026-11-04T10:00:00Z");
 const at = (minutes: number) => new Date(T0.getTime() + minutes * 60_000);
@@ -115,31 +115,6 @@ describe("sound event timeline", () => {
     expect(steps.map(ids)).toEqual([[10], [], [20]]);
     expect(describeStep(steps[0].state, steps[1].state).map((c) => c.text)).toEqual(["Deleted: Pipistrellus (90 %)"]);
     expect(describeStep(steps[1].state, steps[2].state)[0].text).toMatch(/^Created: Myotis/);
-  });
-
-  it("shows GUANO predictions at the import only, and marks the difference to now", () => {
-    const current = [event(10, [1, 1, 2, 2], ["Apus"]), event(11, [5, 1, 6, 2], ["Apus"])];
-    const steps = buildTimeline(
-      current,
-      history(
-        [
-          version(10, [1, 1, 2.5, 2], ["Apus"], { version_reason: "guano", superseded_edit_id: null }),
-          version(null, [8, 1, 9, 2], ["Hirundo"], { version_reason: "guano", superseded_edit_id: null }),
-        ],
-        [live(10, null), live(11, null)],
-      ),
-    );
-
-    expect(steps.map((s) => s.kind)).toEqual(["import", "edit"]);
-    const orphan = ids(steps[0]).find((id) => id < 0)!;
-    expect(ids(steps[0])).toEqual([orphan, 10, 11]);
-    expect(ids(steps[1])).toEqual([10, 11]);
-
-    const preview = previewStep(steps[0], current, { id: 1, recording_id: 1 });
-    expect(preview.marks.get(10)).toMatchObject({ status: "changed", geometryChanged: true, tagsChanged: false });
-    expect(preview.marks.get(11)).toEqual({ status: "unchanged" });
-    expect(preview.marks.get(orphan)).toEqual({ status: "removed_later" });
-    expect(preview.addedLater).toEqual([]);
   });
 
   it("orders sessions by time, also when the creating session has no version", () => {

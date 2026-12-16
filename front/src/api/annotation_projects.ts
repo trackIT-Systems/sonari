@@ -51,36 +51,8 @@ const PredictionCorrectionCountSchema = z.object({
   relabeled_to: z.array(PredictionCorrectionTargetSchema),
 });
 
-const PredictionCorrectionStatsSchema = z.object({
-  detector: z.string().nullable(),
-  run_id: z.number().nullable(),
-  model_versions: z.array(z.string()),
-  reviewed_tasks: z.number(),
-  recordings: z.number(),
-  recordings_with_source: z.number(),
-  match_rate: z.number().nullable(),
-  reliable: z.boolean(),
-  species: z.array(PredictionCorrectionCountSchema),
-  added: z.array(PredictionCorrectionTargetSchema),
-});
-
 export type PredictionCorrectionCount = z.infer<typeof PredictionCorrectionCountSchema>;
-export type PredictionCorrectionStats = z.infer<typeof PredictionCorrectionStatsSchema>;
 export type PredictionCorrectionTarget = z.infer<typeof PredictionCorrectionTargetSchema>;
-
-const PredictionBackfillStatusSchema = z.object({
-  state: z.enum(["running", "done", "failed"]),
-  started_on: z.coerce.date(),
-  updated_on: z.coerce.date(),
-  finished_on: z.coerce.date().nullish(),
-  reviewed_tasks: z.number(),
-  recordings: z.number(),
-  recordings_with_source: z.number(),
-  match_rate: z.number().nullish(),
-  originals_created: z.number(),
-  error: z.string().nullish(),
-  stale: z.boolean(),
-});
 
 const PredictionHistoryStatsSchema = z.object({
   reviewed_tasks: z.number(),
@@ -88,10 +60,8 @@ const PredictionHistoryStatsSchema = z.object({
   edited_events: z.number(),
   species: z.array(PredictionCorrectionCountSchema),
   added: z.array(PredictionCorrectionTargetSchema),
-  backfill: PredictionBackfillStatusSchema.nullish(),
 });
 
-export type PredictionBackfillStatus = z.infer<typeof PredictionBackfillStatusSchema>;
 export type PredictionHistoryStats = z.infer<typeof PredictionHistoryStatsSchema>;
 
 const CallLevelJobStatusSchema = z.object({
@@ -187,9 +157,7 @@ const DEFAULT_ENDPOINTS = {
   get: "/api/v1/annotation_projects/detail/",
   getProgress: "/api/v1/annotation_projects/detail/progress/",
   getSpeciesCounts: "/api/v1/annotation_projects/detail/species_counts/",
-  getPredictionCorrections: "/api/v1/annotation_projects/detail/prediction_corrections/",
   getPredictionHistory: "/api/v1/annotation_projects/detail/prediction_history/",
-  startPredictionBackfill: "/api/v1/annotation_projects/detail/prediction_history/backfill/",
   referenceCalls: "/api/v1/annotation_projects/detail/reference_calls/",
   getTagScope: "/api/v1/annotation_projects/detail/tag_scope/",
   ensureGuidedTour: "/api/v1/annotation_projects/guided_tour/",
@@ -257,14 +225,6 @@ export function registerAnnotationProjectAPI(
     return PredictionHistoryStatsSchema.parse(data);
   }
 
-  /** Start reading predictions from the GUANO files for edits made before the history existed. */
-  async function startPredictionBackfill(id: number): Promise<PredictionBackfillStatus> {
-    const { data } = await instance.post(endpoints.startPredictionBackfill, null, {
-      params: { annotation_project_id: id },
-    });
-    return PredictionBackfillStatusSchema.parse(data);
-  }
-
   /** The clearest, loudest calls of a tag found so far, one per recording where possible. */
   async function getReferenceCalls(
     id: number,
@@ -283,13 +243,6 @@ export function registerAnnotationProjectAPI(
       params: { annotation_project_id: id, tag_key: tag.key, tag_value: tag.value },
     });
     return ReferenceCallsSchema.parse(data);
-  }
-
-  async function getPredictionCorrections(id: number): Promise<PredictionCorrectionStats> {
-    const { data } = await instance.get(endpoints.getPredictionCorrections, {
-      params: { annotation_project_id: id },
-    });
-    return PredictionCorrectionStatsSchema.parse(data);
   }
 
   async function update(
@@ -329,9 +282,7 @@ export function registerAnnotationProjectAPI(
     get,
     getProgress,
     getSpeciesCounts,
-    getPredictionCorrections,
     getPredictionHistory,
-    startPredictionBackfill,
     getReferenceCalls,
     startReferenceCalls,
     update,

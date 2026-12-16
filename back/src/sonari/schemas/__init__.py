@@ -23,7 +23,6 @@ from sonari.schemas.annotation_projects import (
     GuidedTourProgress,
     GuidedTourVariant,
     PredictionCorrectionCount,
-    PredictionCorrectionStats,
     PredictionCorrectionTarget,
     SpeciesTagCount,
     Stage,
@@ -79,7 +78,6 @@ from sonari.schemas.sound_event_annotations import (
 )
 from sonari.schemas.call_levels import CallLevelJobStatus, ReferenceCall, ReferenceCalls
 from sonari.schemas.sound_event_history import (
-    PredictionBackfillStatus,
     PredictionHistoryStats,
     SoundEventLiveState,
     SoundEventTaskHistory,
@@ -126,7 +124,6 @@ __all__ = [
     "GuidedTourProgress",
     "GuidedTourVariant",
     "PredictionCorrectionCount",
-    "PredictionCorrectionStats",
     "PredictionCorrectionTarget",
     "SpeciesTagCount",
     "Stage",
@@ -175,7 +172,6 @@ __all__ = [
     "SoundEventAnnotationCreate",
     "SoundEventAnnotationTag",
     "SoundEventAnnotationUpdate",
-    "PredictionBackfillStatus",
     "CallLevelJobStatus",
     "ReferenceCall",
     "ReferenceCalls",

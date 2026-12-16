@@ -1,6 +1,6 @@
-"""Project stats on corrected predictions, and the GUANO backfill of versions.
+"""What reviewers did with the model's predictions, from the edit history.
 
-The stats read the database only:
+Both the project stats and the corrections CSV export read the database only:
 
 - A *prediction* is an imported sound event with a detector confidence. Detectors always
   write one, edits remove it from the live event, and versions keep it. Since sonari#150 a
@@ -9,29 +9,27 @@ The stats read the database only:
 - Tags compare in one stage: the request's, else the project's default (sonari#151). The
   labels that show there count, as the resolver decides (human labels win per key).
 - An edited event is compared through its oldest version: the state before the first
-  edit (or the GUANO prediction, see below) against the live event, or a delete.
+  edit against the live event, or a delete.
 - Untouched predictions in completed or verified tasks count as confirmed.
 - Tags of the other events in those tasks count as added by reviewers.
 
-Edits made before versions existed left no version. :func:`run_guano_backfill` stores
-the detector's prediction from the GUANO files as the oldest version (reason ``guano``),
-using the matching in ``prediction_corrections``.
+Edits made before versions existed left no version; the GUANO files next to the audio
+still hold those predictions, and the corrections export can read them instead
+(``prediction_corrections``, sonari#158).
 """
 
 from __future__ import annotations
 
-import datetime
 import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Sequence
+from typing import Any, Sequence
 
-from sqlalchemy import exists, func, insert, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from sonari import exceptions, models, schemas
+from sonari import models, schemas
 from sonari.models import INCLUDE_VERSIONS
 from sonari.services import sound_event_history as history
 from sonari.services.label_resolution import (
@@ -43,18 +41,20 @@ from sonari.services.label_resolution import (
     resolve_links,
 )
 from sonari.services.prediction_corrections import (
-    MIN_MATCH_RATE,
     PREDICTED_KEYS,
     REVIEWED_STATES,
-    get_prediction_corrections,
+    CorrectionRow,
+    Outcome,
+    ProjectCorrections,
+    ProjectSource,
+    _recordings,
+    _reviewed_tasks,
 )
 from sonari.services.species_codes import species_tag_code
 
 __all__ = [
-    "get_backfill_status",
+    "get_history_corrections",
     "get_prediction_history_stats",
-    "run_guano_backfill",
-    "start_guano_backfill",
 ]
 
 logger = logging.getLogger(__name__)
@@ -62,28 +62,17 @@ logger = logging.getLogger(__name__)
 Sea = models.SoundEventAnnotation
 SeaTag = models.SoundEventAnnotationTag
 SeaFeature = models.SoundEventAnnotationFeature
-Backfill = models.PredictionBackfill
 
 #: A Core alias of the table: inside a statement on live events it reaches versions (the
 #: ORM filter only targets the mapped entity), and as its own FROM it isn't correlated
 #: with the outer query's sound_event_annotation.
 _sea_table = Sea.__table__.alias("sea_version")
 
-#: A running backfill without progress for this long is treated as dead.
-STALE_AFTER = datetime.timedelta(minutes=10)
-
-#: Tasks per transaction in the backfill.
-_BACKFILL_CHUNK = 50
-
 _CHUNK = 1000
 
 SPECIES_KEY = "species"
 
 _BOUNDS_TOLERANCE = 1e-6
-
-
-def _now() -> datetime.datetime:
-    return datetime.datetime.now(datetime.timezone.utc)
 
 
 def _reviewed(project_id: int) -> tuple:
@@ -115,9 +104,7 @@ def _has_staged_prediction():
     """Whether the event in the statement carries a model label of a stage (sonari#150)."""
     link = aliased(SeaTag)
     return exists(
-        select(1)
-        .where(link.sound_event_annotation_id == Sea.id, link.source_class.in_(STAGE_CHAINS))
-        .correlate(Sea)
+        select(1).where(link.sound_event_annotation_id == Sea.id, link.source_class.in_(STAGE_CHAINS)).correlate(Sea)
     )
 
 
@@ -156,26 +143,18 @@ class _Oldest:
 
     version_id: int
     event_id: int | None
-    bounds: history.Bounds
-    reason: str
+    task_id: int
+    geometry: Any
     tags: set[tuple[str, str]] = field(default_factory=set)
     has_confidence: bool = False
 
     @property
+    def bounds(self) -> history.Bounds:
+        return history.geometry_bounds(self.geometry)
+
+    @property
     def is_prediction(self) -> bool:
-        return self.reason == history.GUANO or self.has_confidence
-
-
-def _status(row: models.PredictionBackfill | None) -> schemas.PredictionBackfillStatus | None:
-    if row is None:
-        return None
-    status = schemas.PredictionBackfillStatus.model_validate(row)
-    updated_on = row.updated_on if row.updated_on.tzinfo else row.updated_on.replace(tzinfo=datetime.timezone.utc)
-    return status.model_copy(update={"stale": row.state == "running" and _now() - updated_on > STALE_AFTER})
-
-
-async def get_backfill_status(session: AsyncSession, project_id: int) -> schemas.PredictionBackfillStatus | None:
-    return _status(await session.get(Backfill, project_id))
+        return self.has_confidence
 
 
 async def _shown_tags(
@@ -211,10 +190,10 @@ async def _shown_tags(
 
 
 async def _oldest_versions(session: AsyncSession, task_ids, stage: str) -> list[_Oldest]:
-    """Oldest version per event in the tasks; GUANO versions come first."""
+    """Oldest version per event in the tasks."""
     rows = (
         await session.execute(
-            select(Sea.id, Sea.version_of_id, Sea.geometry, Sea.version_reason, Sea.superseded_on)
+            select(Sea.id, Sea.version_of_id, Sea.annotation_task_id, Sea.geometry, Sea.superseded_on)
             .where(Sea.annotation_task_id.in_(task_ids), Sea.superseded_on.is_not(None))
             .execution_options(**INCLUDE_VERSIONS)
         )
@@ -222,15 +201,15 @@ async def _oldest_versions(session: AsyncSession, task_ids, stage: str) -> list[
     oldest: dict[object, tuple] = {}
     for row in rows:
         key = row.version_of_id if row.version_of_id is not None else ("gone", row.id)
-        rank = (row.version_reason != history.GUANO, row.superseded_on, row.id)
+        rank = (row.superseded_on, row.id)
         if key not in oldest or rank < oldest[key][0]:
             oldest[key] = (rank, row)
     result = {
         row.id: _Oldest(
             version_id=row.id,
             event_id=row.version_of_id,
-            bounds=history.geometry_bounds(row.geometry),
-            reason=row.version_reason or history.EDITED,
+            task_id=row.annotation_task_id,
+            geometry=row.geometry,
         )
         for _, row in oldest.values()
     }
@@ -248,20 +227,47 @@ async def _oldest_versions(session: AsyncSession, task_ids, stage: str) -> list[
     return list(result.values())
 
 
-async def get_prediction_history_stats(session: AsyncSession, project_id: int) -> schemas.PredictionHistoryStats:
-    """Outcomes per predicted tag in the project's completed and verified tasks."""
+@dataclass
+class _Record:
+    """One predicted tag, or one tag a reviewer added, in a reviewed task."""
+
+    task_id: int
+    outcome: Outcome
+    key: str
+    predicted_value: str | None
+    final_tags: tuple[tuple[str, str], ...]
+    box_changed: bool | None = None
+    event_id: int | None = None
+    """The live event; None when it was deleted."""
+    source_id: int | None = None
+    """The event or version that holds the prediction, for its confidence."""
+    predicted_geometry: Any = None
+    final_geometry: Any = None
+
+
+@dataclass
+class _Comparison:
+    records: list[_Record] = field(default_factory=list)
+    predicted_events: int = 0
+    edited_events: int = 0
+
+
+def _species_code(value: str) -> str:
+    """The code a bat species name converts to; other values unchanged."""
+    return species_tag_code(value) or value
+
+
+async def _compare(session: AsyncSession, project_id: int) -> _Comparison:
+    """Every predicted tag and every tag reviewers added, in the reviewed tasks."""
     reviewed = _reviewed_task_ids(project_id)
     stage = await default_stage(session, current_stage(), project_id=project_id) or "passes"
-    reviewed_tasks = await session.scalar(select(func.count(models.AnnotationTask.id)).where(*_reviewed(project_id)))
-    outcomes: dict[tuple[str, str], _TagOutcomes] = defaultdict(_TagOutcomes)
-    added_counts: dict[tuple[str, str], int] = defaultdict(int)
-    edited_events = 0
+    result = _Comparison()
 
     # Live events without versions: untouched, or edited before versions existed. The
     # confidence features name the predicted species ("detection_confidence:<species>") and
-    # survive some older edits, so a relabel shows even without a GUANO backfill. Events
-    # with model labels per stage (sonari#150) have no features: every edit leaves a
-    # version, so without one they are untouched and their model labels are the prediction.
+    # survive some older edits, so a relabel shows even without a version. Events with
+    # model labels per stage (sonari#150) have no features: every edit leaves a version, so
+    # without one they are untouched and their model labels are the prediction.
     without_versions = (Sea.annotation_task_id.in_(reviewed), ~_has_versions())
     confidences: dict[int, set[str]] = defaultdict(set)
     for event_id, name in await session.execute(
@@ -273,83 +279,143 @@ async def get_prediction_history_stats(session: AsyncSession, project_id: int) -
     for (event_id,) in await session.execute(select(Sea.id).where(*without_versions, _has_staged_prediction())):
         confidences.setdefault(event_id, set())
     shown = await _shown_tags(session, list(confidences), stage)
+    live = await _live_events(session, list(confidences))
 
-    for event_id, names in confidences.items():
+    for event_id, names in sorted(confidences.items()):
+        task_id, geometry = live[event_id]
         tags = shown[event_id][0] if event_id in shown else set()
         # Older features name the species, the tag stores its code (sonari#156).
         predicted = {_species_code(name.split(":", 1)[1]) for name in names if ":" in name}
         if not names:
             predicted = {value for key, value in tags if key == SPECIES_KEY}
+
+        def record(outcome: Outcome, key: str, value: str, final, _event_id=event_id, _task=task_id, _geo=geometry):
+            result.records.append(
+                _Record(
+                    task_id=_task,
+                    outcome=outcome,
+                    key=key,
+                    predicted_value=value,
+                    final_tags=tuple(sorted(final)),
+                    event_id=_event_id,
+                    source_id=_event_id,
+                    predicted_geometry=_geo,
+                    final_geometry=_geo,
+                )
+            )
+
         edited = False
-        for key, value in tags:
+        for key, value in sorted(tags):
             # Call types, and every tag of older imports whose bare confidence name doesn't say
             # which species was predicted, can only count as kept.
             if key in PREDICTED_KEYS and (key != SPECIES_KEY or not predicted):
-                outcomes[(key, value)].counts["confirmed"] += 1
-        for value in predicted:
-            entry = outcomes[(SPECIES_KEY, value)]
+                record("confirmed", key, value, [(key, value)])
+        for value in sorted(predicted):
             if (SPECIES_KEY, value) in tags:
-                entry.counts["confirmed"] += 1
+                record("confirmed", SPECIES_KEY, value, [(SPECIES_KEY, value)])
                 continue
             edited = True
             targets = [(k, v) for k, v in tags if history.pairable(SPECIES_KEY, k) and v not in predicted]
-            if targets:
-                entry.counts["relabeled"] += 1
-                for target in targets:
-                    entry.relabeled_to[target] += 1
-            else:
-                entry.counts["tag_removed"] += 1
-        edited_events += edited
-    untouched_events = len(confidences)
+            record("relabeled" if targets else "tag_removed", SPECIES_KEY, value, targets)
+        result.edited_events += edited
+    result.predicted_events += len(confidences)
 
     # Events with versions: the oldest version against the live event.
     oldest = await _oldest_versions(session, reviewed, stage)
     current = await _current_events(session, [o.event_id for o in oldest if o.event_id is not None], stage)
-    predictions = 0
-    for version in oldest:
+    for version in sorted(oldest, key=lambda o: o.version_id):
         event = current.get(version.event_id) if version.event_id is not None else None
         if not version.is_prediction:
             # Drawn by a reviewer (or imported without confidence) and edited since.
             if event is not None:
-                for key, value in event[1]:
+                for key, value in sorted(event[1]):
                     if key in PREDICTED_KEYS:
-                        added_counts[(key, value)] += 1
+                        result.records.append(
+                            _Record(
+                                task_id=version.task_id,
+                                outcome="added",
+                                key=key,
+                                predicted_value=None,
+                                final_tags=((key, value),),
+                                event_id=version.event_id,
+                                final_geometry=event[0],
+                            )
+                        )
             continue
-        predictions += 1
-        box_changed = event is not None and not _same_bounds(version.bounds, event[0])
+        result.predicted_events += 1
+        box_changed = event is not None and not _same_bounds(version.bounds, history.geometry_bounds(event[0]))
         now = event[1] if event is not None else set()
         changed = event is None or box_changed
-        for key, value in version.tags:
+        for key, value in sorted(version.tags):
             if key not in PREDICTED_KEYS:
                 continue
-            entry = outcomes[(key, value)]
             if event is None:
-                entry.counts["event_deleted"] += 1
-                continue
-            if box_changed:
-                entry.box_changed += 1
-            if (key, value) in now:
-                entry.counts["confirmed"] += 1
-                continue
-            changed = True
-            targets = [(k, v) for k, v in now if history.pairable(key, k)]
-            if targets:
-                entry.counts["relabeled"] += 1
-                for target in targets:
-                    entry.relabeled_to[target] += 1
+                outcome: Outcome = "event_deleted"
+                final: list[tuple[str, str]] = []
+            elif (key, value) in now:
+                outcome, final = "confirmed", [(key, value)]
             else:
-                entry.counts["tag_removed"] += 1
-        edited_events += changed
+                changed = True
+                final = [(k, v) for k, v in now if history.pairable(key, k)]
+                outcome = "relabeled" if final else "tag_removed"
+            result.records.append(
+                _Record(
+                    task_id=version.task_id,
+                    outcome=outcome,
+                    key=key,
+                    predicted_value=value,
+                    final_tags=tuple(sorted(final)),
+                    box_changed=None if event is None else box_changed,
+                    event_id=version.event_id if event is not None else None,
+                    source_id=version.version_id,
+                    predicted_geometry=version.geometry,
+                    final_geometry=event[0] if event is not None else None,
+                )
+            )
+        result.edited_events += changed
 
     # Drawn by reviewers and never edited since.
-    for key, value, count in await session.execute(
-        select(models.Tag.key, models.Tag.value, func.count(func.distinct(Sea.id)))
+    for event_id, task_id, geometry, key, value in await session.execute(
+        select(Sea.id, Sea.annotation_task_id, Sea.geometry, models.Tag.key, models.Tag.value)
         .join(SeaTag, SeaTag.sound_event_annotation_id == Sea.id)
         .join(models.Tag, models.Tag.id == SeaTag.tag_id)
         .where(*without_versions, ~_has_confidence(), ~_has_staged_prediction(), models.Tag.key.in_(PREDICTED_KEYS))
-        .group_by(models.Tag.key, models.Tag.value)
+        .distinct()
+        .order_by(Sea.id, models.Tag.key, models.Tag.value)
     ):
-        added_counts[(key, value)] += count
+        result.records.append(
+            _Record(
+                task_id=task_id,
+                outcome="added",
+                key=key,
+                predicted_value=None,
+                final_tags=((key, value),),
+                event_id=event_id,
+                final_geometry=geometry,
+            )
+        )
+    return result
+
+
+async def get_prediction_history_stats(session: AsyncSession, project_id: int) -> schemas.PredictionHistoryStats:
+    """Outcomes per predicted tag in the project's completed and verified tasks."""
+    reviewed_tasks = await session.scalar(select(func.count(models.AnnotationTask.id)).where(*_reviewed(project_id)))
+    comparison = await _compare(session, project_id)
+
+    outcomes: dict[tuple[str, str], _TagOutcomes] = defaultdict(_TagOutcomes)
+    added_counts: dict[tuple[str, str], int] = defaultdict(int)
+    for record in comparison.records:
+        if record.outcome == "added":
+            for target in record.final_tags:
+                added_counts[target] += 1
+            continue
+        entry = outcomes[(record.key, record.predicted_value or "")]
+        entry.counts[record.outcome] += 1
+        if record.box_changed:
+            entry.box_changed += 1
+        if record.outcome == "relabeled":
+            for target in record.final_tags:
+                entry.relabeled_to[target] += 1
 
     species = [
         schemas.PredictionCorrectionCount(
@@ -372,25 +438,142 @@ async def get_prediction_history_stats(session: AsyncSession, project_id: int) -
 
     return schemas.PredictionHistoryStats(
         reviewed_tasks=reviewed_tasks or 0,
-        predicted_events=untouched_events + predictions,
-        edited_events=edited_events,
+        predicted_events=comparison.predicted_events,
+        edited_events=comparison.edited_events,
         species=species,
         added=[
             schemas.PredictionCorrectionTarget(key=key, value=value, count=count)
             for (key, value), count in sorted(added_counts.items(), key=lambda item: (-item[1], item[0]))
         ],
-        backfill=await get_backfill_status(session, project_id),
     )
+
+
+def _coords(geometry: Any) -> tuple[float, ...] | None:
+    coordinates = getattr(geometry, "coordinates", None)
+    if isinstance(coordinates, (list, tuple)) and all(isinstance(c, (int, float)) for c in coordinates):
+        return tuple(float(c) for c in coordinates)
+    return None
+
+
+def _feature_confidence(features: dict[str, float], prefix: str, value: str) -> float | None:
+    """``<prefix>:<value>``, a feature naming the same bat code, or the bare prefix."""
+    if f"{prefix}:{value}" in features:
+        return features[f"{prefix}:{value}"]
+    code = species_tag_code(value)
+    if code is not None:
+        for name, confidence in features.items():
+            head, _, named = name.partition(":")
+            if head == prefix and named and species_tag_code(named) == code:
+                return confidence
+    return features.get(prefix)
+
+
+async def _source_confidences(
+    session: AsyncSession, source_ids: Sequence[int]
+) -> tuple[dict[int, dict[str, float]], dict[int, dict[tuple[str, str | None], float]]]:
+    """Per event or version: its confidence features, and link confidences by (value, stage)."""
+    features: dict[int, dict[str, float]] = defaultdict(dict)
+    links: dict[int, dict[tuple[str, str | None], float]] = defaultdict(dict)
+    for chunk in _chunks(sorted(set(source_ids))):
+        for event_id, name, value in await session.execute(
+            select(SeaFeature.sound_event_annotation_id, SeaFeature.name, SeaFeature.value).where(
+                SeaFeature.sound_event_annotation_id.in_(chunk), _is_confidence(SeaFeature.name)
+            )
+        ):
+            features[event_id][name] = value
+        for event_id, value, source_class, confidence in await session.execute(
+            select(SeaTag.sound_event_annotation_id, models.Tag.value, SeaTag.source_class, SeaTag.confidence)
+            .join(models.Tag, models.Tag.id == SeaTag.tag_id)
+            .where(SeaTag.sound_event_annotation_id.in_(chunk), SeaTag.confidence.is_not(None))
+        ):
+            stage_key = (value, source_class)
+            links[event_id][stage_key] = max(confidence, links[event_id].get(stage_key, confidence))
+    return features, links
+
+
+async def get_history_corrections(session: AsyncSession, project: schemas.AnnotationProject) -> ProjectCorrections:
+    """Correction rows of a project from the edit history: one per predicted or added tag."""
+    comparison = await _compare(session, project.id)
+    tasks = await _reviewed_tasks(session, project.id)
+    recordings = await _recordings(session, sorted({t.recording_id for t in tasks.values()}))
+    features, links = await _source_confidences(
+        session, [r.source_id for r in comparison.records if r.source_id is not None]
+    )
+
+    def confidence(record: _Record, stage: str, prefix: str) -> float | None:
+        if record.source_id is None or record.predicted_value is None:
+            return None
+        by_stage = links.get(record.source_id, {})
+        stages = (stage, None) if stage == "detector" else (stage,)
+        for source_class in stages:
+            if (record.predicted_value, source_class) in by_stage:
+                return by_stage[(record.predicted_value, source_class)]
+        if by_stage:
+            return None
+        return _feature_confidence(features.get(record.source_id, {}), prefix, record.predicted_value)
+
+    rows: list[CorrectionRow] = []
+    for record in sorted(comparison.records, key=lambda r: (r.task_id, r.event_id or 0, r.key, r.outcome)):
+        task = tasks.get(record.task_id)
+        if task is None:
+            continue
+        recording = recordings.get(task.recording_id)
+        rows.append(
+            CorrectionRow(
+                annotation_project=project.name,
+                annotation_task_id=task.id,
+                task_start_time=task.start_time,
+                task_end_time=task.end_time,
+                review_status=task.review_status,
+                reviewed_by=task.reviewed_by,
+                reviewed_on=task.reviewed_on,
+                recording_path=str(recording.path) if recording else "",
+                recording_date=recording.date if recording else None,
+                recording_time=recording.time if recording else None,
+                station=recording.station if recording else None,
+                detector=project.detector,
+                model_version=None,
+                source_file="",
+                outcome=record.outcome,
+                key=record.key,
+                predicted_value=record.predicted_value,
+                predicted_label=None,
+                detection_confidence=confidence(record, "detector", "detection_confidence"),
+                species_confidence=confidence(record, "species_list", "species_confidence"),
+                final_values=[value for _, value in record.final_tags],
+                box_changed=record.box_changed,
+                sound_event_annotation_id=record.event_id,
+                predicted_coords=_coords(record.predicted_geometry),
+                final_coords=_coords(record.final_geometry),
+            )
+        )
+    return ProjectCorrections(
+        source=ProjectSource(project.detector),
+        rows=rows,
+        reviewed_tasks=len(tasks),
+        recordings=len(recordings),
+    )
+
+
+async def _live_events(session: AsyncSession, event_ids: Sequence[int]) -> dict[int, tuple[int, Any]]:
+    """Task id and geometry of live events."""
+    events: dict[int, tuple[int, Any]] = {}
+    for chunk in _chunks(sorted(set(event_ids))):
+        for event_id, task_id, geometry in await session.execute(
+            select(Sea.id, Sea.annotation_task_id, Sea.geometry).where(Sea.id.in_(chunk))
+        ):
+            events[event_id] = (task_id, geometry)
+    return events
 
 
 async def _current_events(
     session: AsyncSession, event_ids: Sequence[int], stage: str
-) -> dict[int, tuple[history.Bounds, set[tuple[str, str]]]]:
-    """Bounds and (key, value) tags that show in ``stage`` of the live events that still exist."""
-    events: dict[int, tuple[history.Bounds, set[tuple[str, str]]]] = {}
+) -> dict[int, tuple[Any, set[tuple[str, str]]]]:
+    """Geometry and (key, value) tags that show in ``stage`` of the live events that still exist."""
+    events: dict[int, tuple[Any, set[tuple[str, str]]]] = {}
     for chunk in _chunks(sorted(set(event_ids))):
         for event_id, geometry in await session.execute(select(Sea.id, Sea.geometry).where(Sea.id.in_(chunk))):
-            events[event_id] = (history.geometry_bounds(geometry), set())
+            events[event_id] = (geometry, set())
     # SQLite doesn't enforce FKs, so a deleted event can leave tag links behind.
     for event_id, (tags, _) in (await _shown_tags(session, list(events), stage)).items():
         if event_id in events:
@@ -401,217 +584,3 @@ async def _current_events(
 # ---------------------------------------------------------------------------
 # GUANO backfill
 # ---------------------------------------------------------------------------
-
-
-async def start_guano_backfill(session: AsyncSession, project_id: int) -> schemas.PredictionBackfillStatus:
-    """Mark a backfill as running; refuses while another one is still making progress."""
-    row = await session.get(Backfill, project_id)
-    status = _status(row)
-    if status is not None and status.state == "running" and not status.stale:
-        raise exceptions.DuplicateObjectError("A GUANO backfill is already running for this project.")
-    now = _now()
-    if row is None:
-        row = Backfill(annotation_project_id=project_id, state="running", started_on=now, updated_on=now)
-        session.add(row)
-    else:
-        row.state = "running"
-        row.started_on = now
-        row.updated_on = now
-        row.finished_on = None
-        row.error = None
-        row.originals_created = 0
-    await session.commit()
-    return _status(row)  # type: ignore[return-value]
-
-
-def _prediction_geometry(coords: Sequence[float]):
-    from soundevent import BoundingBox, TimeInterval
-
-    # GUANO coordinates come in the geometry's own order: [start, low, end, high].
-    if len(coords) == 4:
-        return BoundingBox(coordinates=list(coords))
-    return TimeInterval(coordinates=[coords[0], coords[1]])
-
-
-def _species_code(value: str) -> str:
-    """The code a bat species name converts to; other values unchanged."""
-    return species_tag_code(value) or value
-
-
-async def _tag_ids(session: AsyncSession, needed: set[tuple[str, str]]) -> dict[tuple[str, str], int]:
-    """Ids of the predicted tags; creates tags that no longer exist."""
-    tag_ids = {
-        (key, value): tag_id
-        for tag_id, key, value in await session.execute(
-            select(models.Tag.id, models.Tag.key, models.Tag.value).where(models.Tag.key.in_(PREDICTED_KEYS))
-        )
-    }
-    missing = [models.Tag(key=key, value=value, created_by_id=None) for key, value in sorted(needed - set(tag_ids))]
-    if missing:
-        session.add_all(missing)
-        await session.flush()
-        tag_ids.update({(tag.key, tag.value): tag.id for tag in missing})
-    return tag_ids
-
-
-async def _backfill(session: AsyncSession, project_id: int, audio_dir: Path) -> None:
-    from sonari import api
-
-    row = await session.get(Backfill, project_id)
-    project = await api.annotation_projects.get(session, project_id)
-    corrections = await get_prediction_corrections(session, project, audio_dir)
-    row.reviewed_tasks = corrections.reviewed_tasks
-    row.recordings = corrections.recordings
-    row.recordings_with_source = corrections.recordings_with_source
-    row.match_rate = corrections.match_rate
-    row.updated_on = _now()
-    await session.commit()
-
-    if corrections.match_rate is not None and corrections.match_rate < MIN_MATCH_RATE:
-        raise RuntimeError(
-            f"Only {corrections.match_rate:.0%} of the detector's events match a GUANO detection exactly; "
-            "the GUANO files probably belong to another run."
-        )
-
-    # One group per prediction: its rows (one per predicted key) share the matched event and box.
-    predictions: dict[int, dict[tuple, list]] = defaultdict(lambda: defaultdict(list))
-    for correction in corrections.rows:
-        if correction.outcome == "added" or correction.predicted_coords is None:
-            continue
-        event_key = correction.sound_event_annotation_id or ("deleted", tuple(correction.predicted_coords))
-        predictions[correction.annotation_task_id][event_key].append(correction)
-
-    task_ids = sorted(predictions)
-    done_tasks: set[int] = set()
-    recording_ids: dict[int, int] = {}
-    for chunk in _chunks(task_ids):
-        done_tasks.update(
-            (
-                await session.scalars(
-                    select(Sea.annotation_task_id)
-                    .where(Sea.annotation_task_id.in_(chunk), Sea.version_reason == history.GUANO)
-                    .distinct()
-                    .execution_options(**INCLUDE_VERSIONS)
-                )
-            ).all()
-        )
-        recording_ids.update(
-            dict(
-                (
-                    await session.execute(
-                        select(models.AnnotationTask.id, models.AnnotationTask.recording_id).where(
-                            models.AnnotationTask.id.in_(chunk)
-                        )
-                    )
-                ).all()
-            )
-        )
-    # Events edited since versions exist have a real first version; GUANO adds nothing there.
-    event_ids = [k for groups in predictions.values() for k in groups if isinstance(k, int)]
-    with_versions: set[int] = set()
-    for chunk in _chunks(event_ids):
-        with_versions.update(
-            (
-                await session.scalars(
-                    select(Sea.version_of_id)
-                    .where(Sea.version_of_id.in_(chunk), Sea.superseded_on.is_not(None))
-                    .execution_options(**INCLUDE_VERSIONS)
-                )
-            ).all()
-        )
-    needed = {
-        (r.key, r.predicted_value)
-        for groups in predictions.values()
-        for rows in groups.values()
-        for r in rows
-        if r.predicted_value is not None
-    }
-    tag_ids = await _tag_ids(session, needed)
-
-    pending = [task_id for task_id in task_ids if task_id not in done_tasks]
-    for start in range(0, len(pending), _BACKFILL_CHUNK):
-        now = _now()
-        new_versions: list[tuple[models.SoundEventAnnotation, list]] = []
-        for task_id in pending[start : start + _BACKFILL_CHUNK]:
-            for event_key, rows in predictions[task_id].items():
-                event_id = event_key if isinstance(event_key, int) else None
-                if event_id is not None and event_id in with_versions:
-                    continue
-                if all(r.outcome == "confirmed" and not r.box_changed for r in rows):
-                    continue
-                geometry = _prediction_geometry(rows[0].predicted_coords)
-                version = Sea(
-                    annotation_task_id=task_id,
-                    recording_id=recording_ids[task_id],
-                    geometry_type=geometry.type,
-                    geometry=geometry,
-                    created_by_id=None,
-                    version_of_id=event_id,
-                    superseded_on=now,
-                    version_reason=history.GUANO,
-                )
-                new_versions.append((version, rows))
-        session.add_all([version for version, _ in new_versions])
-        await session.flush()
-
-        tag_rows, feature_rows = [], []
-        for version, rows in new_versions:
-            seen: set[tuple[str, str]] = set()
-            for r in rows:
-                if r.predicted_value is None or (r.key, r.predicted_value) in seen:
-                    continue
-                seen.add((r.key, r.predicted_value))
-                tag_rows.append(
-                    {
-                        "sound_event_annotation_id": version.id,
-                        "tag_id": tag_ids[(r.key, r.predicted_value)],
-                        "created_by_id": None,
-                        "created_on": now,
-                    }
-                )
-                confidence, prefix = (
-                    (r.species_confidence, "species_confidence")
-                    if r.species_confidence is not None
-                    else (r.detection_confidence, "detection_confidence")
-                )
-                if confidence is not None:
-                    feature_rows.append(
-                        {
-                            "sound_event_annotation_id": version.id,
-                            "name": f"{prefix}:{r.predicted_value}",
-                            "value": confidence,
-                            "created_on": now,
-                        }
-                    )
-        if tag_rows:
-            await session.execute(insert(SeaTag), tag_rows)
-        if feature_rows:
-            await session.execute(insert(SeaFeature), feature_rows)
-        row.originals_created += len(new_versions)
-        row.updated_on = _now()
-        await session.commit()
-
-
-async def run_guano_backfill(project_id: int, audio_dir: Path) -> None:
-    """Store GUANO predictions as the oldest versions of events edited before versions existed.
-
-    Runs as a background task with its own session. Commits every few tasks, so a restart
-    loses little; a rerun skips tasks that already have GUANO versions.
-    """
-    from sonari.system.database import get_async_session
-
-    async with get_async_session() as session:
-        try:
-            await _backfill(session, project_id, audio_dir)
-            row = await session.get(Backfill, project_id)
-            row.state = "done"
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("GUANO backfill failed [project=%s]", project_id)
-            await session.rollback()
-            row = await session.get(Backfill, project_id)
-            if row is None:
-                return
-            row.state = "failed"
-            row.error = str(exc)[:1000]
-        row.finished_on = row.updated_on = _now()
-        await session.commit()

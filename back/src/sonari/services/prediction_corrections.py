@@ -48,7 +48,6 @@ __all__ = [
     "CorrectionRow",
     "ProjectCorrections",
     "get_prediction_corrections",
-    "summarize_corrections",
 ]
 
 Outcome = Literal["confirmed", "relabeled", "tag_removed", "event_deleted", "added"]
@@ -773,59 +772,3 @@ async def get_prediction_corrections(
             result.detector_events += len(detector_events)
             result.detector_events_matched += sum(e.id in exact_ids for e in detector_events)
     return result
-
-
-def summarize_corrections(corrections: ProjectCorrections) -> schemas.PredictionCorrectionStats:
-    """Aggregate correction rows per predicted tag, for the project overview."""
-    predicted: dict[tuple[str, str], dict[str, Any]] = {}
-    added: dict[tuple[str, str], int] = defaultdict(int)
-    for row in corrections.rows:
-        if row.outcome == "added":
-            for value in row.final_values:
-                added[(row.key, value)] += 1
-            continue
-        entry = predicted.setdefault(
-            (row.key, row.predicted_value or ""),
-            {"counts": defaultdict(int), "box_changed": 0, "relabeled_to": defaultdict(int)},
-        )
-        entry["counts"][row.outcome] += 1
-        if row.box_changed:
-            entry["box_changed"] += 1
-        if row.outcome == "relabeled":
-            for value in row.final_values:
-                entry["relabeled_to"][value] += 1
-
-    species = [
-        schemas.PredictionCorrectionCount(
-            key=key,
-            value=value,
-            predicted=sum(entry["counts"].values()),
-            confirmed=entry["counts"]["confirmed"],
-            relabeled=entry["counts"]["relabeled"],
-            tag_removed=entry["counts"]["tag_removed"],
-            event_deleted=entry["counts"]["event_deleted"],
-            box_changed=entry["box_changed"],
-            relabeled_to=[
-                schemas.PredictionCorrectionTarget(key=key, value=target, count=count)
-                for target, count in sorted(entry["relabeled_to"].items(), key=lambda item: -item[1])
-            ],
-        )
-        for (key, value), entry in predicted.items()
-    ]
-    species.sort(key=lambda s: (-s.predicted, s.key, s.value))
-    source = corrections.source
-    return schemas.PredictionCorrectionStats(
-        detector=source.detector,
-        run_id=source.run_id,
-        model_versions=sorted(corrections.model_versions),
-        reviewed_tasks=corrections.reviewed_tasks,
-        recordings=corrections.recordings,
-        recordings_with_source=corrections.recordings_with_source,
-        match_rate=corrections.match_rate,
-        reliable=corrections.match_rate is None or corrections.match_rate >= MIN_MATCH_RATE,
-        species=species,
-        added=[
-            schemas.PredictionCorrectionTarget(key=key, value=value, count=count)
-            for (key, value), count in sorted(added.items(), key=lambda item: (-item[1], item[0]))
-        ],
-    )

@@ -7,9 +7,7 @@
  * session that replaced it, each state the session that produced it, so the state
  * after any session can be read off directly:
  *
- * - Step 0 is the import: what existed before the first recorded session. GUANO
- *   versions (detector predictions read for edits from before versions existed) show
- *   only here.
+ * - Step 0 is the import: what existed before the first recorded session.
  * - Step k is the state after the k-th session, oldest first; the last step is now.
  *
  * The change log is the difference between consecutive steps.
@@ -27,13 +25,12 @@ export type Bounds = {
 export type TimelineTag = Tag & { confidence?: number | null };
 
 export type TimelineEvent = {
-  /** Sound event id; negative for GUANO predictions whose event was already gone. */
+  /** Sound event id; negative for a version whose event id is unknown. */
   id: number;
   geometry: Geometry;
   tags: TimelineTag[];
   /** Owner of this state, e.g. the detector for an import. */
   createdBy: string | null;
-  fromGuano: boolean;
 };
 
 export type TimelineState = Map<number, TimelineEvent>;
@@ -167,14 +164,12 @@ function versionEvent(version: SoundEventVersion, id: number): TimelineEvent {
     geometry: version.geometry as Geometry,
     tags: version.tags.map((t) => ({ key: t.key, value: t.value, confidence: t.confidence })),
     createdBy: version.created_by_username ?? null,
-    fromGuano: version.version_reason === "guano",
   };
 }
 
-/** Oldest first; GUANO versions describe the import, so they come before everything. */
+/** Oldest first. */
 function versionOrder(a: SoundEventVersion, b: SoundEventVersion): number {
-  const guano = Number(b.version_reason === "guano") - Number(a.version_reason === "guano");
-  return guano || a.superseded_on.getTime() - b.superseded_on.getTime() || a.id - b.id;
+  return a.superseded_on.getTime() - b.superseded_on.getTime() || a.id - b.id;
 }
 
 /** All steps from the import to now; the last step is the current state. */
@@ -219,7 +214,7 @@ export function buildTimeline(current: SoundEventAnnotation[], history: SoundEve
     (a, b) => a.time.getTime() - b.time.getTime() || a.editId.localeCompare(b.editId),
   );
   const stepOf = new Map(ordered.map((s, index) => [s.editId, index + 1]));
-  // With only GUANO versions there is no session: the import and now still differ.
+  // Versions without a known session leave no step: the import and now still differ.
   const lastStep = Math.max(ordered.length, 1);
 
   const spans: Span[] = [];
@@ -229,7 +224,7 @@ export function buildTimeline(current: SoundEventAnnotation[], history: SoundEve
     const first = versions[0] ?? liveById.get(id);
     let from = first?.edit_id != null ? stepOf.get(first.edit_id) ?? 0 : 0;
     for (const version of versions) {
-      // GUANO versions and versions without a known session end with the import.
+      // Versions without a known session end with the import.
       const until =
         version.superseded_edit_id != null ? stepOf.get(version.superseded_edit_id) ?? 1 : 1;
       if (until > from) spans.push({ event: versionEvent(version, id), from, until });
@@ -242,7 +237,6 @@ export function buildTimeline(current: SoundEventAnnotation[], history: SoundEve
           geometry: live.geometry,
           tags: (live.tags ?? []).map((t) => ({ key: t.key, value: t.value })),
           createdBy: liveById.get(id)?.created_by_username ?? null,
-          fromGuano: false,
         },
         from: Math.min(from, lastStep),
         until: Infinity,
