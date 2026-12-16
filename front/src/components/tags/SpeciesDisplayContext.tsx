@@ -7,19 +7,27 @@ import api from "@/app/api";
 import {
   type SpeciesNames,
   tagLabel,
-  tagSearchText,
 } from "@/utils/speciesNames";
+import {
+  type SpeciesSearchIndex,
+  buildSpeciesSearchIndex,
+  matchHint,
+  rankTagOptions,
+} from "@/utils/tagSearch";
 
 import type { SpeciesDisplay } from "@/types";
 
-type SpeciesDisplayValue = { display: SpeciesDisplay; names: SpeciesNames };
+type SpeciesDisplayValue = { display: SpeciesDisplay; names: SpeciesNames; searchIndex: SpeciesSearchIndex };
 
 const EMPTY: SpeciesNames = new Map();
 
 // Outside the provider (tests, the login screen) tags show their stored value.
+const NO_INDEX: SpeciesSearchIndex = new Map();
+
 const SpeciesDisplayContext = createContext<SpeciesDisplayValue>({
   display: "scientific",
   names: EMPTY,
+  searchIndex: NO_INDEX,
 });
 
 export function SpeciesDisplayProvider({
@@ -39,7 +47,17 @@ export function SpeciesDisplayProvider({
     () => (data == null ? EMPTY : new Map(data.map((entry) => [entry.code, entry]))),
     [data],
   );
-  const value = useMemo(() => ({ display, names }), [display, names]);
+  const { data: searchNames } = useQuery({
+    queryKey: ["species_search_names"],
+    queryFn: api.tags.getSpeciesSearchNames,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+  const searchIndex = useMemo(
+    () => (searchNames == null ? NO_INDEX : buildSpeciesSearchIndex(searchNames)),
+    [searchNames],
+  );
+  const value = useMemo(() => ({ display, names, searchIndex }), [display, names, searchIndex]);
   return <SpeciesDisplayContext.Provider value={value}>{children}</SpeciesDisplayContext.Provider>;
 }
 
@@ -53,8 +71,24 @@ export function useTagLabel(): (tag: { key: string; value: string }) => string {
   return useCallback((tag) => tagLabel(tag, display, names), [display, names]);
 }
 
-/** The text a tag is found by: its value and, for a bat, all its names. */
-export function useTagSearchText(): (tag: { key: string; value: string }) => string {
-  const { names } = useSpeciesDisplay();
-  return useCallback((tag) => tagSearchText(tag, names), [names]);
+type TagLike = { key: string; value: string };
+
+export type TagSearch = {
+  /** The options a search finds, best first (see `utils/tagSearch`). */
+  rank: <T>(query: string, options: readonly T[], getTag: (option: T) => TagLike) => T[];
+  /** The species name the search matched, when the tag shows another one ("Amsel → Turdus merula"). */
+  hint: (query: string, tag: TagLike) => string | null;
+};
+
+/** Tag search by key, value and every catalog name of a species tag's species (sonari#160). */
+export function useTagSearch(): TagSearch {
+  const label = useTagLabel();
+  const index = useSpeciesDisplay().searchIndex;
+  return useMemo(
+    () => ({
+      rank: (query, options, getTag) => rankTagOptions(query, options, getTag, index),
+      hint: (query, tag) => matchHint(query, tag, label(tag), index),
+    }),
+    [index, label],
+  );
 }

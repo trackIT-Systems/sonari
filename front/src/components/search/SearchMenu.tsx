@@ -21,7 +21,8 @@ export default function SearchMenu<
   options,
   onSelect,
   renderOption,
-  fields,
+  fields = [],
+  search,
   getOptionKey = (_: T, index: number) => index,
   limit: initialLimit = 5,
   autoFocus = false,
@@ -35,14 +36,18 @@ export default function SearchMenu<
   optionsListClassName,
 }: {
   options: T[];
-  renderOption: (option: T) => ReactNode;
+  /** Renders an option; `query` is the search text, e.g. to show why it matched. */
+  renderOption: (option: T, query: string) => ReactNode;
   as?: any;
   value?: T;
   onSelect?: (selected: T) => void;
   getOptionKey?: (option: T, index: number) => string | number;
   limit?: number;
   autoFocus?: boolean;
-  fields: FuseOptionKey<T>[];
+  /** Fields Fuse searches, unless `search` is given. */
+  fields?: FuseOptionKey<T>[];
+  /** Own search instead of Fuse: the options a query finds, best first. */
+  search?: (query: string, options: T[]) => T[];
   static?: boolean;
   displayValue?: (value: T) => string;
   onChange?: (value: string) => void;
@@ -70,8 +75,9 @@ export default function SearchMenu<
 
   const filteredOptions = useMemo(() => {
     if (!query) return options.slice(0, limit);
+    if (search) return search(query, options).slice(0, limit);
     return fuse.search(query, { limit }).map((result) => result.item);
-  }, [query, fuse, options, limit]);
+  }, [query, fuse, search, options, limit]);
 
   // max-h caps the list so a long result set scrolls inside the menu instead
   // of growing the menu past the viewport, which (for a `fixed` positioned
@@ -111,7 +117,7 @@ export default function SearchMenu<
                 total={options.length}
                 limit={limit}
                 initialLimit={initialLimit}
-                renderOption={renderOption}
+                renderOption={(option: T) => renderOption(option, query)}
                 getOptionKey={getOptionKey}
                 setLimit={setLimit}
                 empty={empty}
@@ -151,7 +157,7 @@ export default function SearchMenu<
               total={options.length}
               limit={limit}
               initialLimit={initialLimit}
-              renderOption={renderOption}
+              renderOption={(option: T) => renderOption(option, query)}
               getOptionKey={getOptionKey}
               setLimit={setLimit}
               empty={empty}
