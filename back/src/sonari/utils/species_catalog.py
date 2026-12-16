@@ -91,6 +91,11 @@ def scientific_name(value: str) -> str:
     return entry["scientific"]
 
 
+def species_search_names() -> list[list[str]]:
+    """Every name of every catalog species (scientific first, aliases last), for search."""
+    return [entry_names(entry) for entry in load_catalog()]
+
+
 def bat_species_names() -> list[dict[str, str]]:
     """Code, scientific, German and English name of every bat with a code, for display.
 

@@ -95,6 +95,7 @@ const DEFAULT_ENDPOINTS = {
   shortcuts: "/api/v1/tags/shortcuts/",
   speciesGroups: "/api/v1/tags/species/groups/",
   speciesNames: "/api/v1/tags/species/names/",
+  speciesSearchNames: "/api/v1/tags/species/search_names/",
   groups: "/api/v1/tags/groups/",
   group: "/api/v1/tags/groups/detail/",
   presets: "/api/v1/tags/presets/",
@@ -188,6 +189,12 @@ export function registerTagAPI(
     return z.array(BatSpeciesNameSchema).parse(response.data);
   }
 
+  /** Every name of every catalog species (scientific first, aliases last), for tag search. */
+  async function getSpeciesSearchNames(): Promise<string[][]> {
+    const response = await instance.get(endpoints.speciesSearchNames);
+    return z.array(z.array(z.string())).parse(response.data);
+  }
+
   async function getGroups(): Promise<TagGroup[]> {
     const response = await instance.get(endpoints.groups);
     return z.array(TagGroupSchema).parse(response.data);
@@ -245,6 +252,7 @@ export function registerTagAPI(
     setShortcut,
     getSpeciesGroups,
     getBatSpeciesNames,
+    getSpeciesSearchNames,
     getGroups,
     createGroup,
     updateGroup,
