@@ -51,6 +51,8 @@ function createMutations(
     removeTagFromSoundEventAnnotation: vi.fn(
       async ({ soundEventAnnotation }) => soundEventAnnotation,
     ),
+    resetSoundEventAnnotation: vi.fn(async (annotation) => annotation),
+    undoResetSoundEventAnnotation: vi.fn(async (annotation) => annotation),
     addTaskTag: vi.fn(async () => undefined),
     removeTaskTag: vi.fn(async () => undefined),
     ...overrides,
@@ -58,6 +60,25 @@ function createMutations(
 }
 
 describe("useAnnotationHistory", () => {
+  it("undoes a reset to model label and redoes it", async () => {
+    const mutations = createMutations();
+    const { result } = renderHook(() =>
+      useAnnotationHistory({ taskId: 1, soundEventAnnotations: [sampleSea(3)], mutations }),
+    );
+    await act(async () => {
+      await result.current.wrapResetSoundEventAnnotation(sampleSea(3));
+    });
+    expect(result.current.undoLabel).toBe("Reset to model label");
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(mutations.undoResetSoundEventAnnotation).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await result.current.redo();
+    });
+    expect(mutations.resetSoundEventAnnotation).toHaveBeenCalledTimes(2);
+  });
+
   it("records create and undoes with delete", async () => {
     const mutations = createMutations();
     const { result } = renderHook(() =>

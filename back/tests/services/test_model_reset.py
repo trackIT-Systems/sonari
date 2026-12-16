@@ -315,3 +315,123 @@ async def test_bulk_reset_covers_every_event_of_the_selected_tasks(auth_client: 
     assert response.json()["sound_events_updated"] >= 2
     for event in (first, second):
         assert await _shown(auth_client, case, event) == {"A"}
+
+
+async def _bulk_replace(client: AsyncClient, case: Case, old: str | None, new: str | None, **extra) -> dict:
+    body: dict = {"annotation_task_ids": [case.task.id], **extra}
+    if old is not None:
+        body["old_tag"] = {"key": "species", "value": case.value(old)}
+    if new is not None:
+        body["new_tag"] = {"key": "species", "value": case.value(new)}
+    response = await client.post(
+        "/api/v1/annotation_tasks/bulk/sound_event_tags/replace/",
+        params={"stage": "passes"},
+        json=body,
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+@pytest.mark.asyncio
+async def test_bulk_replace_rejects_the_model_label_it_replaces(auth_client: AsyncClient, case: Case):
+    event = await case.event([("A", "detector"), ("B", "species_list"), ("p1", "passes")])
+    assert await _shown(auth_client, case, event) == {"B", "p1"}
+
+    result = await _bulk_replace(auth_client, case, "B", "D")
+    assert result["sound_events_updated"] == 1
+    assert await case.links(event) == {
+        ("A", "yolobat", "detector"),
+        ("B", "yolobat", "species_list"),
+        ("B", "admin", "rejected"),
+        ("p1", "yolobat", "passes"),
+        ("D", "admin", None),
+    }
+    assert await _shown(auth_client, case, event) == {"D", "p1"}
+    # A later reset brings the model's label back.
+    assert (await _reset(auth_client, event)).status_code == 200
+    assert await _shown(auth_client, case, event) == {"B", "p1"}
+
+
+@pytest.mark.asyncio
+async def test_bulk_replace_skips_labels_the_stage_does_not_show(auth_client: AsyncClient, case: Case):
+    event = await case.event([("A", "detector"), ("B", "species_list")])
+    # A shows only in the detector stage; in the passes stage B wins.
+    result = await _bulk_replace(auth_client, case, "A", "D")
+    assert result["sound_events_updated"] == 0
+    assert await case.links(event) == {("A", "yolobat", "detector"), ("B", "yolobat", "species_list")}
+
+
+@pytest.mark.asyncio
+async def test_bulk_replace_all_deletes_passes_and_rejects_model_species(auth_client: AsyncClient, case: Case):
+    event = await case.event([("A", "detector"), ("p1", "passes")])
+    response = await auth_client.post(
+        "/api/v1/annotation_tasks/bulk/sound_event_tags/replace/",
+        params={"stage": "passes"},
+        json={
+            "annotation_task_ids": [case.task.id],
+            "new_tag": {"key": "species", "value": case.value("D")},
+            "replace_all": True,
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert await case.links(event) == {("A", "yolobat", "detector"), ("A", "admin", "rejected"), ("D", "admin", None)}
+
+
+@pytest.mark.asyncio
+async def test_bulk_adding_a_rejected_model_label_lifts_the_rejection(auth_client: AsyncClient, case: Case):
+    event = await case.event([("A", "detector"), ("B", "species_list")])
+    await _remove(auth_client, event, case.value("B"))
+    assert await _shown(auth_client, case, event) == {"A"}
+
+    await _bulk_replace(auth_client, case, None, "B")
+    assert await case.links(event) == {("A", "yolobat", "detector"), ("B", "yolobat", "species_list")}
+    assert await _shown(auth_client, case, event) == {"B"}
+
+
+async def _undo(client: AsyncClient, event_id: int):
+    return await client.post(
+        "/api/v1/sound_event_annotations/detail/reset/undo/",
+        params={"sound_event_annotation_id": event_id, "stage": "passes"},
+    )
+
+
+@pytest.mark.asyncio
+async def test_undo_reset_restores_the_state_before_it(auth_client: AsyncClient, case: Case):
+    event = await case.event([("A", "detector"), ("B", "species_list")], box_index=2, run=4)
+    assert (await _add(auth_client, event, case.value("D"))).status_code == 200
+    await _remove(auth_client, event, case.value("B"))
+    response = await auth_client.patch(
+        "/api/v1/sound_event_annotations/detail/",
+        params={"sound_event_annotation_id": event},
+        json={"geometry": MOVED},
+    )
+    assert response.status_code == 200, response.text
+    before = await case.links(event)
+
+    assert (await _reset(auth_client, event)).status_code == 200
+    assert await _shown(auth_client, case, event) == {"B"}
+
+    response = await _undo(auth_client, event)
+    assert response.status_code == 200, response.text
+    assert {t["value"].rsplit("-", 1)[0] for t in response.json()["tags"]} == {"D"}
+    assert await case.links(event) == before
+    live = await case.row(event)
+    assert live.geometry.coordinates == MOVED["coordinates"]
+    assert (live.detector_box_index, live.created_by_id) == (None, case.human_id)
+    assert (await case.reasons(event)).count("reset") == 1
+
+    # Redo is a reset again; undo again works on that one.
+    assert (await _reset(auth_client, event)).status_code == 200
+    assert (await _undo(auth_client, event)).status_code == 200
+    assert await case.links(event) == before
+
+
+@pytest.mark.asyncio
+async def test_undo_reset_is_refused_after_a_later_edit(auth_client: AsyncClient, case: Case):
+    event = await case.event([("A", "detector")])
+    assert (await _undo(auth_client, event)).status_code == 409
+
+    assert (await _add(auth_client, event, case.value("D"))).status_code == 200
+    assert (await _reset(auth_client, event)).status_code == 200
+    assert (await _add(auth_client, event, case.value("note"), key="quality")).status_code == 200
+    assert (await _undo(auth_client, event)).status_code == 409

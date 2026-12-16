@@ -36,6 +36,7 @@ export default function SelectedSoundEventAnnotation({
   onSelectSoundEventAnnotation,
   onAddTag,
   onRemoveTag,
+  onReset,
 }: {
   //* The sound event annotation to display */
   soundEventAnnotation: SoundEventAnnotation;
@@ -54,6 +55,8 @@ export default function SelectedSoundEventAnnotation({
   onSelectSoundEventAnnotation?: (annotation: SoundEventAnnotation) => void;
   onAddTag?: (tag: Tag) => void | Promise<unknown>;
   onRemoveTag?: (tag: Tag) => void | Promise<unknown>;
+  /** Reset to model label; the annotation view passes one that undo can take back. */
+  onReset?: (annotation: SoundEventAnnotation) => Promise<unknown>;
 }) {
   const soundEventAnnotation = useSoundEventAnnotation({
     id: data.id,
@@ -146,7 +149,11 @@ export default function SelectedSoundEventAnnotation({
             />
             <ResetToModelButton
               soundEventAnnotation={currentAnnotation}
-              onReset={() => soundEventAnnotation.resetToModel.mutateAsync(currentAnnotation)}
+              onReset={() =>
+                onReset
+                  ? onReset(currentAnnotation)
+                  : soundEventAnnotation.resetToModel.mutateAsync(currentAnnotation)
+              }
             />
           </div>
           <div className="min-w-0 flex-1">

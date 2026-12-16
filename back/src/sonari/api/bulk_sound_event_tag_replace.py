@@ -4,16 +4,17 @@ from __future__ import annotations
 
 import datetime
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Iterable, Sequence
 from uuid import UUID
 
-from sqlalchemy import delete, exists, insert, literal, select, update
+from sqlalchemy import delete, exists, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sonari import models, schemas
-from sonari.api.sound_event_annotations import CONFIDENCE_FEATURE_NAMES, ML_CONFIDENCE_USERNAMES
+from sonari.api.sound_event_annotations import CONFIDENCE_FEATURE_NAMES, ML_CONFIDENCE_USERNAMES, NO_REJECTION_KEYS
 from sonari.cache import invalidate_species_counts
 from sonari.services import sound_event_history as history
+from sonari.services.label_resolution import HUMAN, MODEL_USERNAMES, REJECTED, scoped_effective_links
 
 __all__ = [
     "BulkSoundEventTagReplaceParams",
@@ -51,115 +52,170 @@ class BulkTagReplaceChunkResult:
     sound_events_skipped: int = 0
 
 
-def _target_seas_select(task_ids: Sequence[int], params: BulkSoundEventTagReplaceParams):
-    """SEA ids (and task ids) that match replace / add-only rules."""
-    base = (
-        select(Sea.id, Sea.annotation_task_id)
-        .where(Sea.annotation_task_id.in_(task_ids))
-    )
+def _in_batches(ids: Sequence, size: int = 1000) -> Iterable[Sequence]:
+    for start in range(0, len(ids), size):
+        yield ids[start : start + size]
+
+
+async def _shown_pairs(
+    session: AsyncSession,
+    task_ids: Sequence[int],
+    params: BulkSoundEventTagReplaceParams,
+) -> list[tuple[int, int, int, str]]:
+    """(event, task, tag, key) of the labels the replace targets, as the request's stage shows them.
+
+    Like the annotation view, a replace works on the labels shown (§8.6): a model label
+    hidden by a human label of its key, or rejected earlier, isn't replaced.
+    """
     if params.add_only:
-        return base
+        return []
+    old_ids = params.old_tag_ids or ((params.old_tag_id,) if params.old_tag_id is not None else ())
+    if not params.effective_replace_all and not old_ids:
+        return []
 
-    if params.effective_replace_all:
-        return base.where(
-            exists(
-                select(1).where(SeaTag.sound_event_annotation_id == Sea.id),
-            ),
-        )
-
-    if params.old_tag_ids:
-        return base.where(
-            exists(
-                select(1).where(
-                    SeaTag.sound_event_annotation_id == Sea.id,
-                    SeaTag.tag_id.in_(params.old_tag_ids),
-                ),
-            ),
-        )
-
-    if params.old_tag_id is not None:
-        return base.where(
-            exists(
-                select(1).where(
-                    SeaTag.sound_event_annotation_id == Sea.id,
-                    SeaTag.tag_id == params.old_tag_id,
-                ),
-            ),
-        )
-
-    return base.where(False)
+    tag_scope = None
+    if not params.effective_replace_all:
+        # The rule works per key, so scope by the old tags' keys, never by single values.
+        keys = select(models.Tag.key).where(models.Tag.id.in_(old_ids))
+        tag_scope = lambda tag: tag.key.in_(keys)  # noqa: E731
+    _, shown = scoped_effective_links(lambda event: event.annotation_task_id.in_(task_ids), tag_scope=tag_scope)
+    query = (
+        select(shown.c.sound_event_annotation_id, Sea.annotation_task_id, shown.c.tag_id, shown.c.tag_key)
+        .join(Sea, Sea.id == shown.c.sound_event_annotation_id)
+        .distinct()
+    )
+    if not params.effective_replace_all:
+        query = query.where(shown.c.tag_id.in_(old_ids))
+    return [tuple(row) for row in (await session.execute(query)).all()]
 
 
-async def _delete_tags(
+async def _remove_shown(
     session: AsyncSession,
+    pairs: Sequence[tuple[int, int, int, str]],
     params: BulkSoundEventTagReplaceParams,
-    target_sea_ids,
-) -> set[tuple[int, int]]:
-    """Delete the matching tag links; returns (event id, tag id) pairs."""
-    if params.add_only or params.add_to_tagged:
-        return set()
-
-    stmt = delete(SeaTag).returning(SeaTag.sound_event_annotation_id, SeaTag.tag_id)
-
-    if params.effective_replace_all:
-        stmt = stmt.where(SeaTag.sound_event_annotation_id.in_(target_sea_ids))
-    elif params.old_tag_ids:
-        stmt = stmt.where(
-            SeaTag.tag_id.in_(params.old_tag_ids),
-            SeaTag.sound_event_annotation_id.in_(target_sea_ids),
-        )
-    elif params.old_tag_id is not None:
-        stmt = stmt.where(
-            SeaTag.tag_id == params.old_tag_id,
-            SeaTag.sound_event_annotation_id.in_(target_sea_ids),
-        )
-    else:
-        return set()
-
-    result = await session.execute(stmt)
-    return {(row[0], row[1]) for row in result.all()}
-
-
-async def _insert_tags(
-    session: AsyncSession,
-    params: BulkSoundEventTagReplaceParams,
-    target_sea_ids,
+    model_ids: set[UUID],
+    user_is_model: bool,
 ) -> set[int]:
-    if params.new_tag_id is None:
+    """Take the shown labels off, as × does (§8.8); returns the changed events.
+
+    A model label gets a rejection and keeps its links, so a later revision can't bring it
+    back. ``pass:`` and ``pass_state:`` labels and labels people set are deleted.
+    """
+    if not pairs or params.add_to_tagged:
         return set()
+    wanted = {(event_id, tag_id): key for event_id, _, tag_id, key in pairs}
+    event_ids = sorted({event_id for event_id, _ in wanted})
+    tag_ids = sorted({tag_id for _, tag_id in wanted})
 
+    links: dict[tuple[int, int], list] = {}
+    for batch in _in_batches(event_ids):
+        rows = await session.execute(
+            select(
+                SeaTag.id, SeaTag.sound_event_annotation_id, SeaTag.tag_id, SeaTag.created_by_id, SeaTag.source_class
+            ).where(SeaTag.sound_event_annotation_id.in_(batch), SeaTag.tag_id.in_(tag_ids))
+        )
+        for row in rows.all():
+            pair = (row.sound_event_annotation_id, row.tag_id)
+            if pair in wanted:
+                links.setdefault(pair, []).append(row)
+
+    def by_model(link) -> bool:
+        return link.created_by_id in model_ids and link.source_class not in (HUMAN, REJECTED)
+
+    def by_human(link) -> bool:
+        return link.source_class == HUMAN or (link.source_class is None and link.created_by_id not in model_ids)
+
+    delete_ids: list[int] = []
+    rejections: list[dict] = []
     now = datetime.datetime.now(datetime.timezone.utc)
-    already_has_new_tag = exists(
-        select(1).where(
-            SeaTag.sound_event_annotation_id == Sea.id,
-            SeaTag.tag_id == params.new_tag_id,
-            SeaTag.created_by_id == params.user_id,
-        ),
-    )
-    source = (
-        select(
-            Sea.id.label("sound_event_annotation_id"),
-            literal(params.new_tag_id).label("tag_id"),
-            literal(params.user_id).label("created_by_id"),
-            literal(now).label("created_on"),
+    for pair, pair_links in links.items():
+        rejects = (
+            not user_is_model and wanted[pair] not in NO_REJECTION_KEYS and any(by_model(link) for link in pair_links)
         )
-        .where(Sea.id.in_(target_sea_ids))
-        .where(~already_has_new_tag)
-        # INSERT ... SELECT doesn't get the ORM's live-event filter.
-        .where(models.live())
-    )
+        if not rejects:
+            delete_ids.extend(link.id for link in pair_links)
+            continue
+        delete_ids.extend(link.id for link in pair_links if by_human(link))
+        if not any(link.source_class == REJECTED for link in pair_links):
+            rejections.append(
+                {
+                    "sound_event_annotation_id": pair[0],
+                    "tag_id": pair[1],
+                    "created_by_id": params.user_id,
+                    "created_on": now,
+                    "source_class": REJECTED,
+                }
+            )
 
-    stmt = (
-        insert(SeaTag)
-        .from_select(
-            ["sound_event_annotation_id", "tag_id", "created_by_id", "created_on"],
-            source,
+    for batch in _in_batches(delete_ids):
+        await session.execute(delete(SeaTag).where(SeaTag.id.in_(batch)))
+    if rejections:
+        await session.execute(insert(SeaTag), rejections)
+    return {event_id for event_id, _ in links}
+
+
+async def _add_new_tag(
+    session: AsyncSession,
+    params: BulkSoundEventTagReplaceParams,
+    event_ids: Sequence[int],
+    model_ids: set[UUID],
+) -> set[int]:
+    """Add the new tag as a human label, as adding it by hand does (§8.8); returns changed events.
+
+    Where the user rejected the tag earlier and the model wrote it, the rejection goes and
+    the model's label shows again. Events that already have it as a human label are left.
+    """
+    if params.new_tag_id is None or not event_ids:
+        return set()
+    links: dict[int, list] = {}
+    for batch in _in_batches(list(event_ids)):
+        rows = await session.execute(
+            select(SeaTag.id, SeaTag.sound_event_annotation_id, SeaTag.created_by_id, SeaTag.source_class).where(
+                SeaTag.sound_event_annotation_id.in_(batch), SeaTag.tag_id == params.new_tag_id
+            )
         )
-        .returning(SeaTag.sound_event_annotation_id)
-    )
+        for row in rows.all():
+            links.setdefault(row.sound_event_annotation_id, []).append(row)
 
-    result = await session.execute(stmt)
-    return {row[0] for row in result.all()}
+    changed: set[int] = set()
+    drop: list[int] = []
+    rows_to_insert: list[dict] = []
+    now = datetime.datetime.now(datetime.timezone.utc)
+    for event_id in event_ids:
+        event_links = links.get(event_id, [])
+        rejections = [link.id for link in event_links if link.source_class == REJECTED]
+        by_model = any(
+            link.created_by_id in model_ids and link.source_class not in (HUMAN, REJECTED) for link in event_links
+        )
+        if rejections and by_model:
+            drop.extend(rejections)
+            changed.add(event_id)
+            continue
+        if any(
+            link.source_class == HUMAN
+            or (
+                link.source_class is None
+                and (link.created_by_id not in model_ids or link.created_by_id == params.user_id)
+            )
+            for link in event_links
+        ):
+            continue
+        drop.extend(rejections)
+        rows_to_insert.append(
+            {
+                "sound_event_annotation_id": event_id,
+                "tag_id": params.new_tag_id,
+                "created_by_id": params.user_id,
+                "created_on": now,
+            }
+        )
+        changed.add(event_id)
+
+    for batch in _in_batches(drop):
+        await session.execute(delete(SeaTag).where(SeaTag.id.in_(batch)))
+    if rows_to_insert:
+        await session.execute(insert(SeaTag), rows_to_insert)
+    return changed
 
 
 async def _mark_seas_edited(
@@ -225,21 +281,25 @@ async def process_bulk_tag_replace_chunk(
     if not existing_ids:
         return BulkTagReplaceChunkResult(0, 0, failures)
 
-    target_stmt = _target_seas_select(list(existing_ids), params)
-    target_result = await session.execute(target_stmt)
-    target_rows = target_result.all()
-    if not target_rows:
+    pairs = await _shown_pairs(session, list(existing_ids), params)
+    if params.add_only:
+        rows = await session.execute(
+            select(Sea.id, Sea.annotation_task_id).where(Sea.annotation_task_id.in_(existing_ids))
+        )
+        sea_to_task = {row[0]: row[1] for row in rows.all()}
+    else:
+        sea_to_task = {event_id: task_id for event_id, task_id, _, _ in pairs}
+    if not sea_to_task:
         return BulkTagReplaceChunkResult(0, 0, failures)
 
-    sea_to_task = {row[0]: row[1] for row in target_rows}
-    # live() explicitly: this subquery also runs inside an INSERT ... SELECT, which the ORM filter skips.
-    target_sea_ids = select(Sea.id).where(Sea.id.in_(sea_to_task.keys()), models.live()).scalar_subquery()
+    model_ids = set(await session.scalars(select(models.User.id).where(models.User.username.in_(MODEL_USERNAMES))))
+    user_is_model = params.user_id in model_ids
 
     ctx = edit or history.EditContext(user_id=params.user_id)
     pending = await history.capture(session, sea_to_task.keys(), ctx)
-    deleted_pairs = await _delete_tags(session, params, target_sea_ids)
-    inserted_sea_ids = await _insert_tags(session, params, target_sea_ids)
-    changed_sea_ids = {sea_id for sea_id, _ in deleted_pairs} | inserted_sea_ids
+    removed = await _remove_shown(session, pairs, params, model_ids, user_is_model)
+    added = await _add_new_tag(session, params, sorted(sea_to_task), model_ids)
+    changed_sea_ids = removed | added
 
     await _mark_seas_edited(session, changed_sea_ids, params)
     await history.save(session, pending, ctx, changed_sea_ids)

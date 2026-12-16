@@ -257,12 +257,60 @@ export default function useSoundEventMutations({
     },
   });
 
+  /** Put the server's answer for one event into the event's and the task's caches. */
+  const replaceSoundEvent = (data: SoundEventAnnotation) => {
+    client.setQueryData(["sound_event_annotation", data.id], (oldData: SoundEventAnnotation | undefined) => {
+      if (!oldData) return data;
+      return {
+        ...oldData,
+        ...data,
+        features: data.features ?? oldData.features,
+        created_by: data.created_by ?? oldData.created_by,
+      };
+    });
+    setData((prev) => {
+      if (prev == null) {
+        throw new Error("No annotation task to update the sound event in.");
+      }
+      return {
+        ...prev,
+        sound_event_annotations: (prev.sound_event_annotations || []).map(
+          (soundEventAnnotation) =>
+            soundEventAnnotation.id === data.id ? data : soundEventAnnotation
+        ),
+      };
+    });
+    scheduleAnnotationTaskQueriesInvalidation(client, "sound_event");
+  };
+
+  /** Reset to model label (sonari#154). */
+  const resetSoundEventAnnotation = useQueryMutation<
+    SoundEventAnnotation,
+    AxiosError,
+    SoundEventAnnotation
+  >({
+    mutationFn: (soundEventAnnotation) => api.soundEventAnnotations.resetToModel(soundEventAnnotation),
+    onSuccess: replaceSoundEvent,
+  });
+
+  /** Undo of a reset to model label: back to the state the reset saved. */
+  const undoResetSoundEventAnnotation = useQueryMutation<
+    SoundEventAnnotation,
+    AxiosError,
+    SoundEventAnnotation
+  >({
+    mutationFn: (soundEventAnnotation) => api.soundEventAnnotations.undoResetToModel(soundEventAnnotation),
+    onSuccess: replaceSoundEvent,
+  });
+
   return {
     addSoundEventAnnotation,
     updateSoundEventAnnotation,
     removeSoundEventAnnotation,
     addTagToSoundEventAnnotation,
     removeTagFromSoundEventAnnotation,
+    resetSoundEventAnnotation,
+    undoResetSoundEventAnnotation,
   } as const;
 }
 

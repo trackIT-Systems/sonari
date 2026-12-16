@@ -27,6 +27,8 @@ __all__ = [
     "ResetResult",
     "model_user_ids",
     "reset_to_model",
+    "NothingToUndo",
+    "undo_reset",
 ]
 
 #: Tag keys the model writes; a reset removes human labels and rejections on these only.
@@ -268,3 +270,76 @@ async def reset_to_model(
     await history.save(session, pending, ctx, result.reset, reason=RESET)
     await session.flush()
     return result
+
+
+class NothingToUndo(Exception):
+    """The event has no reset to undo, or changed after it."""
+
+
+async def undo_reset(session: AsyncSession, event_id: int, user_id: UUID | None) -> None:
+    """Put a live event back to its state before its last reset; the caller commits.
+
+    Only while the reset is the event's latest change: the version the reset saved holds
+    the state before it (box, owner, box index, every link and feature). The undo is an
+    edit session of its own and keeps the state after the reset as a version.
+    """
+    latest = (
+        await session.execute(
+            select(Sea.id, Sea.version_reason, Sea.geometry_type, Sea.geometry, Sea.created_by_id)
+            .add_columns(Sea.detector_user_id, Sea.detector_run_id, Sea.detector_box_index)
+            .where(Sea.version_of_id == event_id, Sea.superseded_on.is_not(None))
+            .order_by(Sea.superseded_on.desc(), Sea.id.desc())
+            .limit(1)
+            .execution_options(**INCLUDE_VERSIONS)
+        )
+    ).one_or_none()
+    if latest is None or latest.version_reason != RESET:
+        raise NothingToUndo("This sound event changed after the reset, or was never reset.")
+
+    ctx = history.EditContext(user_id=user_id)
+    pending = await history.capture(session, [event_id], ctx)
+
+    await session.execute(delete(SeaTag).where(SeaTag.sound_event_annotation_id == event_id))
+    links = (
+        await session.execute(
+            select(*(getattr(SeaTag, column) for column in _TAG_COLUMNS)).where(
+                SeaTag.sound_event_annotation_id == latest.id
+            )
+        )
+    ).all()
+    if links:
+        await session.execute(
+            insert(SeaTag),
+            [{"sound_event_annotation_id": event_id, **dict(zip(_TAG_COLUMNS, link, strict=True))} for link in links],
+        )
+    await session.execute(delete(SeaFeature).where(SeaFeature.sound_event_annotation_id == event_id))
+    features = (
+        await session.execute(
+            select(SeaFeature.name, SeaFeature.value, SeaFeature.created_on).where(
+                SeaFeature.sound_event_annotation_id == latest.id
+            )
+        )
+    ).all()
+    if features:
+        await session.execute(
+            insert(SeaFeature),
+            [
+                {"sound_event_annotation_id": event_id, "name": name, "value": value, "created_on": created_on}
+                for name, value, created_on in features
+            ],
+        )
+    await session.execute(
+        update(Sea)
+        .where(Sea.id == event_id)
+        .values(
+            geometry_type=latest.geometry_type,
+            geometry=latest.geometry,
+            created_by_id=latest.created_by_id,
+            detector_user_id=latest.detector_user_id,
+            detector_run_id=latest.detector_run_id,
+            detector_box_index=latest.detector_box_index,
+        )
+        .execution_options(synchronize_session=False)
+    )
+    await history.save(session, pending, ctx, [event_id])
+    await session.flush()

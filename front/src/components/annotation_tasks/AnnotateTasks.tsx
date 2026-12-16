@@ -1144,6 +1144,11 @@ export default function AnnotateTasks({
                           tag,
                         })
                   }
+                  onReset={
+                    activeHistory?.wrapResetSoundEventAnnotation
+                      ? (annotation) => activeHistory.wrapResetSoundEventAnnotation!(annotation)
+                      : undefined
+                  }
                 />
               </div>
             )}

@@ -8,6 +8,8 @@ export type HistoryPatch =
   | { type: "updateGeometry"; token: SoundEventToken; from: Geometry; to: Geometry }
   | { type: "addSoundEventTag"; token: SoundEventToken; tag: Tag }
   | { type: "removeSoundEventTag"; token: SoundEventToken; tag: Tag }
+  | { type: "resetToModel"; token: SoundEventToken }
+  | { type: "undoResetToModel"; token: SoundEventToken }
   | { type: "addTaskTag"; tag: Tag }
   | { type: "removeTaskTag"; tag: Tag };
 

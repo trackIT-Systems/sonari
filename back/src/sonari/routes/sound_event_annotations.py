@@ -12,7 +12,7 @@ from sonari.routes.dependencies.settings import SonariSettings
 from sonari.routes.types import Limit, Offset
 from sonari.services import sound_event_history as history
 from sonari.services.label_resolution import default_stage, resolve_event_tags, use_stage
-from sonari.services.model_reset import reset_to_model
+from sonari.services.model_reset import NothingToUndo, reset_to_model, undo_reset
 
 __all__ = [
     "get_sound_event_annotations_router",
@@ -302,6 +302,29 @@ def get_sound_event_annotations_router(settings: SonariSettings) -> APIRouter:
         api.sound_event_annotations.forget_cached(result.reset)
         if result.reset:
             await api.annotation_projects.invalidate_species_counts_for_task(session, event.annotation_task_id)
+        await session.commit()
+        event = await api.sound_event_annotations.get(session, event.id, include_tags=True, include_features=True)
+        with use_stage(await default_stage(session, stage, event_id=event.id)):
+            return (await resolve_event_tags(session, [event]))[0]
+
+    @sound_event_annotations_router.post(
+        "/detail/reset/undo/",
+        response_model=schemas.SoundEventAnnotation,
+    )
+    async def undo_reset_annotation_to_model(
+        session: Session,
+        sound_event_annotation_id: int,
+        user: CurrentUser,
+        stage: schemas.Stage | None = None,
+    ):
+        """Undo the event's last reset to model label, while nothing changed after it."""
+        event = await api.sound_event_annotations.get(session, sound_event_annotation_id)
+        try:
+            await undo_reset(session, event.id, user.id)
+        except NothingToUndo as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+        api.sound_event_annotations.forget_cached([event.id])
+        await api.annotation_projects.invalidate_species_counts_for_task(session, event.annotation_task_id)
         await session.commit()
         event = await api.sound_event_annotations.get(session, event.id, include_tags=True, include_features=True)
         with use_stage(await default_stage(session, stage, event_id=event.id)):

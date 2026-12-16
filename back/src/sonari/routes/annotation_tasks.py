@@ -703,17 +703,19 @@ def get_annotation_tasks_router(settings: SonariSettings):
         session: Session,
         filter: Annotated[AnnotationTaskFilter, Depends(AnnotationTaskFilter)],  # type: ignore
         body: schemas.AnnotationTaskBulkTagSummary,
+        stage: schemas.Stage | None = None,
     ):
-        """Aggregate sound event tag counts for bulk replace UI."""
-        task_ids = await api.annotation_tasks.resolve_bulk_task_ids(
-            session,
-            filters=[filter],
-            annotation_task_ids=body.annotation_task_ids,
-        )
-        return await api.annotation_tasks.bulk_sound_event_tag_counts(
-            session,
-            task_ids=task_ids,
-        )
+        """Aggregate sound event tag counts for bulk replace UI, as ``stage`` shows them."""
+        with use_stage(await _filter_stage(session, stage, filter)):
+            task_ids = await api.annotation_tasks.resolve_bulk_task_ids(
+                session,
+                filters=[filter],
+                annotation_task_ids=body.annotation_task_ids,
+            )
+            return await api.annotation_tasks.bulk_sound_event_tag_counts(
+                session,
+                task_ids=task_ids,
+            )
 
     @annotation_tasks_router.post(
         "/bulk/sound_event_tags/replace/",
@@ -725,25 +727,29 @@ def get_annotation_tasks_router(settings: SonariSettings):
         edit: CurrentEdit,
         filter: Annotated[AnnotationTaskFilter, Depends(AnnotationTaskFilter)],  # type: ignore
         body: schemas.AnnotationTaskBulkReplaceSoundEventTags,
+        stage: schemas.Stage | None = None,
     ):
-        """Replace sound event annotation tags across many annotation tasks."""
-        task_ids = await api.annotation_tasks.resolve_bulk_task_ids(
-            session,
-            filters=[filter],
-            annotation_task_ids=body.annotation_task_ids,
-        )
-        result = await api.annotation_tasks.bulk_replace_sound_event_tags(
-            session,
-            task_ids=task_ids,
-            old_tag=body.old_tag,
-            new_tag=body.new_tag,
-            replace_all=body.replace_all,
-            add_to_tagged=body.add_to_tagged,
-            replace_group=body.replace_group,
-            user=user,
-            edit=edit,
-        )
-        return result
+        """Replace sound event annotation tags across many annotation tasks.
+
+        Works on the labels ``stage`` shows; removing a model label leaves a rejection (§8.8).
+        """
+        with use_stage(await _filter_stage(session, stage, filter)):
+            task_ids = await api.annotation_tasks.resolve_bulk_task_ids(
+                session,
+                filters=[filter],
+                annotation_task_ids=body.annotation_task_ids,
+            )
+            return await api.annotation_tasks.bulk_replace_sound_event_tags(
+                session,
+                task_ids=task_ids,
+                old_tag=body.old_tag,
+                new_tag=body.new_tag,
+                replace_all=body.replace_all,
+                add_to_tagged=body.add_to_tagged,
+                replace_group=body.replace_group,
+                user=user,
+                edit=edit,
+            )
 
     @annotation_tasks_router.post(
         "/bulk/sound_events/delete/",

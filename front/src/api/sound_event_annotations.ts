@@ -39,6 +39,7 @@ const DEFAULT_ENDPOINTS = {
   addTag: "/api/v1/sound_event_annotations/detail/tags/",
   removeTag: "/api/v1/sound_event_annotations/detail/tags/",
   resetToModel: "/api/v1/sound_event_annotations/detail/reset/",
+  undoResetToModel: "/api/v1/sound_event_annotations/detail/reset/undo/",
 };
 
 export function registerSoundEventAnnotationsAPI(
@@ -146,10 +147,26 @@ export function registerSoundEventAnnotationsAPI(
     return SoundEventAnnotationSchema.parse(response.data);
   }
 
+  /**
+   * Undo the event's last reset to model label. Fails with 409 when the event changed
+   * after the reset.
+   */
+  async function undoResetToModel(
+    soundEventAnnotation: SoundEventAnnotation,
+  ): Promise<SoundEventAnnotation> {
+    const response = await instance.post(
+      endpoints.undoResetToModel,
+      {},
+      { params: { sound_event_annotation_id: soundEventAnnotation.id } },
+    );
+    return SoundEventAnnotationSchema.parse(response.data);
+  }
+
   return {
     create,
     get: getSoundEventAnnotation,
     resetToModel,
+    undoResetToModel,
     update: updateSoundEventAnnotation,
     addTag,
     removeTag,

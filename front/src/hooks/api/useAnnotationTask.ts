@@ -143,7 +143,9 @@ export default function useAnnotationTask({
     updateSoundEventAnnotation,
     removeSoundEventAnnotation,
     addTagToSoundEventAnnotation,
-    removeTagFromSoundEventAnnotation
+    removeTagFromSoundEventAnnotation,
+    resetSoundEventAnnotation,
+    undoResetSoundEventAnnotation,
   } = useSoundEventMutations({getData: () => query.data, setData, client, onError})
 
   return {
@@ -160,5 +162,7 @@ export default function useAnnotationTask({
     removeSoundEventAnnotation,
     addTagToSoundEventAnnotation,
     removeTagFromSoundEventAnnotation,
+    resetSoundEventAnnotation,
+    undoResetSoundEventAnnotation,
   } as const;
 }
