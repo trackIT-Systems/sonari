@@ -38,6 +38,8 @@ const DEFAULT_ENDPOINTS = {
   delete: "/api/v1/sound_event_annotations/detail/",
   addTag: "/api/v1/sound_event_annotations/detail/tags/",
   removeTag: "/api/v1/sound_event_annotations/detail/tags/",
+  resetToModel: "/api/v1/sound_event_annotations/detail/reset/",
+  undoResetToModel: "/api/v1/sound_event_annotations/detail/reset/undo/",
 };
 
 export function registerSoundEventAnnotationsAPI(
@@ -130,10 +132,41 @@ export function registerSoundEventAnnotationsAPI(
     return SoundEventAnnotationSchema.parse(response.data);
   }
 
+  /**
+   * Hand the event back to the model (sonari#154): drop human labels and rejections on
+   * species, type and passes, and put a moved box back. Fails with 409 for a box a human drew.
+   */
+  async function resetToModel(
+    soundEventAnnotation: SoundEventAnnotation,
+  ): Promise<SoundEventAnnotation> {
+    const response = await instance.post(
+      endpoints.resetToModel,
+      {},
+      { params: { sound_event_annotation_id: soundEventAnnotation.id } },
+    );
+    return SoundEventAnnotationSchema.parse(response.data);
+  }
+
+  /**
+   * Undo the event's last reset to model label. Fails with 409 when the event changed
+   * after the reset.
+   */
+  async function undoResetToModel(
+    soundEventAnnotation: SoundEventAnnotation,
+  ): Promise<SoundEventAnnotation> {
+    const response = await instance.post(
+      endpoints.undoResetToModel,
+      {},
+      { params: { sound_event_annotation_id: soundEventAnnotation.id } },
+    );
+    return SoundEventAnnotationSchema.parse(response.data);
+  }
 
   return {
     create,
     get: getSoundEventAnnotation,
+    resetToModel,
+    undoResetToModel,
     update: updateSoundEventAnnotation,
     addTag,
     removeTag,

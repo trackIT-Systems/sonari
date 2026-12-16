@@ -5,7 +5,7 @@ import uuid
 import pytest
 from httpx import AsyncClient
 
-from sonari import api, schemas
+from sonari import api
 
 
 def _unique(prefix: str) -> str:
@@ -238,100 +238,13 @@ async def test_preset_crud_and_project_scope(auth_client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_merge_tags_moves_annotations_and_removes_duplicates(
-    auth_client: AsyncClient,
-    db_session,
-    test_annotation_project: schemas.AnnotationProject,
-    test_annotation_task: schemas.AnnotationTask,
-):
-    key = _unique("species")
-    target = {"key": key, "value": "Pipistrellus pipistrellus"}
-    typo = {"key": key, "value": "Pipistrelus pipistrellus"}
-    other = {"key": key, "value": "Pip. pipistrellus"}
-
-    for tag in (target, typo, other):
-        await _create_tag(auth_client, tag["key"], tag["value"])
-
-    # SEA 1 has only the typo; SEA 2 has both the target and the typo.
-    for tags in ([typo], [target, typo], [other]):
-        response = await auth_client.post(
-            "/api/v1/sound_event_annotations/",
-            params={"annotation_task_id": test_annotation_task.id},
-            json={"geometry": {"type": "TimeInterval", "coordinates": [0.1, 0.2]}, "tags": tags},
-        )
-        assert response.status_code in [200, 201], response.text
-
-    response = await auth_client.post(
-        "/api/v1/annotation_tasks/detail/tags/",
-        params={"annotation_task_id": test_annotation_task.id},
-        json=other,
-    )
-    assert response.status_code in [200, 201], response.text
-
-    details = {t["value"]: t for t in await _tag_detail(auth_client, key)}
-
-    preset = (
-        await auth_client.post(
-            "/api/v1/tags/presets/",
-            json={"name": _unique("preset"), "tag_ids": [details[typo["value"]]["id"]]},
-        )
-    ).json()
-
-    response = await auth_client.post(
-        "/api/v1/tags/merge/",
-        json={
-            "source_tag_ids": [details[typo["value"]]["id"], details[other["value"]]["id"]],
-            "target_tag_id": details[target["value"]]["id"],
-        },
-    )
-    assert response.status_code == 200, response.text
-    result = response.json()
-    assert result["merged_tags"] == 2
-    assert result["duplicates_removed"] == 1
-    assert result["sound_event_tags_moved"] == 2
-    assert result["task_tags_moved"] == 1
-    assert result["target"]["id"] == details[target["value"]]["id"]
-
-    remaining = await _tag_detail(auth_client, key)
-    assert [t["value"] for t in remaining] == [target["value"]]
-
-    response = await auth_client.get("/api/v1/tags/presets/")
-    merged_preset = next(p for p in response.json() if p["id"] == preset["id"])
-    assert [t["value"] for t in merged_preset["tags"]] == [target["value"]]
-
-    # The cached tag lookup no longer returns the deleted tag.
-    with pytest.raises(Exception):
-        await api.tags.get(db_session, (typo["key"], typo["value"]))
-
-
-@pytest.mark.asyncio
-async def test_merge_requires_a_distinct_source(auth_client: AsyncClient):
+async def test_non_superuser_can_manage_tags(auth_client: AsyncClient, test_user):
     key = _unique("species")
     await _create_tag(auth_client, key, "a")
-    [tag] = await _tag_detail(auth_client, key)
-    response = await auth_client.post(
-        "/api/v1/tags/merge/",
-        json={"source_tag_ids": [tag["id"]], "target_tag_id": tag["id"]},
-    )
-    assert response.status_code == 400
-
-
-@pytest.mark.asyncio
-async def test_non_superuser_can_manage_tags_but_not_merge(auth_client: AsyncClient, test_user):
-    key = _unique("species")
-    await _create_tag(auth_client, key, "a")
-    await _create_tag(auth_client, key, "b")
     tags = await _tag_detail(auth_client, key)
 
     test_user.is_superuser = False
     try:
-        response = await auth_client.post(
-            "/api/v1/tags/merge/",
-            json={"source_tag_ids": [tags[0]["id"]], "target_tag_id": tags[1]["id"]},
-        )
-        assert response.status_code == 403
-        assert len(await _tag_detail(auth_client, key)) == 2
-
         group = await auth_client.post("/api/v1/tags/groups/", json={"name": _unique("Moth")})
         assert group.status_code == 200, group.text
         response = await auth_client.post(
@@ -406,11 +319,6 @@ async def test_created_tag_is_linked_to_species_and_group(auth_client: AsyncClie
     [mbart] = [t for t in await _tag_detail(auth_client, key) if t["value"] == "Mbart"]
     assert mbart["species"]["scientific_name"] == "Myotis mystacinus/brandtii/davidii"
     assert mbart["group_id"] == groups["Bat"]["id"]
-
-    response = await auth_client.get("/api/v1/tags/species/duplicates/")
-    assert response.status_code == 200, response.text
-    blackbird = next(d for d in response.json() if d["species"]["scientific_name"] == "Turdus merula")
-    assert {t["value"] for t in blackbird["tags"] if t["key"] == key} == {"amsel", "Turdus merula"}
 
 
 @pytest.mark.asyncio
@@ -558,19 +466,3 @@ async def test_shortcuts_are_unique_and_movable(auth_client: AsyncClient):
 
     invalid = await auth_client.put("/api/v1/tags/shortcuts/", json={"shortcut": "a", "tag_id": ids["Ppip"]})
     assert invalid.status_code == 422
-
-
-@pytest.mark.asyncio
-async def test_merge_keeps_source_shortcut(auth_client: AsyncClient):
-    key = _unique("species")
-    for value in ["Myotis", "Myotis spec"]:
-        await _create_tag(auth_client, key, value)
-    ids = {t["value"]: t["id"] for t in await _tag_detail(auth_client, key)}
-    await _set_shortcut(auth_client, "7", ids["Myotis spec"])
-
-    response = await auth_client.post(
-        "/api/v1/tags/merge/",
-        json={"source_tag_ids": [ids["Myotis spec"]], "target_tag_id": ids["Myotis"]},
-    )
-    assert response.status_code == 200, response.text
-    assert response.json()["target"]["shortcut"] == "7"

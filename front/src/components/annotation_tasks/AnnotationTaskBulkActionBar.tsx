@@ -211,6 +211,7 @@ export default function AnnotationTaskBulkActionBar({
   bulkAddTag,
   bulkReplaceSoundEventTags,
   bulkDeleteSoundEventsByTag,
+  bulkResetToModel,
   progress,
   onStop,
   onClearSelection,
@@ -242,6 +243,8 @@ export default function AnnotationTaskBulkActionBar({
     annotation_task_ids?: number[];
     tag: Pick<Tag, "key" | "value">;
   }>;
+  /** Hand every sound event of the tasks back to the model (sonari#154). */
+  bulkResetToModel?: BulkMutation<{ annotation_task_ids?: number[] }>;
   /** Progress of a running bulk action that is sent in batches. */
   progress?: BulkProgress | null;
   /** Stop a running bulk action after the current batch. */
@@ -494,8 +497,25 @@ export default function AnnotationTaskBulkActionBar({
     [bulkDeleteSoundEventsByTag, onClearSelection, runWithConfirm, targetLabel, taskIds],
   );
 
+  const handleResetToModel = useCallback(() => {
+    if (bulkResetToModel == null) return;
+    runWithConfirm(
+      () => {
+        bulkResetToModel.mutate({ annotation_task_ids: taskIds });
+      },
+      {
+        title: "Reset to model labels?",
+        message: `Remove the species, type and pass labels people set on the sound events in ${targetLabel}, and show the model's labels again. Moved boxes go back to where the model drew them. Other tags stay. Each event keeps its previous state in its history.`,
+        confirmLabel: "Reset",
+        destructive: true,
+      },
+      true,
+    );
+  }, [bulkResetToModel, runWithConfirm, targetLabel, taskIds]);
+
   const isBusy =
     bulkAddBadge.isPending
+    || (bulkResetToModel?.isPending ?? false)
     || (bulkRemoveBadge?.isPending ?? false)
     || bulkAddTag.isPending
     || bulkReplaceSoundEventTags.isPending
@@ -807,6 +827,17 @@ export default function AnnotationTaskBulkActionBar({
             </>
           )}
         </Popover>
+        {bulkResetToModel && (
+          <Button
+            mode="outline"
+            variant="secondary"
+            disabled={isBusy}
+            onClick={handleResetToModel}
+            title="Remove the labels people set on species, type and passes, and show the model's again"
+          >
+            Reset to model labels
+          </Button>
+        )}
       </div>
 
       <DialogOverlay

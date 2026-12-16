@@ -6,7 +6,6 @@ import Button from "@/components/Button";
 import { Input } from "@/components/inputs";
 import Pagination from "@/components/lists/Pagination";
 import Tag from "@/components/tags/Tag";
-import MergeTagsDialog from "@/components/tags/management/MergeTagsDialog";
 import KeyboardKey from "@/components/KeyboardKey";
 import {
   SHORTCUT_KEYS,
@@ -177,13 +176,10 @@ function CreateTagForm({
 
 export default function TagsTab({
   groups,
-  canMerge,
   groupFilter,
   onGroupFilterChange,
 }: {
   groups: TagGroup[];
-  /** Whether the user may merge tags (administrators only). */
-  canMerge: boolean;
   groupFilter: GroupFilter;
   onGroupFilterChange: (filter: GroupFilter) => void;
 }) {
@@ -191,7 +187,6 @@ export default function TagsTab({
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sortBy, setSortBy] = useState("key");
   const [selected, setSelected] = useState<Map<number, TagDetail>>(new Map());
-  const [mergeOpen, setMergeOpen] = useState(false);
   const invalidate = useInvalidateTagQueries();
 
   useEffect(() => {
@@ -264,7 +259,6 @@ export default function TagsTab({
     }
   };
 
-  const selectedTags = Array.from(selected.values());
 
   return (
     <div className="flex flex-col gap-4">
@@ -332,17 +326,6 @@ export default function TagsTab({
               </option>
             ))}
           </select>
-          {canMerge && (
-            <Button
-              variant="danger"
-              mode="outline"
-              padding="px-3 py-1.5"
-              disabled={selected.size < 2}
-              onClick={() => setMergeOpen(true)}
-            >
-              Merge…
-            </Button>
-          )}
           <Button
             mode="text"
             variant="secondary"
@@ -440,16 +423,6 @@ export default function TagsTab({
         </table>
       </div>
       {pagination.numPages > 1 && <Pagination {...pagination} />}
-
-      <MergeTagsDialog
-        tags={selectedTags}
-        isOpen={mergeOpen}
-        onClose={() => setMergeOpen(false)}
-        onMerged={() => {
-          setSelected(new Map());
-          invalidate();
-        }}
-      />
     </div>
   );
 }

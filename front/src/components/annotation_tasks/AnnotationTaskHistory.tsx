@@ -154,6 +154,7 @@ export default function AnnotationTaskHistory({
                     <div className="text-stone-400">
                       {step.time != null ? timeFormat.format(step.time) : ""}
                       {step.username ? ` · ${step.username}` : ""}
+                      {step.reset ? " · reset to model label" : ""}
                     </div>
                     <ul className="flex flex-col gap-0.5">
                       {changes.map((change, i) => (
@@ -179,6 +180,7 @@ function stepLabel(step: TimelineStep, isNow: boolean): string {
   const parts = [
     step.time != null ? timeFormat.format(step.time) : null,
     step.username,
+    step.reset ? "reset to model label" : null,
   ].filter(Boolean);
   const label = parts.join(" · ");
   return isNow ? (label ? `Now (last edit: ${label})` : "Now") : `After edit: ${label}`;

@@ -1,13 +1,16 @@
 """Python API for sound event annotations."""
 
+from typing import Iterable
+
 from soundevent import Geometry
-from sqlalchemy import and_, delete
+from sqlalchemy import and_, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sonari import exceptions, models, schemas
 from sonari.api import common
 from sonari.core.call_levels import CALL_LEVEL_FEATURE_NAMES
 from sonari.api.common import BaseAPI
+from sonari.services.label_resolution import HUMAN, MODEL_USERNAMES, REJECTED
 
 __all__ = [
     "CONFIDENCE_FEATURE_NAMES",
@@ -19,6 +22,23 @@ __all__ = [
 # Only these service users may keep ML confidence features after tag edits.
 ML_CONFIDENCE_USERNAMES = frozenset({"birdedge", "yolobat"})
 CONFIDENCE_FEATURE_NAMES = ("detection_confidence", "species_confidence")
+
+
+#: Keys whose labels × deletes instead of rejecting: pass ids hold within one revision only.
+NO_REJECTION_KEYS = frozenset({"pass", "pass_state"})
+
+
+async def _model_user_ids(session: AsyncSession) -> set:
+    return set(await session.scalars(select(models.User.id).where(models.User.username.in_(MODEL_USERNAMES))))
+
+
+def _is_model(link, model_ids: set) -> bool:
+    """Tell whether a link is a model label: by a model user, in a stage (NULL for old detector links)."""
+    return link.created_by_id in model_ids and link.source_class not in (HUMAN, REJECTED)
+
+
+def _is_human(link, model_ids: set) -> bool:
+    return link.source_class == HUMAN or (link.source_class is None and link.created_by_id not in model_ids)
 
 
 class SoundEventAnnotationAPI(
@@ -166,12 +186,18 @@ class SoundEventAnnotationAPI(
         schemas.SoundEventAnnotation
             The updated annotation.
         """
+        from sonari.services.sound_event_history import geometry_bounds
+
+        # A moved or resized box is the user's: revisions no longer find it (§8.8).
+        moved = geometry_bounds(sound_event_annotation.geometry) != geometry_bounds(geometry)
+        box_index = {"detector_box_index": None} if moved else {}
         await common.update_object(
             session,
             models.SoundEventAnnotation,
             condition=models.SoundEventAnnotation.id == sound_event_annotation.id,
             geometry_type=geometry.type,
             geometry=geometry,
+            **box_index,
         )
 
         # Call levels were measured inside the old box.
@@ -182,7 +208,7 @@ class SoundEventAnnotationAPI(
             )
         )
 
-        update = dict(geometry_type=geometry.type, geometry=geometry)
+        update = dict(geometry_type=geometry.type, geometry=geometry, **box_index)
         if sound_event_annotation.features is not None:
             update["features"] = [
                 f for f in sound_event_annotation.features if f.name not in CALL_LEVEL_FEATURE_NAMES
@@ -326,19 +352,49 @@ class SoundEventAnnotationAPI(
         tag: schemas.Tag,
         user: schemas.SimpleUser | None = None,
     ) -> schemas.SoundEventAnnotation:
-        """Add a tag to a sound event annotation."""
+        """Add a tag to a sound event annotation.
+
+        Writes a human link, which wins over the model's labels of its key (§8.8). A tag
+        the event already has as a human link is refused. A tag the user rejected earlier
+        has its rejection deleted instead, so the model's label of that tag shows again.
+        """
         user_id = user.id if user else None
-        
+
         # Load relationships needed for mark_as_edited_by_user after tag changes.
         if obj.tags is None or obj.features is None:
             obj = await self.get(session, obj.id, include_tags=True, include_features=True)
-        
+
         # Safety check: even after eager loading, tags might still be None in edge cases
         existing_tags = obj.tags if obj.tags is not None else []
-        
-        for t in existing_tags:
-            if t.key == tag.key and t.value == tag.value:
-                raise exceptions.DuplicateObjectError(f"Tag {tag} already exists in annotation {obj}.")
+
+        links = (
+            await session.execute(
+                select(
+                    models.SoundEventAnnotationTag.id,
+                    models.SoundEventAnnotationTag.created_by_id,
+                    models.SoundEventAnnotationTag.source_class,
+                ).where(
+                    models.SoundEventAnnotationTag.sound_event_annotation_id == obj.id,
+                    models.SoundEventAnnotationTag.tag_id == tag.id,
+                )
+            )
+        ).all()
+        model_ids = await _model_user_ids(session)
+        rejections = [link.id for link in links if link.source_class == REJECTED]
+        if rejections and any(_is_model(link, model_ids) for link in links):
+            await session.execute(
+                delete(models.SoundEventAnnotationTag).where(models.SoundEventAnnotationTag.id.in_(rejections))
+            )
+            return obj
+        if any(
+            _is_human(link, model_ids) or (link.created_by_id == user_id and link.source_class is None)
+            for link in links
+        ):
+            raise exceptions.DuplicateObjectError(f"Tag {tag} already exists in annotation {obj}.")
+        if rejections:
+            await session.execute(
+                delete(models.SoundEventAnnotationTag).where(models.SoundEventAnnotationTag.id.in_(rejections))
+            )
 
         await common.create_object(
             session,
@@ -348,14 +404,8 @@ class SoundEventAnnotationAPI(
             created_by_id=user_id,
         )
 
-        obj = obj.model_copy(
-            update=dict(
-                tags=[
-                    tag,
-                    *existing_tags,
-                ],
-            )
-        )
+        if not any(t.key == tag.key and t.value == tag.value for t in existing_tags):
+            obj = obj.model_copy(update=dict(tags=[tag, *existing_tags]))
         self._update_cache(obj)
         return obj
 
@@ -364,8 +414,16 @@ class SoundEventAnnotationAPI(
         session: AsyncSession,
         obj: schemas.SoundEventAnnotation,
         tag: schemas.Tag,
+        user: schemas.SimpleUser | None = None,
     ) -> schemas.SoundEventAnnotation:
-        """Remove a tag from a sound event annotation."""
+        """Remove a tag from a sound event annotation (× on a label, §8.8).
+
+        If the model wrote the tag and a user removes it, the model links stay and a
+        rejection hides them in every stage, also when a later revision writes them again.
+        The user's own human links of the tag are deleted. ``pass:`` and ``pass_state:``
+        labels never get a rejection (pass ids hold within one revision only); they and
+        tags with human links only are deleted as before.
+        """
         if obj.tags is None or obj.features is None:
             obj = await self.get(session, obj.id, include_tags=True, include_features=True)
 
@@ -374,6 +432,44 @@ class SoundEventAnnotationAPI(
                 break
         else:
             raise exceptions.NotFoundError(f"Tag {tag} does not exist in annotation {obj}.")
+
+        links = (
+            await session.execute(
+                select(
+                    models.SoundEventAnnotationTag.id,
+                    models.SoundEventAnnotationTag.created_by_id,
+                    models.SoundEventAnnotationTag.source_class,
+                ).where(
+                    models.SoundEventAnnotationTag.sound_event_annotation_id == obj.id,
+                    models.SoundEventAnnotationTag.tag_id == tag.id,
+                )
+            )
+        ).all()
+        model_ids = await _model_user_ids(session)
+        rejects = (
+            user is not None
+            and user.username not in MODEL_USERNAMES
+            and tag.key not in NO_REJECTION_KEYS
+            and any(_is_model(link, model_ids) for link in links)
+        )
+        if rejects:
+            human = [link.id for link in links if _is_human(link, model_ids)]
+            if human:
+                await session.execute(
+                    delete(models.SoundEventAnnotationTag).where(models.SoundEventAnnotationTag.id.in_(human))
+                )
+            if not any(link.source_class == REJECTED for link in links):
+                await common.create_object(
+                    session,
+                    models.SoundEventAnnotationTag,
+                    sound_event_annotation_id=obj.id,
+                    tag_id=tag.id,
+                    created_by_id=user.id,
+                    source_class=REJECTED,
+                )
+            # The model links stay, so the tag stays among the event's raw tags.
+            self._update_cache(obj)
+            return obj
 
         await common.delete_object(
             session,
@@ -392,5 +488,12 @@ class SoundEventAnnotationAPI(
         self._update_cache(obj)
         return obj
 
+    def forget_cached(self, event_ids: Iterable[int]) -> None:
+        """Drop events changed by set-based SQL from the object cache."""
+        cache = self._cache
+        if cache is None:
+            return
+        for event_id in event_ids:
+            cache.pop((self._model.__name__, event_id), None)
 
 sound_event_annotations = SoundEventAnnotationAPI()

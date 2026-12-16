@@ -25,6 +25,8 @@ export type HistoryExecutor = {
     soundEventAnnotation: SoundEventAnnotation;
     tag: Tag;
   }) => Promise<SoundEventAnnotation>;
+  resetToModel: (annotation: SoundEventAnnotation) => Promise<SoundEventAnnotation>;
+  undoResetToModel: (annotation: SoundEventAnnotation) => Promise<SoundEventAnnotation>;
   addTaskTag: (tag: Tag) => Promise<unknown>;
   removeTaskTag: (tag: Tag) => Promise<unknown>;
   getServerId: (token: SoundEventToken) => number | undefined;
@@ -102,6 +104,14 @@ export async function applyHistoryPatch(
         soundEventAnnotation: annotation,
         tag: patch.tag,
       });
+      executor.setServerId(patch.token, updated.id, updated);
+      return undefined;
+    }
+    case "resetToModel":
+    case "undoResetToModel": {
+      const annotation = soundEventForToken(executor, patch.token);
+      const run = patch.type === "resetToModel" ? executor.resetToModel : executor.undoResetToModel;
+      const updated = await run(annotation);
       executor.setServerId(patch.token, updated.id, updated);
       return undefined;
     }

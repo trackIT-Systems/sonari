@@ -1715,6 +1715,61 @@ class AnnotationTaskAPI(
             failures=failures,
         )
 
+    async def bulk_reset_sound_events_to_model(
+        self,
+        session: AsyncSession,
+        *,
+        task_ids: list[int],
+        user: schemas.SimpleUser,
+    ) -> schemas.AnnotationTaskBulkResult:
+        """Reset every sound event of the tasks to its model labels (sonari#154, §8.9).
+
+        ``sound_events_skipped`` counts events without a model state to go back to (boxes
+        drawn by a human); events the model already owns are not counted.
+        """
+        from sonari.api.sound_event_annotations import sound_event_annotations
+        from sonari.services.model_reset import reset_to_model
+
+        tasks_updated = 0
+        sound_events_reset = 0
+        sound_events_skipped = 0
+        failures: list[schemas.AnnotationTaskBulkFailure] = []
+
+        for chunk_start in range(0, len(task_ids), _BULK_CHUNK_SIZE):
+            chunk = task_ids[chunk_start : chunk_start + _BULK_CHUNK_SIZE]
+            try:
+                rows = (
+                    await session.execute(
+                        select(models.SoundEventAnnotation.id, models.SoundEventAnnotation.annotation_task_id).where(
+                            models.SoundEventAnnotation.annotation_task_id.in_(chunk)
+                        )
+                    )
+                ).all()
+                task_of = {event_id: task_id for event_id, task_id in rows}
+                result = await reset_to_model(session, list(task_of), user.id)
+                changed_tasks = sorted({task_of[event_id] for event_id in result.reset})
+                if changed_tasks:
+                    await invalidate_species_counts_for_tasks(session, changed_tasks)
+                await session.commit()
+                sound_event_annotations.forget_cached(result.reset)
+                tasks_updated += len(changed_tasks)
+                sound_events_reset += len(result.reset)
+                sound_events_skipped += len(result.unavailable)
+            except Exception as exc:  # noqa: BLE001
+                await session.rollback()
+                message = str(exc)
+                for task_id in chunk:
+                    failures.append(schemas.AnnotationTaskBulkFailure(annotation_task_id=task_id, message=message))
+
+        return schemas.AnnotationTaskBulkResult(
+            tasks_targeted=len(task_ids),
+            tasks_updated=tasks_updated,
+            tasks_skipped=len(task_ids) - tasks_updated - len(failures),
+            sound_events_updated=sound_events_reset,
+            sound_events_skipped=sound_events_skipped,
+            failures=failures,
+        )
+
 
 annotation_tasks = AnnotationTaskAPI()
 

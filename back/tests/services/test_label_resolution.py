@@ -5,7 +5,7 @@ import uuid
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import insert, select
+from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sonari import api, models, schemas
@@ -388,3 +388,85 @@ async def test_tag_filters_run_without_jit_and_other_queries_keep_it(db_session:
     assert [statements[i] for i in jit] == ["SET LOCAL jit = off", "SET LOCAL jit TO DEFAULT"]
     assert "effective_link" in statements[jit[0] + 1]
     assert len(statements) == jit[1] + 3  # SHOW jit and the tag query run after the reset
+
+
+# --- Markers and the stage switch (sonari#152) -----------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_payloads_mark_where_a_label_differs_or_a_human_overrides(auth_client: AsyncClient, scene: Scene):
+    async def sources(stage: str) -> dict[int, dict[str, tuple[str, bool, bool]]]:
+        events = await _task_events(auth_client, scene.task.id, stage)
+        return {
+            event_id: {
+                scene.names([s["value"]]).pop(): (s["source_class"], s["differs_from_detector"], s["overrides_model"])
+                for s in event["tag_sources"]
+            }
+            for event_id, event in events.items()
+        }
+
+    detector = await sources("detector")
+    assert detector[scene.three] == {"A": ("detector", False, False)}
+    assert detector[scene.old] == {"A": ("detector", False, False)}
+    # D replaces the model's species labels in every stage.
+    assert detector[scene.human_label] == {"D": ("human", False, True)}
+
+    species_list = await sources("species_list")
+    assert species_list[scene.three] == {"B": ("species_list", True, False)}
+    # B is rejected, so the detector label shows again, unmarked.
+    assert species_list[scene.rejected] == {"A": ("detector", False, False)}
+
+    passes = await sources("passes")
+    assert passes[scene.three]["C"] == ("passes", True, False)
+    assert passes[scene.three]["p1"] == ("passes", False, False)
+    assert passes[scene.human_label] == {"D": ("human", False, True)}
+
+
+@pytest.mark.asyncio
+async def test_payloads_name_the_revision_of_a_model_label(auth_client: AsyncClient, scene: Scene):
+    # Pass ids only hold within one revision, so the frontend groups passes by it (§8.5).
+    revision = models.PostprocessRevision(
+        ecohub_run_id=int(uuid.uuid4().int % 10**9), ecohub_revision_id=None, trigger="analyze"
+    )
+    scene.session.add(revision)
+    await scene.session.flush()
+    await scene.session.execute(
+        update(models.SoundEventAnnotationTag)
+        .where(
+            models.SoundEventAnnotationTag.sound_event_annotation_id == scene.three,
+            models.SoundEventAnnotationTag.tag_id == scene.tags["p1"].id,
+        )
+        .values(postprocess_revision_id=revision.id)
+    )
+    await scene.session.commit()
+
+    events = await _task_events(auth_client, scene.task.id, "passes")
+    revisions = {scene.names([s["value"]]).pop(): s["revision_id"] for s in events[scene.three]["tag_sources"]}
+    assert revisions["p1"] == revision.id
+    assert revisions["C"] is None
+
+
+@pytest.mark.asyncio
+async def test_the_project_has_stages_once_an_event_carries_staged_labels(auth_client: AsyncClient, scene: Scene):
+    from sonari.cache import invalidate_cache
+
+    project_id = scene.task.annotation_project_id
+    key = f"project_has_stages:{project_id}"
+
+    async def has_stages() -> bool:
+        response = await auth_client.get(
+            "/api/v1/annotation_projects/detail/", params={"annotation_project_id": project_id}
+        )
+        assert response.status_code == 200, response.text
+        return response.json()["has_stages"]
+
+    # Staged links alone don't count: only events written per stage carry a box index.
+    invalidate_cache(key)
+    assert not await has_stages()
+
+    event = await scene.session.get(models.SoundEventAnnotation, scene.three)
+    event.detector_box_index = 0
+    await scene.session.commit()
+    invalidate_cache(key)
+    assert await has_stages()
+    invalidate_cache(key)

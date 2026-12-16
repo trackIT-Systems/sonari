@@ -15,6 +15,7 @@ function mutation() {
 function renderBar(props: { targetMode: "selected" | "filter_all"; selectedTaskIds?: number[] }) {
   const bulkAddBadge = mutation();
   const bulkRemoveBadge = mutation();
+  const bulkResetToModel = mutation();
   render(
     <AnnotationTaskBulkActionBar
       targetMode={props.targetMode}
@@ -27,10 +28,11 @@ function renderBar(props: { targetMode: "selected" | "filter_all"; selectedTaskI
       bulkAddTag={mutation()}
       bulkReplaceSoundEventTags={mutation()}
       bulkDeleteSoundEventsByTag={mutation()}
+      bulkResetToModel={bulkResetToModel}
       onClearSelection={() => {}}
     />,
   );
-  return { bulkAddBadge, bulkRemoveBadge };
+  return { bulkAddBadge, bulkRemoveBadge, bulkResetToModel };
 }
 
 describe("AnnotationTaskBulkActionBar confirmation", () => {
@@ -108,5 +110,24 @@ describe("AnnotationTaskBulkActionBar status removal", () => {
       ),
     ).toBeTruthy();
     expect(bulkRemoveBadge.mutate).not.toHaveBeenCalled();
+  });
+});
+
+describe("AnnotationTaskBulkActionBar reset to model labels", () => {
+  afterEach(cleanup);
+
+  it("always asks before resetting, also for a small selection", async () => {
+    const { bulkResetToModel } = renderBar({ targetMode: "selected", selectedTaskIds: [1, 2] });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Reset to model labels" }));
+    });
+    expect(bulkResetToModel.mutate).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Number of tasks"), { target: { value: "2" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    });
+    expect(bulkResetToModel.mutate).toHaveBeenCalledWith({ annotation_task_ids: [1, 2] });
   });
 });

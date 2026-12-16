@@ -80,6 +80,28 @@ describe("sound event timeline", () => {
     ]);
   });
 
+  it("marks the session that reset events to their model labels", () => {
+    const current = [event(10, [1, 1000, 2, 2000], ["Ppip"])];
+    const steps = buildTimeline(
+      current,
+      history(
+        [
+          version(10, [1, 1000, 2, 2000], ["Ppip"], { superseded_edit_id: "a", superseded_on: at(1) }),
+          version(10, [1, 1000, 2, 2000], ["Pnat"], {
+            edit_id: "a",
+            superseded_edit_id: "b",
+            superseded_on: at(5),
+            version_reason: "reset",
+          }),
+        ],
+        [live(10, "b")],
+      ),
+    );
+
+    expect(steps.map((s) => s.reset)).toEqual([false, false, true]);
+    expect(values(steps[1], 10)).toEqual(["Pnat"]);
+  });
+
   it("adds events from the session that created them and drops deleted ones", () => {
     const current = [event(20, [3, 500, 4, 900], ["Myotis"])];
     const steps = buildTimeline(

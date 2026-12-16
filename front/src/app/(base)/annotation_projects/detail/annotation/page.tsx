@@ -77,6 +77,8 @@ export default function Page() {
     addSoundEventAnnotation,
     removeSoundEventAnnotation,
     updateSoundEventAnnotation,
+    resetSoundEventAnnotation,
+    undoResetSoundEventAnnotation,
   } = annotationTaskQuery;
 
   const parsedSourceTaskId = sourceAnnotationTaskID
@@ -100,6 +102,8 @@ export default function Page() {
     updateSoundEventAnnotation: sourceUpdateSoundEventAnnotation,
     addTagToSoundEventAnnotation: sourceAddTagToSoundEventAnnotation,
     removeTagFromSoundEventAnnotation: sourceRemoveTagFromSoundEventAnnotation,
+    resetSoundEventAnnotation: sourceResetSoundEventAnnotation,
+    undoResetSoundEventAnnotation: sourceUndoResetSoundEventAnnotation,
   } = sourceAnnotationTaskQuery;
 
   const currentHistoryMutations = useMemo(
@@ -120,6 +124,10 @@ export default function Page() {
         soundEventAnnotation: SoundEventAnnotation;
         tag: Tag;
       }) => removeTagFromSoundEventAnnotation.mutateAsync(params),
+      resetSoundEventAnnotation: (annotation: SoundEventAnnotation) =>
+        resetSoundEventAnnotation.mutateAsync(annotation),
+      undoResetSoundEventAnnotation: (annotation: SoundEventAnnotation) =>
+        undoResetSoundEventAnnotation.mutateAsync(annotation),
       addTaskTag: (tag: Tag) => addTag.mutateAsync(tag),
       removeTaskTag: (tag: Tag) => removeTag.mutateAsync(tag),
     }),
@@ -129,6 +137,8 @@ export default function Page() {
       updateSoundEventAnnotation,
       addTagToSoundEventAnnotation,
       removeTagFromSoundEventAnnotation,
+      resetSoundEventAnnotation,
+      undoResetSoundEventAnnotation,
       addTag,
       removeTag,
     ],
@@ -152,6 +162,10 @@ export default function Page() {
         soundEventAnnotation: SoundEventAnnotation;
         tag: Tag;
       }) => sourceRemoveTagFromSoundEventAnnotation.mutateAsync(params),
+      resetSoundEventAnnotation: (annotation: SoundEventAnnotation) =>
+        sourceResetSoundEventAnnotation.mutateAsync(annotation),
+      undoResetSoundEventAnnotation: (annotation: SoundEventAnnotation) =>
+        sourceUndoResetSoundEventAnnotation.mutateAsync(annotation),
       addTaskTag: async () => undefined,
       removeTaskTag: async () => undefined,
     }),
@@ -161,6 +175,8 @@ export default function Page() {
       sourceUpdateSoundEventAnnotation,
       sourceAddTagToSoundEventAnnotation,
       sourceRemoveTagFromSoundEventAnnotation,
+      sourceResetSoundEventAnnotation,
+      sourceUndoResetSoundEventAnnotation,
     ],
   );
 

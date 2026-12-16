@@ -56,6 +56,9 @@ SeaFeature = models.SoundEventAnnotationFeature
 EDITED = "edited"
 DELETED = "deleted"
 GUANO = "guano"
+RESET = "reset"
+#: ``source_class`` of a rejection (× on a model label); see ``services.label_resolution``.
+REJECTED = "rejected"
 
 # Confidence features as ecohub writes them: "<prefix>:<tag value>", or the bare prefix
 # in older single-species imports.
@@ -367,6 +370,8 @@ async def get_task_history(session: AsyncSession, annotation_task_id: int) -> sc
         features = {f.name: f.value for f in version.features}
         # The link's confidence (sonari#150), else the feature of a row written before.
         linked = link_confidences(version.tag_links)
+        # A rejected model label didn't show (§8.8).
+        rejected = {link.tag_id for link in version.tag_links if link.source_class == REJECTED}
         return schemas.SoundEventVersion(
             id=version.id,
             version_of_id=version.version_of_id,
@@ -380,6 +385,7 @@ async def get_task_history(session: AsyncSession, annotation_task_id: int) -> sc
                     confidence=linked[tag.id] if tag.id in linked else confidence_for(features, tag.value),
                 )
                 for tag in sorted(version.tags, key=lambda t: (t.key, t.value))
+                if tag.id not in rejected
             ],
             created_by_id=version.created_by_id,
             created_by_username=usernames.get(version.created_by_id),

@@ -44,6 +44,12 @@ export type AnnotationHistoryMutations = {
     soundEventAnnotation: SoundEventAnnotation;
     tag: Tag;
   }) => Promise<SoundEventAnnotation>;
+  resetSoundEventAnnotation: (
+    annotation: SoundEventAnnotation,
+  ) => Promise<SoundEventAnnotation>;
+  undoResetSoundEventAnnotation: (
+    annotation: SoundEventAnnotation,
+  ) => Promise<SoundEventAnnotation>;
   addTaskTag: (tag: Tag) => Promise<unknown>;
   removeTaskTag: (tag: Tag) => Promise<unknown>;
 };
@@ -185,6 +191,8 @@ export default function useAnnotationHistory({
       updateSoundEvent: m.updateSoundEventAnnotation,
       addSoundEventTag: m.addTagToSoundEventAnnotation,
       removeSoundEventTag: m.removeTagFromSoundEventAnnotation,
+      resetToModel: m.resetSoundEventAnnotation,
+      undoResetToModel: m.undoResetSoundEventAnnotation,
       addTaskTag: m.addTaskTag,
       removeTaskTag: m.removeTaskTag,
       getServerId,
@@ -317,6 +325,18 @@ export default function useAnnotationHistory({
     [ensureTokenForSoundEvent, recordPatch, setServerId],
   );
 
+  const wrapResetSoundEventAnnotation = useCallback(
+    async (annotation: SoundEventAnnotation) => {
+      const token = ensureTokenForSoundEvent(annotation);
+      const result =
+        await mutationsRef.current.resetSoundEventAnnotation(annotation);
+      setServerId(token, result.id, result);
+      recordPatch({ type: "resetToModel", token });
+      return result;
+    },
+    [ensureTokenForSoundEvent, recordPatch, setServerId],
+  );
+
   const wrapAddTaskTag = useCallback(
     async (tag: Tag) => {
       const result = await mutationsRef.current.addTaskTag(tag);
@@ -354,6 +374,7 @@ export default function useAnnotationHistory({
       wrapUpdateSoundEventAnnotation,
       wrapAddTagToSoundEventAnnotation,
       wrapRemoveTagFromSoundEventAnnotation,
+      wrapResetSoundEventAnnotation,
       wrapAddTaskTag,
       wrapRemoveTaskTag,
     }),
@@ -370,6 +391,7 @@ export default function useAnnotationHistory({
       wrapUpdateSoundEventAnnotation,
       wrapAddTagToSoundEventAnnotation,
       wrapRemoveTagFromSoundEventAnnotation,
+      wrapResetSoundEventAnnotation,
       wrapAddTaskTag,
       wrapRemoveTaskTag,
     ],

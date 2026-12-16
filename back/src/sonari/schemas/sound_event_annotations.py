@@ -22,6 +22,7 @@ __all__ = [
     "SoundEventAnnotationTag",
     "SoundEventAnnotationUpdate",
     "TagConfidence",
+    "TagSource",
 ]
 
 
@@ -35,6 +36,21 @@ class TagConfidence(BaseModel):
     key: str
     value: str
     confidence: float
+
+
+class TagSource(BaseModel):
+    """Where a tag that shows on a sound event comes from (sonari#152)."""
+
+    key: str
+    value: str
+    source_class: SourceClass
+    """Stage of the model label, or ``human``."""
+    differs_from_detector: bool = False
+    """A species-list or pass label that differs from the detector label of its key."""
+    overrides_model: bool = False
+    """A human label that hides a model label of its key."""
+    revision_id: int | None = None
+    """The postprocess revision that wrote the model label; passes group by it (§8.5)."""
 
 
 class SoundEventAnnotationTag(BaseModel):
@@ -128,6 +144,9 @@ class SoundEventAnnotation(BaseSchema):
     no_pass: bool = False
     """Stage ``passes``, and the event's species label comes from the species list: the
     event is in no pass."""
+
+    tag_sources: list[TagSource] = Field(default_factory=list)
+    """Stage and markers of each shown tag, in the order of ``tags`` (read endpoints)."""
 
     tag_confidences: list[TagConfidence] = Field(default_factory=list)
     """Confidence of the shown tags whose link carries one (written since sonari#150).

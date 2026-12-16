@@ -5,6 +5,7 @@ import { GetManySchema, Page } from "@/api/common";
 import { AnnotationProjectSchema, ProjectTagScopeSchema } from "@/schemas";
 
 import type { AnnotationProject, ProjectTagScope, TagScope } from "@/types";
+import type { Stage } from "@/utils/stage";
 
 const AnnotationProjectProgressSchema = z.object({
   total: z.number(),
@@ -178,6 +179,7 @@ export type AnnotationProjectUpdate = {
   tag_scope?: TagScope;
   tag_group_id?: number | null;
   tag_preset_id?: number | null;
+  default_stage?: Stage;
 };
 
 const DEFAULT_ENDPOINTS = {

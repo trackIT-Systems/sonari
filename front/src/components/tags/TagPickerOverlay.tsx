@@ -1,12 +1,12 @@
 import classNames from "classnames";
-import Fuse from "fuse.js";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import Button from "@/components/Button";
 import TagComponent, { getTagKey } from "@/components/tags/Tag";
 
 import type { Tag } from "@/types";
-import { useTagSearchText } from "@/components/tags/SpeciesDisplayContext";
+import { useTagSearch } from "@/components/tags/SpeciesDisplayContext";
+import TagMatchHint from "@/components/tags/TagMatchHint";
 
 export type TagOption = { tag: Tag; count: number };
 
@@ -85,19 +85,11 @@ export default function TagPickerOverlay({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const searchText = useTagSearchText();
-  // A bat is found by its code and every name, whatever the user's display.
-  const fuse = useMemo(
-    () =>
-      new Fuse(options, {
-        keys: ["tag.key", { name: "names", getFn: (option) => searchText(option.tag) }],
-        threshold: 0.3,
-      }),
-    [options, searchText],
-  );
+  // A species tag is found by every name of its species, whatever the user's display.
+  const search = useTagSearch();
   const filtered = useMemo(
-    () => (query ? fuse.search(query).map((result) => result.item) : options),
-    [query, fuse, options],
+    () => (query ? search.rank(query, options, (option) => option.tag) : options),
+    [query, search, options],
   );
 
   useEffect(() => setActive(0), [query, options]);
@@ -166,7 +158,9 @@ export default function TagPickerOverlay({
                 index === active && "bg-stone-200 text-emerald-600 dark:bg-stone-800 dark:text-emerald-500",
               )}
             >
-              <TagComponent tag={option.tag} count={option.count} onClose={() => {}} />
+              <TagMatchHint name={query ? search.hint(query, option.tag) : null}>
+                <TagComponent tag={option.tag} count={option.count} onClose={() => {}} />
+              </TagMatchHint>
             </li>
           ))}
         </ul>

@@ -3,7 +3,10 @@ import { H4 } from "@/components/Headings";
 import { PreviousIcon, NextIcon } from "@/components/icons";
 import {
   formatPassLabel,
+  formatPassState,
   getPassContext,
+  getPassState,
+  isNoPass,
 } from "@/utils/passes";
 
 import type { SoundEventAnnotation } from "@/types";
@@ -33,8 +36,22 @@ export default function PassContext({
     allSoundEventAnnotations,
   );
 
+  const passState = getPassState(soundEventAnnotation.tags);
+
   if (passContext == null) {
-    return null;
+    if (!isNoPass(soundEventAnnotation)) {
+      return null;
+    }
+    return (
+      <div className="flex min-w-0 flex-col gap-1 rounded-md border border-dashed border-stone-300 p-3 text-center dark:border-stone-600">
+        <H4 className="leading-tight">No pass</H4>
+        <div className="text-sm text-stone-600 dark:text-stone-300">
+          {passState != null
+            ? `${formatPassState(passState)}, not part of a pass`
+            : "This call belongs to no pass."}
+        </div>
+      </div>
+    );
   }
 
   const { passTag, events, index, total } = passContext;
@@ -46,6 +63,11 @@ export default function PassContext({
       <H4 className="text-center leading-tight">
         Pass {formatPassLabel(passTag)}
       </H4>
+      {passState != null && (
+        <div className="text-center text-sm font-medium text-stone-700 dark:text-stone-200">
+          {formatPassState(passState)}
+        </div>
+      )}
       <div className="text-center text-sm text-stone-600 dark:text-stone-300">
         Event {index + 1} of {total}
       </div>

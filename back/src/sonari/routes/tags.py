@@ -5,22 +5,17 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException
 
 from sonari import api, schemas
-from sonari.filters.tags import TagFilter
+from sonari.filters.tags import TagFilter, search_order
 from sonari.routes.dependencies import CurrentUser, Session
 from sonari.routes.dependencies.auth import create_authenticated_router
 from sonari.routes.types import Limit, Offset
 from sonari.services.label_resolution import default_stage, use_stage
 from sonari.utils.bat_groups import bat_group_species
-from sonari.utils.species_catalog import bat_species_names
+from sonari.utils.species_catalog import bat_species_names, species_search_names
 
 __all__ = [
     "get_tags_router",
 ]
-
-
-def _require_superuser(user: CurrentUser) -> None:
-    if not user.is_superuser:
-        raise HTTPException(status_code=403, detail="Only administrators can merge tags.")
 
 
 def get_tags_router() -> APIRouter:
@@ -50,13 +45,18 @@ def get_tags_router() -> APIRouter:
             if condition is not None:
                 filters.append(condition)
 
+        search = next((value for name, value in filter if name == "search"), None)
+        order = sort_by
+        if search and search.strip() and sort_by == "value":
+            # Best matches first: exact, start, word, inside, any order, typo (sonari#160).
+            order = search_order(search)
         with use_stage(await default_stage(session, stage, project_id=annotation_project_id)):
             tags, total = await api.tags.get_many(
                 session,
                 limit=limit,
                 offset=offset,
                 filters=filters,
-                sort_by=sort_by,
+                sort_by=order,
             )
         return schemas.Page(
             items=tags,
@@ -145,29 +145,8 @@ def get_tags_router() -> APIRouter:
         await session.commit()
         return await api.tag_management.list_shortcuts(session)
 
-    @tags_router.post("/merge/", response_model=schemas.TagMergeResult)
-    async def merge_tags(
-        session: Session,
-        data: schemas.TagMerge,
-        user: CurrentUser,
-    ):
-        """Merge tags into a target tag.
-
-        All annotations using a source tag are moved to the target tag and
-        the source tags are deleted. This affects every project.
-        """
-        _require_superuser(user)
-        result = await api.tag_management.merge_tags(session, data.source_tag_ids, data.target_tag_id)
-        await session.commit()
-        return result
-
     # ------------------------------------------------------------------
     # Species catalog
-
-    @tags_router.get("/species/duplicates/", response_model=list[schemas.SpeciesTags])
-    async def get_species_duplicates(session: Session):
-        """Species named by several tags (e.g. in German and Latin), to merge."""
-        return await api.tag_management.get_species_with_several_tags(session)
 
     @tags_router.get("/species/groups/", response_model=dict[str, list[str]])
     async def get_species_groups():
@@ -186,6 +165,15 @@ def get_tags_router() -> APIRouter:
         user picked (``species_display``). Aliases are not listed.
         """
         return bat_species_names()
+
+    @tags_router.get("/species/search_names/", response_model=list[list[str]])
+    async def get_species_search_names():
+        """Every name of every catalog species, aliases and old spellings included.
+
+        One list per species, scientific name first. The tag pickers that filter in
+        the browser find a species tag by any of them (sonari#160).
+        """
+        return species_search_names()
 
     # ------------------------------------------------------------------
     # Tag groups

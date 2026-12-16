@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { isGeometryInWindow } from "@/utils/geometry";
 import { getLabelPosition } from "@/utils/tags";
-import { filterTagsByVisibility } from "@/utils/passes";
+import { filterTagsByVisibility, isNoPass } from "@/utils/passes";
 import { SPECTROGRAM_CANVAS_DIMENSIONS } from "@/constants";
 
 import type { TagElement, TagGroup } from "@/utils/tags";
@@ -137,6 +137,7 @@ export default function useSpectrogramTags({
         annotation,
         active,
         disabled,
+        noPass: (tagVisibility?.passes ?? true) && isNoPass(annotation),
       };
     });
   }, [

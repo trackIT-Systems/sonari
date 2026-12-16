@@ -93,6 +93,10 @@ class AnnotationProject(BaseSchema):
     default_stage: Stage = "passes"
     """Stage whose model labels the project shows where no human label exists."""
 
+    has_stages: bool = False
+    """The project holds species-list or pass labels, so a stage switch makes sense
+    (sonari#152). Set by the detail endpoints only."""
+
     tags: Optional[list[Tag]] = None
     """Tags to be used throughout the annotation project."""
 
