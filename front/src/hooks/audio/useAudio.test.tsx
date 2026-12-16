@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import useAudio from "@/hooks/audio/useAudio";
+import useAudio, { streamSourceKey } from "@/hooks/audio/useAudio";
 import type { Recording } from "@/types";
 
 vi.mock("@/app/api", () => ({
@@ -10,7 +10,8 @@ vi.mock("@/app/api", () => ({
       getStreamUrl: ({ recording, speed, channel }: { recording: Recording; speed: number; channel?: number | null }) =>
         // Relative, like an API base URL such as "/sonari": the element turns
         // it into an absolute URL (see FakeAudio.src).
-        `/audio?recording_id=${recording.id}&speed=${speed}${channel != null ? `&channel=${channel}` : ""}`,
+        `/audio?recording_id=${recording.id}&speed=${speed}${channel != null ? `&channel=${channel}` : ""}` +
+        (recording.stream_token != null ? `&token=${recording.stream_token}` : ""),
     },
   },
 }));
@@ -118,7 +119,44 @@ async function playTo(result: ReturnType<typeof renderAudio>["result"], t: numbe
   });
 }
 
+describe("streamSourceKey", () => {
+  it("drops only the signed token", () => {
+    expect(streamSourceKey("/api/v1/audio/stream/?recording_id=1&speed=1&token=abc")).toBe(
+      "/api/v1/audio/stream/?recording_id=1&speed=1",
+    );
+    expect(streamSourceKey("/api/v1/audio/stream/?token=abc")).toBe("/api/v1/audio/stream/");
+  });
+});
+
 describe("useAudio", () => {
+  it("keeps playing when a refetched recording brings a renewed stream token", async () => {
+    const withToken = (token: string) => ({ ...recording, stream_token: token }) as Recording;
+    const { result, rerender } = renderHook(
+      (props: { recording: Recording }) =>
+        useAudio({
+          recording: props.recording,
+          startTime: 2,
+          endTime: 10,
+          withShortcuts: false,
+          withAutoplay: false,
+          onWithAutoplayChange: () => undefined,
+        }),
+      { initialProps: { recording: withToken("first") } },
+    );
+    await playTo(result, 6);
+    const loaded = element!.src;
+    expect(loaded).toContain("token=first");
+
+    await act(async () => {
+      rerender({ recording: withToken("second") });
+      await vi.advanceTimersByTimeAsync(32);
+    });
+
+    expect(element!.src).toBe(loaded);
+    expect(element!.currentTime).toBeCloseTo(6);
+    expect(result.current.isPlaying).toBe(true);
+  });
+
   it("does not jump back to the start when loop is toggled during playback", async () => {
     const { result } = renderAudio();
     await playTo(result, 6);

@@ -88,6 +88,10 @@ class Settings(BaseSettings):
     port: int = 5000
     """Port on which the backend is running."""
 
+    audio_url_secret: str | None = None
+    """Signs the audio stream URLs (sonari#148). Unset: a secret generated once and
+    stored in the database, shared by all workers."""
+
     domain: str | None = "localhost"
     """Domain on which the backend is running.
     

@@ -45,6 +45,18 @@ async def is_first_run(settings: Settings) -> bool:
         await engine.dispose()
 
 
+async def load_stream_secret(settings: Settings) -> None:
+    """Load the secret that signs audio stream URLs (sonari#148)."""
+    from sonari.system import stream_tokens
+
+    engine = create_async_db_engine(get_database_url(settings))
+    try:
+        async with get_async_session(engine) as session:
+            await stream_tokens.load_secret(session, settings.audio_url_secret)
+    finally:
+        await engine.dispose()
+
+
 async def sync_species(settings: Settings) -> None:
     """Load the species catalog and link tags to species and tag groups."""
     from sonari.api.species_catalog import sync_species_catalog
@@ -92,6 +104,8 @@ async def sonari_init(settings: Settings, _: FastAPI):
     await init_database(settings)
 
     await sync_env_app_users(settings)
+
+    await load_stream_secret(settings)
 
     await sync_species(settings)
 

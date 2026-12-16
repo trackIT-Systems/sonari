@@ -31,7 +31,7 @@ from sonari.system.database import (
     get_database_url,
     validate_database_url,
 )
-from sonari.system.oidc import get_current_user, get_current_user_oidc
+from sonari.system.oidc import get_current_user, get_current_user_oidc, get_optional_current_user
 from sonari.system.settings import Settings, get_settings
 
 # ---------------------------------------------------------------------------
@@ -375,6 +375,7 @@ async def app(test_settings, setup_test_db, test_user):
 
     test_app.dependency_overrides[get_current_user] = override_get_current_user
     test_app.dependency_overrides[get_current_user_oidc] = override_get_current_user
+    test_app.dependency_overrides[get_optional_current_user] = override_get_current_user
 
     return test_app
 

@@ -213,3 +213,118 @@ async def test_stream_single_channel_matches_the_selected_channel(tmp_path):
     # A channel the file does not have falls back to 0, like the spectrogram.
     channels, pcm = samples(5)
     assert channels == 1 and np.all(pcm > 0)
+
+
+@pytest.fixture
+def stream_secret():
+    from sonari.system import stream_tokens
+
+    stream_tokens.set_secret("test-stream-secret")
+    yield stream_tokens
+    stream_tokens.set_secret(None)
+
+
+@pytest.fixture
+async def anonymous_client(test_settings, setup_test_db):
+    """Yield a client without the test user override: requests carry no credentials."""
+    test_app = create_app(test_settings)
+    test_app.dependency_overrides[get_settings] = lambda: test_settings
+    transport = ASGITransport(app=test_app)
+    async with AsyncClient(transport=transport, base_url="http://localhost:5000") as client:
+        yield client
+
+
+@pytest.mark.asyncio
+async def test_stream_needs_a_token_or_bearer(anonymous_client: AsyncClient, test_recording_id: int, stream_secret):
+    """sonari#148: no token, a bad token or another recording's token gets 401."""
+    params = {"recording_id": test_recording_id}
+    headers = {"Range": "bytes=0-"}
+
+    response = await anonymous_client.get("/api/v1/audio/stream/", params=params, headers=headers)
+    assert response.status_code == 401
+
+    response = await anonymous_client.get(
+        "/api/v1/audio/stream/", params={**params, "token": "not-a-token"}, headers=headers
+    )
+    assert response.status_code == 401
+
+    other = stream_secret.sign(test_recording_id + 1)
+    response = await anonymous_client.get("/api/v1/audio/stream/", params={**params, "token": other}, headers=headers)
+    assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_stream_with_signed_token_supports_ranges(
+    anonymous_client: AsyncClient, test_recording_id: int, stream_secret
+):
+    token = stream_secret.sign(test_recording_id)
+    params = {"recording_id": test_recording_id, "token": token}
+
+    first = await anonymous_client.get("/api/v1/audio/stream/", params=params, headers={"Range": "bytes=0-99"})
+    assert first.status_code == 206, first.text
+    assert first.headers["Content-Range"].startswith("bytes 0-99/")
+    later = await anonymous_client.get("/api/v1/audio/stream/", params=params, headers={"Range": "bytes=100-"})
+    assert later.status_code == 206
+    assert later.headers["Content-Range"].startswith("bytes 100-")
+
+
+@pytest.mark.asyncio
+async def test_stream_token_expires(anonymous_client: AsyncClient, test_recording_id: int, stream_secret):
+    import datetime
+
+    issued = datetime.datetime.now(datetime.timezone.utc) - stream_secret.TOKEN_TTL - datetime.timedelta(minutes=1)
+    token = stream_secret.sign(test_recording_id, now=issued)
+    response = await anonymous_client.get(
+        "/api/v1/audio/stream/",
+        params={"recording_id": test_recording_id, "token": token},
+        headers={"Range": "bytes=0-"},
+    )
+    assert response.status_code == 401
+
+
+def test_stream_token_stays_the_same_within_a_window(stream_secret):
+    """A refetched recording keeps its stream URL, so playback doesn't reload."""
+    import datetime
+
+    start = datetime.datetime(2026, 12, 16, 10, 0, tzinfo=datetime.timezone.utc)
+    assert stream_secret.sign(7, now=start) == stream_secret.sign(7, now=start + datetime.timedelta(minutes=59))
+    assert stream_secret.sign(7, now=start) != stream_secret.sign(7, now=start + stream_secret.TOKEN_WINDOW)
+
+
+@pytest.mark.asyncio
+async def test_recording_responses_carry_a_stream_token(
+    auth_client: AsyncClient, test_recording_id: int, stream_secret
+):
+    response = await auth_client.get("/api/v1/recordings/detail/", params={"recording_id": test_recording_id})
+    assert response.status_code == 200, response.text
+    token = response.json()["stream_token"]
+    assert stream_secret.verify(token, test_recording_id)
+    assert not stream_secret.verify(token, test_recording_id + 1)
+
+
+@pytest.mark.asyncio
+async def test_stream_secret_is_stored_once(db_session):
+    """Without a configured secret, every worker loads the same stored one."""
+    from sonari.system import stream_tokens
+
+    try:
+        first = await stream_tokens.load_secret(db_session)
+        second = await stream_tokens.load_secret(db_session)
+        assert first == second and len(first) > 40
+        assert await stream_tokens.load_secret(db_session, "configured") == "configured"
+    finally:
+        stream_tokens.set_secret(None)
+
+
+@pytest.mark.asyncio
+async def test_annotation_task_recording_carries_a_stream_token(
+    auth_client: AsyncClient, test_annotation_task, stream_secret
+):
+    """The annotation view plays task.recording: its URL must authorize itself."""
+    response = await auth_client.get(
+        "/api/v1/annotation_tasks/detail/",
+        params={"annotation_task_id": test_annotation_task.id, "include_recording": True},
+    )
+    assert response.status_code == 200, response.text
+    recording = response.json()["recording"]
+    assert stream_secret.verify(recording["stream_token"], recording["id"])

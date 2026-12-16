@@ -14,7 +14,7 @@ from sonari.system.app_token_auth import (
     generate_app_token_secret,
     hash_app_token_secret,
 )
-from sonari.system.oidc import get_current_user, get_current_user_oidc
+from sonari.system.oidc import get_current_user, get_current_user_oidc, get_optional_current_user
 
 
 async def _insert_app_token(
@@ -47,7 +47,7 @@ async def _insert_app_token(
 @asynccontextmanager
 async def _without_auth_overrides(app):
     saved = {}
-    for dep in (get_current_user, get_current_user_oidc):
+    for dep in (get_current_user, get_current_user_oidc, get_optional_current_user):
         if dep in app.dependency_overrides:
             saved[dep] = app.dependency_overrides.pop(dep)
     try:
@@ -341,3 +341,25 @@ async def test_create_app_token_permissions(
     assert data["permissions"] == perm
     assert data["can_read"] is can_read
     assert data["can_write"] is can_write
+
+
+@pytest.mark.asyncio
+async def test_app_token_streams_audio(app, test_user, db_session, test_recording_id):
+    """sonari#148: scripts keep streaming with a Bearer app token, without a stream token."""
+    plaintext, _ = await _insert_app_token(db_session, test_user, can_write=False)
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://localhost:5000") as client:
+        async with _without_auth_overrides(app):
+            r = await client.get(
+                "/api/v1/audio/stream/",
+                params={"recording_id": test_recording_id},
+                headers={"Authorization": f"Bearer {plaintext}", "Range": "bytes=0-"},
+            )
+            anonymous = await client.get(
+                "/api/v1/audio/stream/",
+                params={"recording_id": test_recording_id},
+                headers={"Range": "bytes=0-"},
+            )
+    assert r.status_code == 206, r.text
+    assert anonymous.status_code == 401

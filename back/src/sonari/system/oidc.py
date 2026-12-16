@@ -20,6 +20,9 @@ logger = logging.getLogger(__name__)
 
 # Security scheme for Bearer token
 security = HTTPBearer()
+#: For endpoints that also accept other credentials, e.g. a signed URL.
+optional_security = HTTPBearer(auto_error=False)
+OptionalSecDep = Depends(optional_security)
 
 # Cached JWKS client instance (reused across all requests within each worker process)
 # Note: With multiple uvicorn workers, each worker process will have its own cached instance.
@@ -331,6 +334,17 @@ async def get_current_user(
         user = await get_or_create_user(oidc_user, session)
     _require_active_user(user)
     return user
+
+
+async def get_optional_current_user(
+    request: Request,
+    session: AsyncSession = SessionDep,
+    credentials: HTTPAuthorizationCredentials | None = OptionalSecDep,
+) -> models.User | None:
+    """Return the current user if a Bearer token came with the request, else None."""
+    if credentials is None:
+        return None
+    return await get_current_user(request, session, credentials)
 
 
 async def get_current_user_oidc(

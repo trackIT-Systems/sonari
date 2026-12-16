@@ -63,6 +63,19 @@ const ALL_SPEED_OPTIONS: SpeedOption[] = [
   { label: "3x", value: 3 },
 ];
 
+/**
+ * The stream URL without its signed token (sonari#148). The token is renewed every hour,
+ * so a refetched recording brings a new one; only the rest of the URL decides whether
+ * the audio has to be reloaded.
+ */
+export function streamSourceKey(url: string): string {
+  const [base, query = ""] = url.split("?", 2);
+  const params = new URLSearchParams(query);
+  params.delete("token");
+  const rest = params.toString();
+  return rest ? `${base}?${rest}` : base;
+}
+
 function getDefaultSpeedOption(recording: Recording): SpeedOption {
   // If sample rate is above 96000, default to 0.1x, otherwise use 1x
   const defaultSpeed = recording.samplerate > HIGHTEST_SAMPLE_RATE ? 0.1 : 1;
@@ -140,6 +153,9 @@ export default function useAudio({
       // Don't specify startTime/endTime to get the full audio
     });
   }, [recording, sourceSpeed, channel]);
+  const sourceKey = useMemo(() => streamSourceKey(fullAudioUrl), [fullAudioUrl]);
+  const fullAudioUrlRef = useRef(fullAudioUrl);
+  fullAudioUrlRef.current = fullAudioUrl;
 
   const stopAudio = useCallback((audio: HTMLAudioElement, startTime: number) => {
     audio.pause();
@@ -155,6 +171,7 @@ export default function useAudio({
 
   /** What the element was last loaded with, to tell a speed change apart. */
   const loadedRef = useRef<{
+    /** The stream URL without its token. */
     url: string;
     recordingId: number;
     sourceSpeed: number;
@@ -180,25 +197,25 @@ export default function useAudio({
       (prev.sourceSpeed !== sourceSpeed || prev.channel !== channel) &&
       prev.start === playbackStartTime &&
       prev.end === playbackEndTime;
-    const isRecordingChange = prev != null && prev.url !== fullAudioUrl && !reloadInPlace;
+    const isRecordingChange = prev != null && prev.url !== sourceKey && !reloadInPlace;
     const resumeAt = reloadInPlace ? current.currentTime * prev.sourceSpeed : null;
     const wasPlaying = reloadInPlace && !current.paused;
 
     // Compare with what was loaded, not with `current.src`: the element
     // stores an absolute URL, the API may build a relative one, and then every
     // segment change (e.g. selecting a sound event) re-downloaded the stream.
-    if (prev?.url !== fullAudioUrl) {
+    if (prev?.url !== sourceKey) {
       if (isRecordingChange) {
         current.pause();
         setIsPlaying(false);
       }
 
       current.preload = "auto";
-      current.src = fullAudioUrl;
+      current.src = fullAudioUrlRef.current;
       current.load();
     }
     loadedRef.current = {
-      url: fullAudioUrl,
+      url: sourceKey,
       recordingId: recording.id,
       sourceSpeed,
       channel,
@@ -218,7 +235,7 @@ export default function useAudio({
     } else if (withAutoplayRef.current && !isRecordingChange && !reloadInPlace) {
       current.play().then(() => setIsPlaying(true)).catch(() => {});
     }
-  }, [fullAudioUrl, recording.id, sourceSpeed, channel, playbackStartTime, playbackEndTime]);
+  }, [sourceKey, recording.id, sourceSpeed, channel, playbackStartTime, playbackEndTime]);
 
   // The rest of the speed. Without pitch preservation a slower rate also
   // lowers the pitch, like the server's time expansion. Loading a source

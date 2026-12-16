@@ -3,11 +3,13 @@
 import os
 from typing import Annotated
 
-from fastapi import APIRouter, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from fastapi.responses import FileResponse
 
-from sonari import api
+from sonari import api, models
 from sonari.routes.dependencies import CurrentUser, Session, SonariSettings
+from sonari.system import stream_tokens
+from sonari.system.oidc import get_optional_current_user
 
 __all__ = ["audio_router"]
 
@@ -24,8 +26,13 @@ async def stream_recording_audio(
     speed: Annotated[float, Query(gt=0)] = 1,
     channel: Annotated[int | None, Query(ge=0)] = None,
     range: str = Header(None),
+    token: str | None = None,
+    user: Annotated[models.User | None, Depends(get_optional_current_user)] = None,
 ) -> Response:
     """Stream the audio of a recording.
+
+    Needs the recording's ``stream_token`` (from any recording response) in ``token``,
+    or a Bearer token (OIDC or app token), as for every other endpoint (sonari#148).
 
     Parameters
     ----------
@@ -46,12 +53,22 @@ async def stream_recording_audio(
         default every channel is streamed (stereo for two channels).
     range
         HTTP Range header for partial content requests.
+    token
+        The recording's signed stream token.
+    user
+        The user of a Bearer token, if one came with the request.
 
     Returns
     -------
     Response
         The audio file with appropriate status code for browser compatibility.
     """
+    if user is None and (token is None or not stream_tokens.verify(token, recording_id)):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="A valid stream token or Bearer token is required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     if start_time is not None and start_time < 0:
         raise HTTPException(status_code=400, detail="start_time must be non-negative")
     if end_time is not None and end_time < 0:

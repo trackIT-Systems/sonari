@@ -6,12 +6,13 @@ import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
-from pydantic import BaseModel, Field, FilePath, field_validator
+from pydantic import BaseModel, Field, FilePath, computed_field, field_validator
 
 from sonari.core import files
 from sonari.schemas.base import BaseSchema
 from sonari.schemas.features import Feature
 from sonari.schemas.tags import Tag
+from sonari.system import stream_tokens
 
 if TYPE_CHECKING:
     from sonari.schemas.annotation_tasks import AnnotationTask
@@ -120,6 +121,12 @@ class Recording(BaseSchema):
 
     annotation_tasks: Optional[list["AnnotationTask"]] = None
     """All annotation tasks this recordings is used in"""
+
+    @computed_field
+    @property
+    def stream_token(self) -> str | None:
+        """Signed token for ``/audio/stream/?token=`` of this recording (sonari#148)."""
+        return stream_tokens.sign(self.id)
 
 
 class RecordingUpdate(BaseModel):

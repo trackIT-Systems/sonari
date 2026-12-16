@@ -13,6 +13,7 @@ from sonari.models.annotation_task import (
     AnnotationTask,
     AnnotationTaskTag,
 )
+from sonari.models.app_secret import AppSecret
 from sonari.models.app_token import AppToken
 from sonari.models.base import Base
 from sonari.models.dataset import Dataset, DatasetRecording
@@ -36,6 +37,7 @@ from sonari.models.tag_group import Species, SpeciesName, TagGroup, TagPreset, T
 from sonari.models.user import SPECIES_DISPLAYS, User
 
 __all__ = [
+    "AppSecret",
     "AppToken",
     "AnnotationProject",
     "STAGES",

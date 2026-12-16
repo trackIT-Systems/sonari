@@ -169,6 +169,8 @@ const RecordingBaseSchema = z.object({
   channels: z.number().int(),
   samplerate: z.number().int(),
   rights: z.string().nullish(),
+  /** Signed token for the audio stream URL (sonari#148). */
+  stream_token: z.string().nullish(),
   tags: z.array(TagSchema).optional(),
   features: z.array(FeatureSchema).optional(),
   created_on: z.coerce.date(),
@@ -196,6 +198,7 @@ export const RecordingSchema: z.ZodType<Recording> = z.object({
   channels: z.number().int(),
   samplerate: z.number().int(),
   rights: z.string().nullish(),
+  stream_token: z.string().nullish(),
   tags: z.array(TagSchema).nullish(),
   features: z.array(FeatureSchema).nullish(),
   annotation_tasks: z.array(z.lazy(() => AnnotationTaskSchema)).nullish(),

@@ -128,6 +128,10 @@
       {
         "title": "Corrections from the edit history",
         "description": "The corrections export now compares the detector predictions with the edit history by default. For edits made before Sonari kept an edit history, switch on \"Compare with the GUANO files\" to read the predictions from the GUANO files next to the recordings. The \"Load predictions from GUANO\" button on the project page is gone, and the predictions it had stored are removed from the edit history."
+      },
+      {
+        "title": "Audio only for signed-in users",
+        "description": "Recordings can no longer be streamed by anyone who knows the address: the player's audio links are signed and expire after a few hours. Playback and seeking work as before. Scripts stream with their app token."
       }
     ]
   }

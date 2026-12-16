@@ -81,6 +81,11 @@ export function registerAudioAPI(
     if (channel != null) {
       params["channel"] = channel.toString();
     }
+    // An <audio src> can't send the Authorization header: the recording's signed
+    // token authorizes the stream instead (sonari#148).
+    if (recording.stream_token != null) {
+      params["token"] = recording.stream_token;
+    }
 
     const urlparams = new URLSearchParams(params);
     return `${instance.defaults.baseURL}${endpoints.stream}?${urlparams}`;
