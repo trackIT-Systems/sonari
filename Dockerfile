@@ -19,27 +19,51 @@ RUN npx update-browserslist-db@latest --yes
 
 RUN npm run build
 
+# == Build the Python environment
+# Compilers and -dev packages stay in this stage; the runtime image only gets
+# the finished virtualenv (sonari#161).
+FROM python:3.13-alpine AS python_builder
+
+RUN apk add --no-cache \
+    build-base \
+    python3-dev \
+    libffi-dev \
+    libsndfile-dev
+
+RUN python -m venv /venv
+ENV PATH="/venv/bin:$PATH"
+
+# Install the Python dependencies
+COPY /back/requirements.txt /build/requirements.txt
+RUN pip install --no-cache-dir -r /build/requirements.txt
+
+# Install Sonari, with the frontend statics in the package
+WORKDIR /build
+COPY /back/src /build/src
+COPY /back/pyproject.toml /build/pyproject.toml
+COPY /back/README.md /build/README.md
+COPY /back/LICENSE /build/LICENSE
+COPY --from=web_builder /front/out/ /build/src/sonari/statics/
+RUN pip install --no-cache-dir --no-deps .
+
 # == Run the web server
 FROM python:3.13-alpine
 
-WORKDIR /back
+# Security fixes arrive before the next base image; only runtime libraries.
+# curl is used by the compose healthcheck.
+RUN apk upgrade --no-cache && apk add --no-cache \
+    libsndfile \
+    libffi \
+    libstdc++ \
+    curl \
+    # soundfile loads "libsndfile.so"; without the -dev package only the .so.1 exists.
+    && ln -s "$(basename "$(ls /usr/lib/libsndfile.so.1* | head -1)")" /usr/lib/libsndfile.so
 
-RUN apk update && apk add \
-    libsndfile-dev \
-    libffi-dev \
-    gdal-dev \
-    python3-dev \
-    build-base \
-    curl
+COPY --from=python_builder /venv /venv
+ENV PATH="/venv/bin:$PATH"
 
-# Set the working directory to /code
 WORKDIR /code
 
-# Install the Python dependencies
-COPY /back/requirements.txt /code/requirements.txt
-RUN pip install -r requirements.txt
-
-# Copy the sonari source code
 COPY /back/src /code/src
 COPY /back/app.py /code/app.py
 COPY /back/pyproject.toml /code/pyproject.toml
@@ -47,11 +71,9 @@ COPY /back/alembic.ini /code/alembic.ini
 COPY /back/README.md /code/README.md
 COPY /back/LICENSE /code/LICENSE
 
-# Copy the frontend statics BEFORE installing the package
-COPY --from=web_builder /front/out/ /code/src/sonari/statics/
-    
-# Install Sonari
-RUN pip install --no-deps .
+# pip is not needed at runtime; its vendored packages are old (sonari#161).
+RUN /venv/bin/python -m pip uninstall -y pip \
+    && /usr/local/bin/python -m pip uninstall -y pip
 
 # Create a directory for audio files
 RUN mkdir /audio
