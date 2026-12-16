@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { speciesLabel, tagLabel, type SpeciesNames } from "@/utils/speciesNames";
+import { speciesLabel, tagLabel, tagSearchText, type SpeciesNames } from "@/utils/speciesNames";
 
 const names: SpeciesNames = new Map([
   ["Ppip", { code: "Ppip", scientific: "Pipistrellus pipistrellus", de: "Zwergfledermaus", en: "Common Pipistrelle" }],
@@ -30,5 +30,14 @@ describe("tagLabel", () => {
   it("only translates species tags", () => {
     expect(tagLabel({ key: "species", value: "Ppip" }, "de", names)).toBe("Zwergfledermaus");
     expect(tagLabel({ key: "group", value: "Ppip" }, "de", names)).toBe("Ppip");
+  });
+});
+
+describe("tagSearchText", () => {
+  it("holds every name of a bat", () => {
+    expect(tagSearchText({ key: "species", value: "Ppip" }, names)).toBe(
+      "Ppip Pipistrellus pipistrellus Zwergfledermaus Common Pipistrelle",
+    );
+    expect(tagSearchText({ key: "type", value: "social" }, names)).toBe("social");
   });
 });

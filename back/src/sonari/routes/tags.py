@@ -5,13 +5,13 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException
 
 from sonari import api, schemas
-from sonari.filters.tags import TagFilter, search_order
+from sonari.filters.tags import TagFilter
 from sonari.routes.dependencies import CurrentUser, Session
 from sonari.routes.dependencies.auth import create_authenticated_router
 from sonari.routes.types import Limit, Offset
 from sonari.services.label_resolution import default_stage, use_stage
 from sonari.utils.bat_groups import bat_group_species
-from sonari.utils.species_catalog import bat_species_names, species_search_names
+from sonari.utils.species_catalog import bat_species_names
 
 __all__ = [
     "get_tags_router",
@@ -50,18 +50,13 @@ def get_tags_router() -> APIRouter:
             if condition is not None:
                 filters.append(condition)
 
-        search = next((value for name, value in filter if name == "search"), None)
-        order = sort_by
-        if search and search.strip() and sort_by == "value":
-            # Best matches first: exact, start, word, inside, any order, typo (sonari#160).
-            order = search_order(search)
         with use_stage(await default_stage(session, stage, project_id=annotation_project_id)):
             tags, total = await api.tags.get_many(
                 session,
                 limit=limit,
                 offset=offset,
                 filters=filters,
-                sort_by=order,
+                sort_by=sort_by,
             )
         return schemas.Page(
             items=tags,
@@ -191,15 +186,6 @@ def get_tags_router() -> APIRouter:
         user picked (``species_display``). Aliases are not listed.
         """
         return bat_species_names()
-
-    @tags_router.get("/species/search_names/", response_model=list[list[str]])
-    async def get_species_search_names():
-        """Every name of every catalog species, aliases and old spellings included.
-
-        One list per species, scientific name first. The tag pickers that filter in
-        the browser find a species tag by any of them (sonari#160).
-        """
-        return species_search_names()
 
     # ------------------------------------------------------------------
     # Tag groups

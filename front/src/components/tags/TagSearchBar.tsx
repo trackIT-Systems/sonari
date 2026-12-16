@@ -18,8 +18,7 @@ import type { Tag as TagType } from "@/types";
 import type { InputHTMLAttributes, KeyboardEvent } from "react";
 import { ACCEPT_SHORTCUT, getSpecialKeyLabel } from "@/utils/keyboard";
 import { SPECIES_KEY } from "@/utils/speciesNames";
-import { useTagLabel, useTagSearch } from "@/components/tags/SpeciesDisplayContext";
-import TagMatchHint from "@/components/tags/TagMatchHint";
+import { useTagLabel } from "@/components/tags/SpeciesDisplayContext";
 
 function ComboBoxSection({ children }: { children: React.ReactNode }) {
   return (
@@ -174,12 +173,9 @@ export default forwardRef<HTMLInputElement, TagSearchBarProps>(
       scoped: !showAll,
     });
     const shortcuts = useTagShortcuts();
-    const tagSearch = useTagSearch();
 
     const key = query.split(":")[0];
     const value = query.split(":")[1];
-    // The text the server searched for, to show which species name a tag was found by.
-    const searchText = value == null ? query : key === SPECIES_KEY ? value : "";
 
     useEffect(() => {
       let key = query.split(":")[0];
@@ -276,14 +272,12 @@ export default forwardRef<HTMLInputElement, TagSearchBarProps>(
                     value={tag}
                   >
                     <span className="flex items-center gap-2">
-                      <TagMatchHint name={searchText ? tagSearch.hint(searchText, tag) : null}>
-                        <Tag
-                          disabled
-                          className="pointer-events-none"
-                          tag={tag}
-                          count={null}
-                        />
-                      </TagMatchHint>
+                      <Tag
+                        disabled
+                        className="pointer-events-none"
+                        tag={tag}
+                        count={null}
+                      />
                       {tag.shortcut && <KeyboardKey code={tag.shortcut} />}
                     </span>
                   </ComboboxOption>

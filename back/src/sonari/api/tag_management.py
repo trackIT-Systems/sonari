@@ -15,8 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from sonari import exceptions, models, schemas
+from sonari.api.species_catalog import normalize_name
 from sonari.cache import invalidate_species_counts
-from sonari.filters.tags import search_condition, search_order
 from sonari.shared_cache_global import get_shared_cache
 
 __all__ = [
@@ -165,8 +165,14 @@ async def get_tag_details(
     """
     query = _detail_select()
     conditions: list[ColumnElement[bool]] = []
-    if search and search.strip():
-        conditions.append(search_condition(search))
+    if search:
+        pattern = f"%{search}%"
+        species_ids = select(models.SpeciesName.species_id).where(
+            models.SpeciesName.name.like(f"%{normalize_name(search)}%")
+        )
+        conditions.append(
+            or_(Tag.key.ilike(pattern), Tag.value.ilike(pattern), Tag.species_id.in_(species_ids))
+        )
     if group == "none":
         conditions.append(Tag.group_id.is_(None))
     elif group is not None:
@@ -178,9 +184,6 @@ async def get_tag_details(
         "key": [Tag.key, Tag.value],
         "value": [Tag.value, Tag.key],
     }.get(sort_by, [Tag.key, Tag.value])
-    if search and search.strip():
-        # Best matches first (sonari#160), then the chosen order.
-        order = [search_order(search), *order]
 
     rows = await session.execute(query.where(*conditions).order_by(*order).limit(limit).offset(offset))
     return [_to_detail(r) for r in rows], total or 0

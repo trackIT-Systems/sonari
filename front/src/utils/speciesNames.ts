@@ -44,3 +44,10 @@ export function tagLabel(
 ): string {
   return tag.key === SPECIES_KEY ? speciesLabel(tag.value, display, names) : tag.value;
 }
+
+/** Every name of a species tag's bat (aliases left out), for searching; else the value. */
+export function tagSearchText(tag: { key: string; value: string }, names: SpeciesNames): string {
+  const entry = tag.key === SPECIES_KEY ? names.get(tag.value) : undefined;
+  if (entry == null) return tag.value;
+  return [entry.code, entry.scientific, entry.de, entry.en].filter(Boolean).join(" ");
+}
