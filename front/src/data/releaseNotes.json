@@ -102,5 +102,13 @@
         "description": "For sound events that a model labels per stage, the Details panel shows the confidence of each label, for example the species and the call type. Confidence filters, median confidence, the tag statistics in the task table, the history and the exports read it as well. Older sound events show their confidence as before."
       }
     ]
+  },
+  "2026.12.3": {
+    "highlights": [
+      {
+        "title": "Find species tags by any name",
+        "description": "The tag search finds a species by its German, scientific or English name, by its code and by old spellings, for birds as well as bats: searching \"Amsel\" also finds \"Turdus merula\". A typo or two still finds it (\"Zwergfeldermaus\"), and the words may come in any order. The best matches come first. When a tag was found by another of its names, that name shows in front of it."
+      }
+    ]
   }
 }
