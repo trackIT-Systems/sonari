@@ -19,6 +19,7 @@ from sonari.services.guided_tour_fixture import (
     export_template_fixture,
     import_template_fixture,
 )
+from sonari.utils.species_catalog import load_catalog
 
 
 def _write_wav(path: Path, seconds: float = 1.0, samplerate: int = 8000) -> None:
@@ -404,3 +405,22 @@ async def test_export_relocates_recordings_from_several_folders(db_session: Asyn
     assert sorted(r.path for r in fixture.recordings) == ["workshop-x/bulk/a.wav", "workshop-x/bulk/b.wav"]
     assert sorted(t.recording_path for t in fixture.tasks) == ["workshop-x/bulk/a.wav", "workshop-x/bulk/b.wav"]
     assert path_map == {f"{folder_a}/a.wav": "workshop-x/bulk/a.wav", f"{folder_b}/b.wav": "workshop-x/bulk/b.wav"}
+
+
+def test_shipped_bat_fixture_uses_species_codes():
+    """Bat species are stored as taxonomy codes (sonari#156); the tour must not bring names back."""
+    path = _SHIPPED_FIXTURES / "bat.json"
+    if not path.exists():
+        pytest.skip("shipped fixtures not available")
+    fixture = GuidedTourFixture.model_validate_json(path.read_text(encoding="utf-8"))
+    codes = {entry["code"] for entry in load_catalog() if entry.get("code")}
+
+    values = {
+        tag.value
+        for task in fixture.tasks
+        for tags in [task.tags, *(event.tags for event in task.sound_event_annotations)]
+        for tag in tags
+        if tag.key == "species"
+    }
+    assert values, "bat fixture has species tags"
+    assert values <= codes, f"not a taxonomy code: {sorted(values - codes)}"
