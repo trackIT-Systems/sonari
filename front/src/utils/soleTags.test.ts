@@ -24,4 +24,13 @@ describe("sole tags", () => {
       { tag: noise, count: 1 },
     ]);
   });
+
+  it("ignores pass bookkeeping tags", () => {
+    const withPass = [
+      { id: 6, tags: [myotis, { key: "pass", value: "p1" }, { key: "pass_state", value: "tracked" }] },
+      { id: 7, tags: [{ key: "pass", value: "p2" }] },
+    ];
+    expect(soundEventsTaggedOnlyWith(withPass, myotis).map((e) => e.id)).toEqual([6]);
+    expect(countSoleTags(withPass)).toEqual([{ tag: myotis, count: 1 }]);
+  });
 });

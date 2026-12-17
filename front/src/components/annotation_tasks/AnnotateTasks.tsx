@@ -60,7 +60,7 @@ import AnnotationTaskMainFrequencies from "./AnnotationTaskMainFrequencies";
 
 import AnnotationTaskTags, { SoundEventTagStrip } from "@/components/annotation_tasks/AnnotationTaskTags";
 import { SPECTROGRAM_CONTAINER_WIDTH } from "@/constants";
-import { DEFAULT_TAG_VISIBILITY } from "@/utils/passes";
+import { DEFAULT_TAG_VISIBILITY, isInternalTag } from "@/utils/passes";
 import usePreloadUpcomingTasks from "@/hooks/annotation/usePreloadUpcomingTasks";
 import TaskTimeStrip from "@/components/annotation_tasks/TaskTimeStrip";
 import type { TagVisibilityFilter } from "@/utils/passes";
@@ -72,6 +72,7 @@ function countTags(soundEventAnnotations: SoundEventAnnotation[]): { tag: Tag; c
   const counts = new Map<string, { tag: Tag; count: number }>();
   for (const sea of soundEventAnnotations) {
     for (const tag of sea.tags ?? []) {
+      if (isInternalTag(tag)) continue;
       const key = `${tag.key}-${tag.value}`;
       const entry = counts.get(key);
       if (entry) entry.count += 1;
@@ -715,6 +716,8 @@ export default function AnnotateTasks({
     const tagCounts = new Map<string, { tag: Tag; count: number }>();
 
     allTags.forEach(tag => {
+      // Pass bookkeeping is no tag to the user: not in cycle, delete or replace pickers.
+      if (isInternalTag(tag)) return;
       const key = `${tag.key}-${tag.value}`;
       const existing = tagCounts.get(key);
       if (existing) {
@@ -1270,7 +1273,7 @@ export default function AnnotateTasks({
           options={isMultiSelect
             ? countTags(multiSelectedSoundEventAnnotations)
             : selectedSoundEventAnnotation
-              ? (selectedSoundEventAnnotation.tags || []).map((tag) => ({ tag, count: 1 }))
+              ? (selectedSoundEventAnnotation.tags || []).filter((tag) => !isInternalTag(tag)).map((tag) => ({ tag, count: 1 }))
               : tagsWithCount}
           onSelect={(tagWithCount) => handleDeleteTagFromAll(tagWithCount, true)}
           onClose={() => setIsDeletePopoverOpen(false)}
