@@ -316,3 +316,20 @@ async def test_boxes_of_older_projects_with_several_species_keep_working(
     )
     assert response.status_code == 200, response.text
     assert _of_key(await _raw_tags(db_session, event_id), "species") == {b.value}
+
+    # Adding a species by hand collapses the box to that one.
+    d = await _tag(db_session, "species")
+    await db_session.execute(
+        insert(SeaTag).values(
+            sound_event_annotation_id=event_id,
+            tag_id=a.id,
+            created_by_id=admin.id,
+            created_on=datetime.datetime.now(datetime.timezone.utc),
+        )
+    )
+    await db_session.commit()
+    response = await auth_client.post(
+        TAGS, params={"sound_event_annotation_id": event_id, "key": "species", "value": d.value}
+    )
+    assert response.status_code == 200, response.text
+    assert _of_key(await _raw_tags(db_session, event_id), "species") == {d.value}
