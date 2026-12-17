@@ -31,6 +31,7 @@ from sqlalchemy.orm import selectinload
 
 from sonari import models, schemas
 from sonari.models import INCLUDE_VERSIONS
+from sonari.models.annotation_project import STAGES
 from sonari.services.confidence import link_confidences
 from sonari.services.species_codes import species_tag_code
 from sonari.utils.bat_groups import GROUP_TAG_KEY, SPECIES_TAG_KEY
@@ -56,6 +57,8 @@ SeaFeature = models.SoundEventAnnotationFeature
 EDITED = "edited"
 DELETED = "deleted"
 RESET = "reset"
+#: A restore of the whole task to a step of its history (``services.task_restore``).
+RESTORED = "restored"
 #: ``source_class`` of a rejection (× on a model label); see ``services.label_resolution``.
 REJECTED = "rejected"
 
@@ -334,12 +337,22 @@ async def delete_task_versions(session: AsyncSession, task_ids: Sequence[int] | 
 
 
 async def get_task_history(session: AsyncSession, annotation_task_id: int) -> schemas.SoundEventTaskHistory:
-    """Return the versions of one task's sound events, and when its live events were produced."""
+    """Return the versions of one task's sound events, and when its live events were produced.
+
+    In a project with stages, every state also carries the tags it shows per stage, and
+    versions show the tags of the task's stage, as the live events do.
+    """
+    from sonari.services import label_resolution as resolution
+
     versions = (
         await session.scalars(
             select(Sea)
             .where(Sea.annotation_task_id == annotation_task_id, Sea.superseded_on.is_not(None))
-            .options(selectinload(Sea.tags), selectinload(Sea.features), selectinload(Sea.tag_links))
+            .options(
+                selectinload(Sea.tags),
+                selectinload(Sea.features),
+                selectinload(Sea.tag_links).selectinload(SeaTag.tag),
+            )
             .order_by(Sea.superseded_on, Sea.id)
             .execution_options(**INCLUDE_VERSIONS)
         )
@@ -351,6 +364,73 @@ async def get_task_history(session: AsyncSession, annotation_task_id: int) -> sc
             )
         )
     ).all()
+
+    project_id = await session.scalar(
+        select(models.AnnotationTask.annotation_project_id).where(models.AnnotationTask.id == annotation_task_id)
+    )
+    stages = (
+        list(STAGES)
+        if project_id is not None and await resolution.project_has_stages(session, project_id)
+        else []
+    )
+    task_stage = await resolution.default_stage(session, None, task_id=annotation_task_id)
+    model_ids = set(
+        await session.scalars(select(models.User.id).where(models.User.username.in_(resolution.MODEL_USERNAMES)))
+    )
+    live_links: dict[int, list[models.SoundEventAnnotationTag]] = {}
+    live_features: dict[int, dict[str, float]] = {}
+    if stages:
+        live_ids = [row.id for row in live]
+        for chunk in _chunks(live_ids):
+            for link in await session.scalars(
+                select(SeaTag)
+                .where(SeaTag.sound_event_annotation_id.in_(chunk))
+                .options(selectinload(SeaTag.tag))
+                .order_by(SeaTag.id)
+            ):
+                live_links.setdefault(link.sound_event_annotation_id, []).append(link)
+            for event_id, name, value in await session.execute(
+                select(SeaFeature.sound_event_annotation_id, SeaFeature.name, SeaFeature.value).where(
+                    SeaFeature.sound_event_annotation_id.in_(chunk)
+                )
+            ):
+                live_features.setdefault(event_id, {})[name] = value
+
+    def shown_in(
+        links: Sequence[models.SoundEventAnnotationTag], features: dict[str, float], stage: str
+    ) -> list[schemas.SoundEventVersionTag]:
+        """Return the tags a state shows in a stage, with their confidence."""
+        tags = {link.tag_id: link.tag for link in links}
+        shown = resolution.resolve_links(
+            [
+                resolution.Link(
+                    tag_id=link.tag_id,
+                    key=link.tag.key,
+                    source_class=link.source_class,
+                    by_model=link.created_by_id in model_ids,
+                )
+                for link in links
+            ],
+            stage,
+        )
+        linked = link_confidences([link for link in links if link.source_class != REJECTED])
+        out: dict[int, schemas.SoundEventVersionTag] = {}
+        for link in shown:
+            tag = tags[link.tag_id]
+            out.setdefault(
+                tag.id,
+                schemas.SoundEventVersionTag(
+                    key=tag.key,
+                    value=tag.value,
+                    confidence=linked[tag.id] if tag.id in linked else confidence_for(features, tag.value),
+                ),
+            )
+        return sorted(out.values(), key=lambda t: (t.key, t.value))
+
+    def per_stage(
+        links: Sequence[models.SoundEventAnnotationTag], features: dict[str, float]
+    ) -> dict[str, list[schemas.SoundEventVersionTag]] | None:
+        return {stage: shown_in(links, features, stage) for stage in stages} if stages else None
 
     user_ids = {v.created_by_id for v in versions} | {v.superseded_by_id for v in versions}
     user_ids |= {row.created_by_id for row in live}
@@ -371,13 +451,16 @@ async def get_task_history(session: AsyncSession, annotation_task_id: int) -> sc
         linked = link_confidences(version.tag_links)
         # A rejected model label didn't show (§8.8).
         rejected = {link.tag_id for link in version.tag_links if link.source_class == REJECTED}
+        by_stage = per_stage(version.tag_links, features)
         return schemas.SoundEventVersion(
             id=version.id,
             version_of_id=version.version_of_id,
             annotation_task_id=version.annotation_task_id,
             geometry_type=version.geometry_type,
             geometry=version.geometry,
-            tags=[
+            tags=by_stage[task_stage]
+            if by_stage is not None and task_stage in by_stage
+            else [
                 schemas.SoundEventVersionTag(
                     key=tag.key,
                     value=tag.value,
@@ -395,6 +478,7 @@ async def get_task_history(session: AsyncSession, annotation_task_id: int) -> sc
             superseded_by_username=usernames.get(version.superseded_by_id),
             superseded_edit_id=version.superseded_edit_id,
             version_reason=version.version_reason or EDITED,
+            stage_tags=by_stage,
         )
 
     return schemas.SoundEventTaskHistory(
@@ -406,7 +490,10 @@ async def get_task_history(session: AsyncSession, annotation_task_id: int) -> sc
                 edit_id=row.edit_id,
                 created_on=row.created_on,
                 created_by_username=usernames.get(row.created_by_id),
+                stage_tags=per_stage(live_links.get(row.id, []), live_features.get(row.id, {})),
             )
             for row in live
         ],
+        stages=stages,
+        stage=task_stage,
     )

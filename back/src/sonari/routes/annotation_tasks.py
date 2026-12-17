@@ -9,17 +9,18 @@ from fastapi import Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import Field
 from soundevent.data import AnnotationState
+from sqlalchemy import select, update
 
-from sonari import api, schemas
+from sonari import api, models, schemas
 from sonari.api.main_frequencies import compute_main_frequencies
-from sonari.services import sound_event_history
-from sonari.services.label_resolution import default_stage, resolve_task_tags, use_stage
 from sonari.filters.annotation_tasks import NO_RECORDING_TIME, AnnotationTaskFilter
 from sonari.filters.recordings import IDFilter as RecordingIDFilter
 from sonari.routes.dependencies import CurrentEdit, Session
 from sonari.routes.dependencies.auth import CurrentUser, create_authenticated_router
 from sonari.routes.dependencies.settings import SonariSettings
 from sonari.routes.types import Limit, Offset
+from sonari.services import sound_event_history, task_restore
+from sonari.services.label_resolution import default_stage, resolve_task_tags, use_stage
 
 # Nights per request for status counts: a page of the task table at most
 MAX_NIGHT_STATS = 200
@@ -98,6 +99,7 @@ def get_annotation_tasks_router(settings: SonariSettings):
             The ID of the annotation project.
         data
             List of tuples (recording_id, task_create_data).
+
         """
         annotation_project = await api.annotation_projects.get(
             session,
@@ -354,6 +356,52 @@ def get_annotation_tasks_router(settings: SonariSettings):
         """Original state of the task's imported sound events and every user edit since."""
         await api.annotation_tasks.get(session, annotation_task_id)
         return await sound_event_history.get_task_history(session, annotation_task_id)
+
+    @annotation_tasks_router.post(
+        "/detail/restore/",
+        response_model=schemas.AnnotationTaskRestoreResult,
+    )
+    async def restore_task(
+        session: Session,
+        user: CurrentUser,
+        annotation_task_id: int,
+        body: schemas.AnnotationTaskRestore,
+    ):
+        """Put the whole task back to a step of its history ("Reset to this point").
+
+        A model step (``stage``) restores the state before any edit and makes the task show
+        that stage. The restore is an edit of its own and shows in the history.
+        """
+        if body.stage is not None and body.edit_id is not None:
+            raise HTTPException(status_code=422, detail="A model step has no edit id.")
+        task = await api.annotation_tasks.get(session, annotation_task_id)
+        try:
+            result = await task_restore.restore_task(session, annotation_task_id, body.edit_id, user.id)
+        except task_restore.UnknownStep as error:
+            raise HTTPException(status_code=404, detail=str(error)) from error
+        if body.stage is not None:
+            project_stage = await session.scalar(
+                select(models.AnnotationProject.default_stage).where(
+                    models.AnnotationProject.id == task.annotation_project_id
+                )
+            )
+            await session.execute(
+                update(models.AnnotationTask)
+                .where(models.AnnotationTask.id == annotation_task_id)
+                .values(stage=None if body.stage == project_stage else body.stage)
+                .execution_options(synchronize_session=False)
+            )
+        api.sound_event_annotations.forget_cached(result.changed)
+        api.annotation_tasks._clear_from_cache(task)
+        if result.changed or body.stage is not None:
+            await api.annotation_projects.invalidate_species_counts_for_task(session, annotation_task_id)
+        await session.commit()
+        return schemas.AnnotationTaskRestoreResult(
+            restored=len(result.restored),
+            recreated=len(result.recreated),
+            deleted=len(result.deleted),
+            stage=await default_stage(session, None, task_id=annotation_task_id),
+        )
 
     @annotation_tasks_router.get(
         "/detail/main_frequencies/",

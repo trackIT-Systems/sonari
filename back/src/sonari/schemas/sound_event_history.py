@@ -61,7 +61,10 @@ class SoundEventVersion(BaseSchema):
     """Edit session that replaced this state."""
 
     version_reason: str
-    """``edited``, ``deleted`` (the event's last state) or ``reset``."""
+    """``edited``, ``deleted`` (the event's last state), ``reset`` or ``restored``."""
+
+    stage_tags: Optional[dict[str, list[SoundEventVersionTag]]] = None
+    """Per stage, the tags this state shows in it; only in projects with stages."""
 
 
 class SoundEventLiveState(BaseSchema):
@@ -74,6 +77,9 @@ class SoundEventLiveState(BaseSchema):
     created_on: datetime.datetime
     created_by_username: Optional[str] = None
 
+    stage_tags: Optional[dict[str, list[SoundEventVersionTag]]] = None
+    """Per stage, the tags the event shows in it; only in projects with stages."""
+
 
 class SoundEventTaskHistory(BaseSchema):
     """Versions of one annotation task's sound events, oldest replaced first."""
@@ -81,6 +87,12 @@ class SoundEventTaskHistory(BaseSchema):
     annotation_task_id: int
     versions: list[SoundEventVersion]
     live: list[SoundEventLiveState]
+
+    stages: list[str] = Field(default_factory=list)
+    """Model stages of the project, first to last; empty for a project without stages."""
+
+    stage: Optional[str] = None
+    """The stage the task shows now."""
 
 
 class PredictionHistoryStats(BaseSchema):

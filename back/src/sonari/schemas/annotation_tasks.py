@@ -1,6 +1,7 @@
 """Schemas for annotation tasks."""
 
 from typing import TYPE_CHECKING, Optional
+from uuid import UUID
 
 from pydantic import BaseModel, model_validator
 from soundevent.data import AnnotationState
@@ -18,6 +19,8 @@ if TYPE_CHECKING:
     from sonari.schemas.sound_event_annotations import SoundEventAnnotation
 
 __all__ = [
+    "AnnotationTaskRestore",
+    "AnnotationTaskRestoreResult",
     "AnnotationTaskTimeNeighbours",
     "SoundEventMainFrequency",
     "AnnotationStatusBadge",
@@ -348,3 +351,29 @@ class SoundEventTagBulkCount(BaseModel):
 
 class AnnotationTaskBulkTagSummary(_AnnotationTaskBulkTarget):
     """Request body for aggregating sound event tags on bulk targets."""
+
+
+class AnnotationTaskRestore(BaseSchema):
+    """A step of the task's history to put the task back to ("Reset to this point")."""
+
+    edit_id: Optional[UUID] = None
+    """The edit session after which to restore; None for the state before any edit."""
+
+    stage: Optional[Stage] = None
+    """For a model step (only with ``edit_id`` None): the stage the task then shows."""
+
+
+class AnnotationTaskRestoreResult(BaseSchema):
+    """What a restore changed."""
+
+    restored: int
+    """Live sound events put back to their earlier state."""
+
+    recreated: int
+    """Sound events deleted after the step that came back."""
+
+    deleted: int
+    """Sound events created after the step that were deleted."""
+
+    stage: Optional[Stage] = None
+    """The stage the task shows now."""

@@ -445,3 +445,181 @@ async def test_undo_reset_is_refused_after_a_later_edit(auth_client: AsyncClient
     assert (await _reset(auth_client, event)).status_code == 200
     assert (await _add(auth_client, event, case.value("note"), key="quality")).status_code == 200
     assert (await _undo(auth_client, event)).status_code == 409
+
+
+# --- Reset to a point of the task's history (whole task) ---------------------------------
+
+DRAWN = {"type": "BoundingBox", "coordinates": [2.0, 200.0, 2.5, 600.0]}
+
+
+def _edit(edit_id: str) -> dict[str, str]:
+    return {"X-Sonari-Edit-Id": edit_id}
+
+
+async def _history(client: AsyncClient, case: Case) -> dict:
+    response = await client.get("/api/v1/annotation_tasks/detail/history/", params={"annotation_task_id": case.task.id})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+async def _restore(client: AsyncClient, case: Case, **body):
+    return await client.post(
+        "/api/v1/annotation_tasks/detail/restore/", params={"annotation_task_id": case.task.id}, json=body
+    )
+
+
+async def _live_ids(case: Case) -> set[int]:
+    ids = set(await case.session.scalars(select(Sea.id).where(Sea.annotation_task_id == case.task.id)))
+    await case.session.commit()
+    return ids
+
+
+@pytest.mark.asyncio
+async def test_restore_to_the_import_undoes_every_edit_of_the_task(auth_client: AsyncClient, case: Case):
+    kept = await case.event([("A", "detector"), ("B", "species_list")], box_index=0)
+    gone = await case.event([("A", "detector")], box_index=1)
+
+    first = str(uuid.uuid4())
+    response = await auth_client.post(
+        "/api/v1/sound_event_annotations/detail/tags/",
+        params={"sound_event_annotation_id": kept, "key": "species", "value": case.value("D")},
+        headers=_edit(first),
+    )
+    assert response.status_code == 200, response.text
+    response = await auth_client.patch(
+        "/api/v1/sound_event_annotations/detail/",
+        params={"sound_event_annotation_id": kept},
+        json={"geometry": MOVED},
+        headers=_edit(first),
+    )
+    assert response.status_code == 200, response.text
+    response = await auth_client.delete(
+        "/api/v1/sound_event_annotations/detail/", params={"sound_event_annotation_id": gone}, headers=_edit(first)
+    )
+    assert response.status_code == 200, response.text
+    response = await auth_client.post(
+        "/api/v1/sound_event_annotations/",
+        params={"annotation_task_id": case.task.id},
+        json={"geometry": DRAWN, "tags": []},
+        headers=_edit(first),
+    )
+    assert response.status_code == 200, response.text
+    drawn = response.json()["id"]
+
+    response = await _restore(auth_client, case, edit_id=None)
+    assert response.status_code == 200, response.text
+    counts = {key: response.json()[key] for key in ("restored", "recreated", "deleted")}
+    assert counts == {"restored": 1, "recreated": 1, "deleted": 1}
+
+    # The deleted box is back under its id, the drawn one is gone.
+    assert await _live_ids(case) == {kept, gone}
+    row = await case.row(kept)
+    assert row.geometry.coordinates == BOX["coordinates"]
+    assert (row.created_by_id, row.detector_box_index) == (case.model_id, 0)
+    assert await case.links(kept) == {("A", "yolobat", "detector"), ("B", "yolobat", "species_list")}
+    back = await case.row(gone)
+    assert back.detector_box_index == 1
+    assert await case.links(gone) == {("A", "yolobat", "detector")}
+    assert "restored" in await case.reasons(kept)
+
+    # The restore is a step of its own, and the step before it can be restored again.
+    history = await _history(auth_client, case)
+    sessions = {v["superseded_edit_id"] for v in history["versions"]}
+    assert first in sessions and len(sessions) == 2
+    response = await _restore(auth_client, case, edit_id=first)
+    assert response.status_code == 200, response.text
+    assert await _live_ids(case) == {kept, drawn}
+    assert ("D", "admin", "human") in await case.links(kept) or ("D", "admin", None) in await case.links(kept)
+
+
+@pytest.mark.asyncio
+async def test_restore_to_a_middle_step_keeps_earlier_edits(auth_client: AsyncClient, case: Case):
+    event = await case.event([("A", "detector")])
+    first, second = str(uuid.uuid4()), str(uuid.uuid4())
+    for edit_id, name in ((first, "D"), (second, "note")):
+        response = await auth_client.post(
+            "/api/v1/sound_event_annotations/detail/tags/",
+            params={
+                "sound_event_annotation_id": event,
+                "key": case.tags[name].key,
+                "value": case.value(name),
+            },
+            headers=_edit(edit_id),
+        )
+        assert response.status_code == 200, response.text
+
+    response = await _restore(auth_client, case, edit_id=first)
+    assert response.status_code == 200, response.text
+    names = {name for name, _, _ in await case.links(event)}
+    assert names == {"A", "D"}
+
+
+@pytest.mark.asyncio
+async def test_restore_keeps_the_newest_model_labels(auth_client: AsyncClient, case: Case):
+    event = await case.event([("A", "detector"), ("B", "species_list")])
+    response = await _add(auth_client, event, case.value("D"))
+    assert response.status_code == 200, response.text
+
+    # A species-list revision after the edit: B becomes D... for the model, here A.
+    await case.session.execute(
+        update(SeaTag)
+        .where(SeaTag.sound_event_annotation_id == event, SeaTag.source_class == "species_list")
+        .values(tag_id=case.tags["A"].id)
+    )
+    await case.session.commit()
+
+    response = await _restore(auth_client, case, edit_id=None)
+    assert response.status_code == 200, response.text
+    assert await case.links(event) == {("A", "yolobat", "detector"), ("A", "yolobat", "species_list")}
+
+
+@pytest.mark.asyncio
+async def test_a_model_step_sets_the_stage_the_task_shows(auth_client: AsyncClient, case: Case):
+    event = await case.event([("A", "detector"), ("B", "species_list"), ("p1", "passes")])
+    response = await _add(auth_client, event, case.value("D"))
+    assert response.status_code == 200, response.text
+
+    history = await _history(auth_client, case)
+    assert history["stages"] == ["detector", "species_list", "passes"]
+    live = next(item for item in history["live"] if item["id"] == event)
+    shown = {stage: {t["value"].rsplit("-", 1)[0] for t in tags} for stage, tags in live["stage_tags"].items()}
+    # The human species label wins over the model's in every stage.
+    assert shown == {"detector": {"D"}, "species_list": {"D"}, "passes": {"D", "p1"}}
+    # The import step shows the model labels per stage.
+    import_state = next(v for v in history["versions"] if v["version_of_id"] == event)
+    shown = {stage: {t["value"].rsplit("-", 1)[0] for t in tags} for stage, tags in import_state["stage_tags"].items()}
+    assert shown == {"detector": {"A"}, "species_list": {"B"}, "passes": {"B", "p1"}}
+
+    response = await _restore(auth_client, case, stage="detector")
+    assert response.status_code == 200, response.text
+    assert response.json()["stage"] == "detector"
+    task = await auth_client.get(
+        "/api/v1/annotation_tasks/detail/",
+        params={
+            "annotation_task_id": case.task.id,
+            "include_sound_event_annotations": True,
+            "include_sound_event_tags": True,
+        },
+    )
+    assert task.json()["stage"] == "detector"
+    tags = {t["value"].rsplit("-", 1)[0] for e in task.json()["sound_event_annotations"] for t in e["tags"]}
+    assert tags == {"A"}
+
+    # Back to the project's own stage: the task keeps no stage of its own.
+    response = await _restore(auth_client, case, stage="passes")
+    assert response.status_code == 200, response.text
+    assert response.json()["stage"] == "passes"
+    stage = await case.session.scalar(
+        select(models.AnnotationTask.stage).where(models.AnnotationTask.id == case.task.id)
+    )
+    await case.session.commit()
+    assert stage is None
+
+
+@pytest.mark.asyncio
+async def test_restore_to_an_unknown_step_is_refused(auth_client: AsyncClient, case: Case):
+    await case.event([("A", "detector")])
+    response = await _restore(auth_client, case, edit_id=str(uuid.uuid4()))
+    assert response.status_code == 404, response.text
+    response = await _restore(auth_client, case, edit_id=str(uuid.uuid4()), stage="detector")
+    assert response.status_code == 422, response.text
