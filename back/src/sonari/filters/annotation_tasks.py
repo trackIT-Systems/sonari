@@ -28,6 +28,7 @@ from sonari import models
 from sonari.filters import base
 from sonari.services.confidence import feature_confidence_clause, link_confidence
 from sonari.services.label_resolution import effective_links
+from sonari.services.pass_tags import shown_tag_condition
 
 __all__ = [
     "AnnotationProjectFilter",
@@ -401,21 +402,25 @@ def _tag_id_subquery(key: str, value: str):
 TagLevel = Literal["sound_event", "task"]
 
 
-def _task_tag_links(level: TagLevel, *columns):
+def _task_tag_links(level: TagLevel, *columns, counted: bool = False):
     """Select of the task's tag links: on its sound events, or on the task itself.
 
     Sound event links are the ones that show in the request's stage (``effective_links``).
+    ``counted`` leaves out pass bookkeeping, which users don't see (sonari#164).
     """
     if level == "sound_event":
         links = effective_links()
         # select_from keeps the live-event filter on (it doesn't reach a FROM inferred from WHERE).
-        return (
+        query = (
             select(*columns)
             .select_from(models.SoundEventAnnotation)
             .join(links, links.sound_event_annotation_id == models.SoundEventAnnotation.id)
             .where(models.SoundEventAnnotation.annotation_task_id == models.AnnotationTask.id)
             .correlate(models.AnnotationTask)
-        ), links.tag_id
+        )
+        if counted:
+            query = query.where(links.tag_id.not_in(select(models.Tag.id).where(not_(shown_tag_condition()))))
+        return query, links.tag_id
     return (
         select(*columns)
         .select_from(models.AnnotationTaskTag)
@@ -447,20 +452,20 @@ def _task_has_tag(level: TagLevel, key: str, value: str):
 
 def _task_tag_count(level: TagLevel):
     """Number of distinct tags the task carries (0 without any)."""
-    links, tag_id = _task_tag_links(level, literal(1))
+    links, tag_id = _task_tag_links(level, literal(1), counted=True)
     return links.with_only_columns(func.count(tag_id.distinct())).scalar_subquery()
 
 
 def _task_has_tag_outside(level: TagLevel, known_pairs: list[tuple[str, str]]):
     """The task carries a tag other than these (stops at its first such link)."""
-    links, tag_id = _task_tag_links(level, literal(1))
+    links, tag_id = _task_tag_links(level, literal(1), counted=True)
     known_ids = [_tag_id_subquery(k, v) for k, v in known_pairs]
     return _per_task_exists(links.where(tag_id.not_in(known_ids)))
 
 
 def _task_has_any_tag(level: TagLevel):
     """The task carries at least one tag (stops at its first link)."""
-    links, _ = _task_tag_links(level, literal(1))
+    links, _ = _task_tag_links(level, literal(1), counted=True)
     return _per_task_exists(links)
 
 
@@ -470,9 +475,9 @@ def _task_has_two_tags(level: TagLevel):
     Stops at the first link with another tag; a task with a single tag reads
     its links once, without the sort or hash of a distinct count.
     """
-    first_links, first_tag_id = _task_tag_links(level, literal(1))
+    first_links, first_tag_id = _task_tag_links(level, literal(1), counted=True)
     first_tag = first_links.with_only_columns(first_tag_id).limit(1).scalar_subquery()
-    links, tag_id = _task_tag_links(level, literal(1))
+    links, tag_id = _task_tag_links(level, literal(1), counted=True)
     return _per_task_exists(links.where(tag_id != first_tag))
 
 

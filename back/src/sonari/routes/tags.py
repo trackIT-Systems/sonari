@@ -5,12 +5,12 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException
 
 from sonari import api, schemas
-from sonari.api.sound_event_annotations import shown_tag_condition
 from sonari.filters.tags import TagFilter, search_order
 from sonari.routes.dependencies import CurrentUser, Session
 from sonari.routes.dependencies.auth import create_authenticated_router
 from sonari.routes.types import Limit, Offset
 from sonari.services.label_resolution import default_stage, use_stage
+from sonari.services.pass_tags import shown_tag_condition
 from sonari.utils.bat_groups import bat_group_species
 from sonari.utils.species_catalog import bat_species_names, species_search_names
 

@@ -10,7 +10,7 @@ from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sonari import api, models, schemas
-from sonari.api.sound_event_annotations import is_internal_tag
+from sonari.services.pass_tags import is_internal_tag
 
 SeaTag = models.SoundEventAnnotationTag
 BULK = "/api/v1/annotation_tasks/bulk/sound_event_tags/replace/"
@@ -240,3 +240,79 @@ async def test_tag_lists_leave_out_pass_bookkeeping(auth_client: AsyncClient, db
     assert managed.json()["items"] == []
     managed = await auth_client.get("/api/v1/tags/manage/", params={"search": buzz.value, "limit": 100})
     assert any(t["key"] == "pass_state" for t in managed.json()["items"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "bounds, counted",
+    [({"eq": 1}, True), ({"eq": 3}, False), ({"ge": 2}, False), ({"le": 1}, True), ({"gt": 0}, True)],
+)
+async def test_tag_count_filters_leave_out_pass_bookkeeping(
+    auth_client: AsyncClient, db_session: AsyncSession, test_annotation_task, test_annotation_project, bounds, counted
+):
+    """Species, pass id and tracked state on a box count as one tag in the Bat passes stage."""
+    event_id = await _event(auth_client, test_annotation_task, await _tag(db_session, "species"))
+    await _model_link(db_session, event_id, await _tag(db_session, "pass", f"p{uuid.uuid4().hex[:6]}"))
+    await _model_link(db_session, event_id, await _tag(db_session, "pass_state", "tracked"))
+
+    params = {f"sound_event_annotation_tag_count__{op}": m for op, m in bounds.items()}
+    response = await auth_client.get(
+        "/api/v1/annotation_tasks/",
+        params={"annotation_project__eq": test_annotation_project.id, "stage": "passes", "limit": 100, **params},
+    )
+    assert response.status_code == 200, response.text
+    found = {task["id"] for task in response.json()["items"]}
+    assert (test_annotation_task.id in found) is counted, bounds
+
+
+@pytest.mark.asyncio
+async def test_boxes_of_older_projects_with_several_species_keep_working(
+    auth_client: AsyncClient, db_session: AsyncSession, test_annotation_task, test_annotation_project
+):
+    """Projects from before sonari#164 may have boxes with several species."""
+    a, b, c = [await _tag(db_session, "species") for _ in range(3)]
+    event_id = await _event(auth_client, test_annotation_task)
+    admin = (await db_session.execute(select(models.User).where(models.User.username == "admin"))).scalar_one()
+    for tag in (a, b):
+        await db_session.execute(
+            insert(SeaTag).values(
+                sound_event_annotation_id=event_id,
+                tag_id=tag.id,
+                created_by_id=admin.id,
+                created_on=datetime.datetime.now(datetime.timezone.utc),
+            )
+        )
+    await db_session.commit()
+
+    # Both show, and both count.
+    detail = await auth_client.get(
+        "/api/v1/sound_event_annotations/detail/",
+        params={"sound_event_annotation_id": event_id, "include_tags": True},
+    )
+    assert detail.status_code == 200, detail.text
+    assert {t["value"] for t in detail.json()["tags"]} == {a.value, b.value}
+    tasks = await auth_client.get(
+        "/api/v1/annotation_tasks/",
+        params={"annotation_project__eq": test_annotation_project.id, "sound_event_annotation_tag_count__eq": 2},
+    )
+    assert test_annotation_task.id in {t["id"] for t in tasks.json()["items"]}
+
+    # Bulk replacing A with C leaves B.
+    response = await auth_client.post(
+        BULK,
+        params={"annotation_project__eq": test_annotation_project.id},
+        json={
+            "annotation_task_ids": [test_annotation_task.id],
+            "old_tag": {"key": "species", "value": a.value},
+            "new_tag": {"key": "species", "value": c.value},
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert _of_key(await _raw_tags(db_session, event_id), "species") == {b.value, c.value}
+
+    # × removes one species and keeps the other.
+    response = await auth_client.delete(
+        TAGS, params={"sound_event_annotation_id": event_id, "key": "species", "value": c.value}
+    )
+    assert response.status_code == 200, response.text
+    assert _of_key(await _raw_tags(db_session, event_id), "species") == {b.value}

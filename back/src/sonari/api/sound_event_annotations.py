@@ -11,6 +11,7 @@ from sonari.api import common
 from sonari.core.call_levels import CALL_LEVEL_FEATURE_NAMES
 from sonari.api.common import BaseAPI
 from sonari.services.label_resolution import HUMAN, MODEL_USERNAMES, REJECTED
+from sonari.services.pass_tags import is_internal_tag
 
 __all__ = [
     "CONFIDENCE_FEATURE_NAMES",
@@ -29,24 +30,6 @@ NO_REJECTION_KEYS = frozenset({"pass", "pass_state"})
 
 #: Keys a box holds one human label of: a new one replaces the previous one (sonari#164).
 SINGLE_VALUE_KEYS = frozenset({"species", "type"})
-
-
-def is_internal_tag(key: str, value: str) -> bool:
-    """Tell whether a tag is pass bookkeeping only ecohub writes (sonari#164).
-
-    The pass id and the state of a tracked call group boxes into passes; users neither
-    see nor change them. Feeding buzz and social call states are ordinary labels.
-    """
-    return key == "pass" or (key == "pass_state" and value == "tracked")
-
-
-def shown_tag_condition():
-    """Return the SQL condition on ``tag`` that leaves out pass bookkeeping (sonari#164)."""
-    from sqlalchemy import and_, not_, or_
-
-    return not_(
-        or_(models.Tag.key == "pass", and_(models.Tag.key == "pass_state", models.Tag.value == "tracked"))
-    )
 
 
 def check_user_may_change(tag, user=None) -> None:

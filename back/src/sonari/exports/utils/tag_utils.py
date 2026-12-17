@@ -1,6 +1,6 @@
 """Tag processing utilities for exports."""
 
-from sonari.api.sound_event_annotations import is_internal_tag
+from sonari.services.pass_tags import is_internal_tag
 
 
 def exported_tags(annotation_tags) -> list:

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sonari import exceptions, models, schemas
 from sonari.cache import invalidate_species_counts
 from sonari.filters.tags import search_condition, search_order
+from sonari.services.pass_tags import shown_tag_condition
 from sonari.shared_cache_global import get_shared_cache
 
 __all__ = [
@@ -161,8 +162,6 @@ async def get_tag_details(
     ``sort_by`` is key or value.
     """
     query = _detail_select()
-    from sonari.api.sound_event_annotations import shown_tag_condition
-
     conditions: list[ColumnElement[bool]] = [shown_tag_condition()]
     if search and search.strip():
         conditions.append(search_condition(search))

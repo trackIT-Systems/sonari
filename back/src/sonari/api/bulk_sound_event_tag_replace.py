@@ -16,11 +16,11 @@ from sonari.api.sound_event_annotations import (
     ML_CONFIDENCE_USERNAMES,
     NO_REJECTION_KEYS,
     SINGLE_VALUE_KEYS,
-    is_internal_tag,
 )
 from sonari.cache import invalidate_species_counts
 from sonari.services import sound_event_history as history
 from sonari.services.label_resolution import HUMAN, MODEL_USERNAMES, REJECTED, scoped_effective_links
+from sonari.services.pass_tags import is_internal_tag
 
 __all__ = [
     "BulkSoundEventTagReplaceParams",
@@ -223,7 +223,10 @@ async def _add_new_tag(
         await session.execute(delete(SeaTag).where(SeaTag.id.in_(batch)))
     if rows_to_insert:
         await session.execute(insert(SeaTag), rows_to_insert)
-    await _drop_other_human_values(session, params.new_tag_id, sorted(changed), model_ids)
+    # Adding a species or type replaces the box's one; replacing A with C touches A only,
+    # so a box of an older project with several species keeps the others (sonari#164).
+    if params.add_only or params.add_to_tagged:
+        await _drop_other_human_values(session, params.new_tag_id, sorted(changed), model_ids)
     return changed
 
 
