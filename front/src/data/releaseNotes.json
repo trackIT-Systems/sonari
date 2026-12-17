@@ -134,5 +134,21 @@
         "description": "Recordings can no longer be streamed by anyone who knows the address: the player's audio links are signed and expire after a few hours. Playback and seeking work as before. Scripts stream with their app token."
       }
     ]
+  },
+  "2027.0.2": {
+    "highlights": [
+      {
+        "title": "Bat passes as box colors",
+        "description": "Sound events of the same bat pass share a box color. The pass panel shows “Call n of m” with Previous/Next call and Previous/Next pass, each with the number of calls in that pass. Pass ids and “tracked” no longer show as tags: they can't be edited, aren't exported and don't count in the tag count filters. Feeding buzz and social call stay tags."
+      },
+      {
+        "title": "Reset to this point",
+        "description": "The edit history starts with the model's labels per stage (Detector, Species list, Bat passes), then every edit. “Reset to this point” puts the whole task back to the step shown; Ctrl+Z takes the reset back. It replaces “Reset to model label” on a sound event and in the task table."
+      },
+      {
+        "title": "Annotate view layout",
+        "description": "Notes, main frequencies and the edit history sit under the spectrogram and the history is always shown. The stage switch and the “Show tags” chips are gone: a task shows the bat pass labels, or the stage it was reset to."
+      }
+    ]
   }
 }
