@@ -99,7 +99,7 @@ async def _restore_from(session: AsyncSession, event_id: int, version_id: int, m
     await session.execute(delete(SeaTag).where(SeaTag.sound_event_annotation_id == event_id, _is_model_link(model_ids)))
     links = (
         await session.execute(
-            select(*(getattr(SeaTag, column) for column in _TAG_COLUMNS)).where(
+            select(*history.tag_columns(session)).where(
                 SeaTag.sound_event_annotation_id == version_id, _is_model_link(model_ids)
             )
         )
@@ -114,7 +114,7 @@ async def _restore_from(session: AsyncSession, event_id: int, version_id: int, m
     )
     features = (
         await session.execute(
-            select(SeaFeature.name, SeaFeature.value, SeaFeature.created_on).where(
+            select(SeaFeature.name, SeaFeature.value, history.copied_time(session, SeaFeature.created_on)).where(
                 SeaFeature.sound_event_annotation_id == version_id, _is_restored_feature()
             )
         )
@@ -257,7 +257,7 @@ async def task_steps(session: AsyncSession, annotation_task_id: int) -> TaskStep
 async def _copy_links(session: AsyncSession, source_id: int, target_id: int, *conditions: Any) -> None:
     links = (
         await session.execute(
-            select(*(getattr(SeaTag, column) for column in _TAG_COLUMNS)).where(
+            select(*history.tag_columns(session)).where(
                 SeaTag.sound_event_annotation_id == source_id, *conditions
             )
         )
@@ -272,7 +272,7 @@ async def _copy_links(session: AsyncSession, source_id: int, target_id: int, *co
 async def _copy_features(session: AsyncSession, source_id: int, target_id: int, *conditions: Any) -> None:
     features = (
         await session.execute(
-            select(SeaFeature.name, SeaFeature.value, SeaFeature.created_on).where(
+            select(SeaFeature.name, SeaFeature.value, history.copied_time(session, SeaFeature.created_on)).where(
                 SeaFeature.sound_event_annotation_id == source_id, *conditions
             )
         )

@@ -25,7 +25,7 @@ from typing import Iterable, Sequence
 from uuid import UUID
 
 from soundevent import Geometry
-from sqlalchemy import Select, delete, insert, select, update
+from sqlalchemy import DateTime, Select, cast, delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -166,6 +166,28 @@ class PendingVersion:
 _TAG_COLUMNS = ("tag_id", "created_by_id", "created_on", "source_class", "confidence", "postprocess_revision_id")
 
 
+def copied_time(session: AsyncSession, column):
+    """Read a timestamp column for copying it into another row.
+
+    The columns are ``timestamp without time zone`` holding the database's local time, but
+    the model binds them as ``timestamptz``. A naive value read back is bound in the app's
+    local time zone, so where that differs from the database's (an app in UTC, a database in
+    Europe/Berlin) every copy moved it by the difference. Read as ``timestamptz``, the
+    database converts with its own zone both ways, so the copy keeps the exact value.
+    """
+    if session.bind.dialect.name != "postgresql":
+        return column
+    return cast(column, DateTime(timezone=True)).label(column.key)
+
+
+def tag_columns(session: AsyncSession) -> list:
+    """Return the tag link columns a copy reads, in _TAG_COLUMNS order."""
+    return [
+        copied_time(session, SeaTag.created_on) if column == "created_on" else getattr(SeaTag, column)
+        for column in _TAG_COLUMNS
+    ]
+
+
 def _chunks(ids: Sequence[int]) -> Iterable[Sequence[int]]:
     for start in range(0, len(ids), _CHUNK):
         yield ids[start : start + _CHUNK]
@@ -189,7 +211,7 @@ async def capture(session: AsyncSession, event_ids: Iterable[int], ctx: EditCont
                     Sea.geometry_type,
                     Sea.geometry,
                     Sea.created_by_id,
-                    Sea.created_on,
+                    copied_time(session, Sea.created_on),
                     Sea.edit_id,
                     Sea.detector_user_id,
                     Sea.detector_run_id,
@@ -217,7 +239,7 @@ async def capture(session: AsyncSession, event_ids: Iterable[int], ctx: EditCont
         if not candidates:
             continue
         for row in await session.execute(
-            select(SeaTag.sound_event_annotation_id, *(getattr(SeaTag, column) for column in _TAG_COLUMNS))
+            select(SeaTag.sound_event_annotation_id, *tag_columns(session))
             .where(SeaTag.sound_event_annotation_id.in_(candidates))
             .order_by(SeaTag.id)
         ):
@@ -226,7 +248,10 @@ async def capture(session: AsyncSession, event_ids: Iterable[int], ctx: EditCont
             )
         for event_id, name, value, created_on in await session.execute(
             select(
-                SeaFeature.sound_event_annotation_id, SeaFeature.name, SeaFeature.value, SeaFeature.created_on
+                SeaFeature.sound_event_annotation_id,
+                SeaFeature.name,
+                SeaFeature.value,
+                copied_time(session, SeaFeature.created_on),
             ).where(SeaFeature.sound_event_annotation_id.in_(candidates))
         ):
             pending[event_id].features.append((name, value, created_on))

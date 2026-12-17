@@ -5,7 +5,7 @@ import uuid
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import insert, select, update
+from sqlalchemy import delete, insert, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sonari import api, models, schemas
@@ -467,3 +467,53 @@ async def test_undoing_a_restore_goes_back_to_the_step_before_with_its_stage(aut
     assert response.status_code == 200, response.text
     assert response.json()["stage"] == "passes"
     assert {name for name, _, _ in await case.links(event)} == {"A", "B", "D"}
+
+
+@pytest.mark.asyncio
+async def test_copies_keep_the_time_a_link_was_created(case: Case):
+    """Versions and restores copy links with their exact created_on.
+
+    The columns hold the database's local time. A naive value bound as timestamptz is read in
+    the app's local time zone; where that differs from the database's (dev: app in UTC,
+    database in Europe/Berlin), every copy moved it by the difference.
+    """
+    from sonari.services import sound_event_history as history
+    from sonari.services import task_restore
+
+    session = case.session
+    if session.bind.dialect.name == "postgresql":
+        # A zone no app runs in, so it differs from the app's local time.
+        await session.execute(text("SET TIME ZONE 'Asia/Kathmandu'"))
+    event = await case.event([("A", "detector")])
+    # A human label: restores bring those back (live model labels stay as they are).
+    await session.execute(
+        insert(SeaTag).values(
+            created_on=_now(),
+            sound_event_annotation_id=event,
+            tag_id=case.tags["D"].id,
+            created_by_id=case.human_id,
+        )
+    )
+    await session.commit()
+    human = SeaTag.created_by_id == case.human_id
+
+    async def link_times(event_id: int) -> list[datetime.datetime]:
+        return list(
+            await session.scalars(
+                select(SeaTag.created_on).where(SeaTag.sound_event_annotation_id == event_id, human)
+            )
+        )
+
+    original = await link_times(event)
+    ctx = history.EditContext(user_id=case.human_id)
+    pending = await history.capture(session, [event], ctx)
+    await session.execute(delete(SeaTag).where(SeaTag.sound_event_annotation_id == event, human))
+    await history.save(session, pending, ctx)
+    version = await session.scalar(
+        select(Sea.id).where(Sea.version_of_id == event).execution_options(**INCLUDE_VERSIONS)
+    )
+    assert await link_times(version) == original
+
+    await task_restore.restore_task(session, case.task.id, None, case.human_id)
+    assert await link_times(event) == original
+    await session.commit()
