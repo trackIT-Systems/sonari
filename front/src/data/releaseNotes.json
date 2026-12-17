@@ -150,5 +150,21 @@
         "description": "Notes, main frequencies and the edit history sit under the spectrogram and the history is always shown. The stage switch and the “Show tags” chips are gone: a task shows the bat pass labels, or the stage it was reset to."
       }
     ]
+  },
+  "2027.0.3": {
+    "highlights": [
+      {
+        "title": "Edit history under the spectrogram",
+        "description": "The history slider sits right under the spectrogram, and “Reset to this point” is always shown (greyed out at now). At a past step, the sound event tags show that step's tags; click a box or use n / b to see a sound event as it was there. Everything stays read-only until “Back to now”."
+      },
+      {
+        "title": "Pass bookkeeping hidden",
+        "description": "No pass_state value shows as a tag any more, and the task table no longer lists pass tags."
+      },
+      {
+        "title": "Collapsible notes",
+        "description": "The note list collapses with a button; the note field stays, so q still jumps into it."
+      }
+    ]
   }
 }
