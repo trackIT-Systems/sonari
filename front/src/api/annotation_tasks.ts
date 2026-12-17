@@ -435,7 +435,6 @@ const DEFAULT_ENDPOINTS = {
   bulkReplaceSoundEventTags: "/api/v1/annotation_tasks/bulk/sound_event_tags/replace/",
   bulkSoundEventTagSummary: "/api/v1/annotation_tasks/bulk/sound_event_tags/summary/",
   bulkDeleteSoundEventsByTag: "/api/v1/annotation_tasks/bulk/sound_events/delete/",
-  bulkResetSoundEventsToModel: "/api/v1/annotation_tasks/bulk/sound_events/reset/",
   getHistory: "/api/v1/annotation_tasks/detail/history/",
   restore: "/api/v1/annotation_tasks/detail/restore/",
   getTimeNeighbours: "/api/v1/annotation_tasks/detail/time_neighbours/",
@@ -837,22 +836,6 @@ export function registerAnnotationTasksAPI(
     return AnnotationTaskBulkResultSchema.parse(response.data);
   }
 
-  /** Hand every sound event of the tasks back to the model (sonari#154). */
-  async function bulkResetSoundEventsToModel({
-    filter,
-    annotation_task_ids,
-  }: {
-    filter: AnnotationTaskFilter;
-    annotation_task_ids?: number[];
-  }): Promise<AnnotationTaskBulkResult> {
-    const response = await instance.post(
-      endpoints.bulkResetSoundEventsToModel,
-      { annotation_task_ids },
-      { params: buildAnnotationTaskFilterQueryParams(filter) },
-    );
-    return AnnotationTaskBulkResultSchema.parse(response.data);
-  }
-
   async function bulkDeleteSoundEventsByTag({
     filter,
     annotation_task_ids,
@@ -943,7 +926,6 @@ export function registerAnnotationTasksAPI(
     bulkReplaceSoundEventTags,
     bulkSoundEventTagSummary,
     bulkDeleteSoundEventsByTag,
-    bulkResetSoundEventsToModel,
     getHistory,
     restore,
     getTimeNeighbours,

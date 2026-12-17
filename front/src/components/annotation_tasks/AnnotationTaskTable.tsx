@@ -1255,7 +1255,6 @@ export default function AnnotationTaskTable({
           bulkAddTag={bulkActions.bulkAddTag}
           bulkReplaceSoundEventTags={bulkActions.bulkReplaceSoundEventTags}
           bulkDeleteSoundEventsByTag={bulkActions.bulkDeleteSoundEventsByTag}
-          bulkResetToModel={bulkActions.bulkResetToModel}
           progress={bulkActions.progress}
           onStop={bulkActions.stop}
           onClearSelection={handleClearBulkSelection}

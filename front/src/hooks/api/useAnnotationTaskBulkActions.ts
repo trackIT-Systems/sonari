@@ -246,34 +246,12 @@ export default function useAnnotationTaskBulkActions({
     onError: handleError,
   });
 
-  const bulkResetToModel = useMutation<
-    BatchedResult,
-    AxiosError,
-    { annotation_task_ids?: number[] }
-  >({
-    mutationFn: ({ annotation_task_ids }) =>
-      runBatched(annotation_task_ids, (batch) =>
-        api.annotationTasks.bulkResetSoundEventsToModel({
-          filter,
-          annotation_task_ids: batch,
-        }),
-      ),
-    onSuccess: (result) => {
-      handleResult(result, "reset", "no model label to go back to");
-      // The open task and its events show the model labels now.
-      client.invalidateQueries({ queryKey: ["annotation_task"] });
-      client.invalidateQueries({ queryKey: ["sound_event_annotation"] });
-    },
-    onError: handleError,
-  });
-
   return {
     bulkAddBadge,
     bulkRemoveBadge,
     bulkAddTag,
     bulkReplaceSoundEventTags,
     bulkDeleteSoundEventsByTag,
-    bulkResetToModel,
     progress,
     stop,
   };

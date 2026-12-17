@@ -305,23 +305,6 @@ async def test_reset_is_refused_for_a_box_a_human_drew(auth_client: AsyncClient,
     assert (await _reset(auth_client, response.json()["id"])).status_code == 409
 
 
-@pytest.mark.asyncio
-async def test_bulk_reset_covers_every_event_of_the_selected_tasks(auth_client: AsyncClient, case: Case):
-    first = await case.event([("A", "detector")], box_index=0)
-    second = await case.event([("A", "detector")], box_index=1)
-    for event in (first, second):
-        assert (await _add(auth_client, event, case.value("D"))).status_code == 200
-
-    response = await auth_client.post(
-        "/api/v1/annotation_tasks/bulk/sound_events/reset/",
-        json={"annotation_task_ids": [case.task.id]},
-    )
-    assert response.status_code == 200, response.text
-    assert response.json()["sound_events_updated"] >= 2
-    for event in (first, second):
-        assert await _shown(auth_client, case, event) == {"A"}
-
-
 async def _bulk_replace(client: AsyncClient, case: Case, old: str | None, new: str | None, **extra) -> dict:
     body: dict = {"annotation_task_ids": [case.task.id], **extra}
     if old is not None:
