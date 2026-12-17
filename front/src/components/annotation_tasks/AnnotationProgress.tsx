@@ -138,28 +138,28 @@ export default function AnnotationProgress({
           <PreviousIcon className="inline-block w-8 h-8" />
         </Button>
       </Tooltip>
-      <div className="flex flex-col px-2 py-2 rounded-lg border grow min-w-0 dark:border-stone-800">
+      <div className="flex flex-col px-2 py-2 rounded-lg border grow min-w-0 dark:border-ink-800">
         <div className="flex min-w-0 flex-nowrap items-center gap-4">
           <div className="shrink-0" data-guided-tour="shortcuts-help">
             <ShortcutHelper shortcuts={SHORTCUTS} />
           </div>
-          <span className="shrink-0 text-sm inline-flex gap-1 items-center whitespace-nowrap text-stone-500">
-            <span className="text-stone-500">Current task:</span>
+          <span className="shrink-0 text-sm inline-flex gap-1 items-center whitespace-nowrap text-ink-500">
+            <span className="text-ink-500">Current task:</span>
             <span className="font-bold text-blue-500">{current !== null && current !== undefined && current >= 0 ? current + 1 : 0}</span>
           </span>
-          <span className="shrink-0 text-sm inline-flex gap-1 items-center whitespace-nowrap text-stone-500">
+          <span className="shrink-0 text-sm inline-flex gap-1 items-center whitespace-nowrap text-ink-500">
             <span>Remaining tasks:</span>
             {/* The stats load separately (slow for expensive filters): not 0 meanwhile */}
             <span className="font-medium text-blue-500">{stats?.pending_count ?? "…"}</span>
           </span>
-          <span className="shrink-0 text-sm inline-flex gap-1 items-center whitespace-nowrap text-stone-500">
+          <span className="shrink-0 text-sm inline-flex gap-1 items-center whitespace-nowrap text-ink-500">
             <span>Total tasks:</span>
             <span className="font-medium text-blue-500">{stats?.total ?? taskCount}</span>
           </span>
           {isLoading ? (
             <div className="flex shrink-0 items-center justify-center px-3 py-1">
               <Spinner variant="info" className="w-5 h-5" />
-              <span className="text-sm ml-2 text-stone-500">
+              <span className="text-sm ml-2 text-ink-500">
                 Filtering...
               </span>
             </div>

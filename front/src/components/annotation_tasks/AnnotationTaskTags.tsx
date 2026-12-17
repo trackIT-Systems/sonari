@@ -86,7 +86,7 @@ export function TagReplacePanel({
   if (selectedTagWithCount === null) {
     return (
       <div className="p-4">
-        <div className="mb-2 text-stone-700 dark:text-stone-300 underline underline-offset-2 decoration-amber-500 decoration-2">
+        <div className="mb-2 text-ink-700 dark:text-ink-300 underline underline-offset-2 decoration-amber-500 decoration-2">
           Replace ...
         </div>
         <SearchMenu
@@ -113,7 +113,7 @@ export function TagReplacePanel({
             }
             setSelectedTagWithCount(option);
           }}
-          empty={<div className="text-stone-500 text-center w-full">No tags found</div>}
+          empty={<div className="text-ink-500 text-center w-full">No tags found</div>}
           autoFocus
         />
       </div>
@@ -124,14 +124,14 @@ export function TagReplacePanel({
     <div className="p-4">
       <div className="mb-2 flex flex-row items-center justify-between">
         <div>
-          <span className="mb-2 text-stone-700 dark:text-stone-300 underline underline-offset-2 decoration-amber-500 decoration-2">Replace </span>
+          <span className="mb-2 text-ink-700 dark:text-ink-300 underline underline-offset-2 decoration-amber-500 decoration-2">Replace </span>
           <TagComponent
             key={getTagKey(selectedTagWithCount.tag)}
             tag={selectedTagWithCount.tag}
             onClose={() => { }}
             count={selectedTagWithCount.count}
           />
-          <span className="mb-2 text-stone-700 dark:text-stone-300 underline underline-offset-2 decoration-amber-500 decoration-2"> with ...</span>
+          <span className="mb-2 text-ink-700 dark:text-ink-300 underline underline-offset-2 decoration-amber-500 decoration-2"> with ...</span>
         </div>
         <Button
           mode="text"
@@ -172,7 +172,7 @@ export function TagAddToTaggedPanel({
   if (selectedTagWithCount === null) {
     return (
       <div className="p-4">
-        <div className="mb-2 text-stone-700 dark:text-stone-300 underline underline-offset-2 decoration-amber-500 decoration-2">
+        <div className="mb-2 text-ink-700 dark:text-ink-300 underline underline-offset-2 decoration-amber-500 decoration-2">
           Add tag to sound events with ...
         </div>
         <SearchMenu
@@ -192,7 +192,7 @@ export function TagAddToTaggedPanel({
           }
           getOptionKey={(option) => `${option.tag.key}-${option.tag.value}`}
           onSelect={(option) => setSelectedTagWithCount(option)}
-          empty={<div className="text-stone-500 text-center w-full">No tags found</div>}
+          empty={<div className="text-ink-500 text-center w-full">No tags found</div>}
           autoFocus
         />
       </div>
@@ -203,7 +203,7 @@ export function TagAddToTaggedPanel({
     <div className="p-4">
       <div className="mb-2 flex flex-row items-center justify-between">
         <div>
-          <span className="mb-2 text-stone-700 dark:text-stone-300 underline underline-offset-2 decoration-amber-500 decoration-2">
+          <span className="mb-2 text-ink-700 dark:text-ink-300 underline underline-offset-2 decoration-amber-500 decoration-2">
             Add tag to events with{" "}
           </span>
           <TagComponent
@@ -245,7 +245,7 @@ export function TagDeleteSoundEventsPanel({
   const tagOptionSearch = useTagOptionSearch<{ tag: Tag; count: number }>();
   return (
     <div className="p-4">
-      <div className="mb-2 text-stone-700 dark:text-stone-300 underline underline-offset-2 decoration-red-500 decoration-2">
+      <div className="mb-2 text-ink-700 dark:text-ink-300 underline underline-offset-2 decoration-red-500 decoration-2">
         Delete sound events tagged only with ...
       </div>
       <SearchMenu
@@ -265,7 +265,7 @@ export function TagDeleteSoundEventsPanel({
         }
         getOptionKey={(option) => `${option.tag.key}-${option.tag.value}`}
         onSelect={(option) => onDeleteSoundEvents(option.tag, option.count)}
-        empty={<div className="text-stone-500 text-center w-full">No tags found</div>}
+        empty={<div className="text-ink-500 text-center w-full">No tags found</div>}
         autoFocus
       />
     </div>
@@ -285,7 +285,7 @@ function TagAddPanel({
     <div className="p-4">
       <div className="mb-2 flex flex-row items-center justify-between">
         <div>
-          <span className="mb-2 text-stone-700 dark:text-stone-300 underline underline-offset-2 decoration-amber-500 decoration-2">
+          <span className="mb-2 text-ink-700 dark:text-ink-300 underline underline-offset-2 decoration-amber-500 decoration-2">
             {title}
           </span>
         </div>
@@ -342,11 +342,11 @@ export function SoundEventTagStrip({
   return (
     <div
       aria-label="Sound event tags"
-      className="flex min-w-0 shrink-0 items-center gap-2 rounded-md border border-stone-200 bg-stone-50 px-2 py-1 dark:border-stone-700 dark:bg-stone-800"
+      className="flex min-w-0 shrink-0 items-center gap-2 rounded-md border border-ink-200 bg-ink-50 px-2 py-1 dark:border-ink-700 dark:bg-ink-800"
     >
-      <TagsIcon className="h-4 w-4 shrink-0 text-stone-500" aria-hidden />
+      <TagsIcon className="h-4 w-4 shrink-0 text-ink-500" aria-hidden />
       {tagsWithCount.length === 0 ? (
-        <span className="text-xs text-stone-500">No sound event tags</span>
+        <span className="text-xs text-ink-500">No sound event tags</span>
       ) : (
         <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-x-auto">
           {tagsWithCount.map(({ tag, count }) => (
@@ -527,8 +527,8 @@ export default function AnnotationTaskTags({
                   pointer-events-none
                   absolute top-full right-0 mt-2 
                   rounded p-2 shadow-lg 
-                  bg-stone-50 dark:bg-stone-700 
-                  text-stone-600 dark:text-stone-400 
+                  bg-ink-50 dark:bg-ink-700 
+                  text-ink-600 dark:text-ink-400 
                   text-sm
                   z-50 whitespace-nowrap
                 "
@@ -544,7 +544,7 @@ export default function AnnotationTaskTags({
               <PopoverPanel
                 unmount
                 onMouseDown={(e) => e.preventDefault()}
-                className="visible absolute right-0 mt-2 w-96 divide-y divide-stone-100 rounded-md bg-stone-50 dark:bg-stone-700 border border-stone-200 dark:border-stone-500 shadow-md dark:shadow-stone-800 ring-1 ring-stone-900 ring-opacity-5 focus:outline-none z-50 origin-top-right transition transform data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-100 data-[leave]:duration-75 data-[enter]:ease-out data-[leave]:ease-in"
+                className="visible absolute right-0 mt-2 w-96 divide-y divide-ink-100 rounded-md bg-ink-50 dark:bg-ink-700 border border-ink-200 dark:border-ink-500 shadow-md dark:shadow-ink-800 ring-1 ring-ink-900 ring-opacity-5 focus:outline-none z-50 origin-top-right transition transform data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-100 data-[leave]:duration-75 data-[enter]:ease-out data-[leave]:ease-in"
               >
                 <TagReplacePanel
                   taskTags={popoverTagsWithCount}
@@ -593,8 +593,8 @@ export default function AnnotationTaskTags({
           pointer-events-none
           absolute top-full right-0 mt-2 
           rounded p-2 shadow-lg 
-          bg-stone-50 dark:bg-stone-700 
-          text-stone-600 dark:text-stone-400 
+          bg-ink-50 dark:bg-ink-700 
+          text-ink-600 dark:text-ink-400 
           text-sm
           z-50 whitespace-nowrap
         "
@@ -610,7 +610,7 @@ export default function AnnotationTaskTags({
               <PopoverPanel
                 unmount
                 onMouseDown={(e) => e.preventDefault()}
-                className="visible absolute right-0 mt-2 w-96 divide-y divide-stone-100 rounded-md bg-stone-50 dark:bg-stone-700 border border-stone-200 dark:border-stone-500 shadow-md dark:shadow-stone-800 ring-1 ring-stone-900 ring-opacity-5 z-50 origin-top-right transition transform data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-100 data-[leave]:duration-75 data-[enter]:ease-out data-[leave]:ease-in"
+                className="visible absolute right-0 mt-2 w-96 divide-y divide-ink-100 rounded-md bg-ink-50 dark:bg-ink-700 border border-ink-200 dark:border-ink-500 shadow-md dark:shadow-ink-800 ring-1 ring-ink-900 ring-opacity-5 z-50 origin-top-right transition transform data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-100 data-[leave]:duration-75 data-[enter]:ease-out data-[leave]:ease-in"
               >
                 <TagAddPanel
                   onReplaceTag={async (_, newTag) => {
@@ -650,8 +650,8 @@ export default function AnnotationTaskTags({
           pointer-events-none
           absolute top-full right-0 mt-2 
           rounded p-2 shadow-lg 
-          bg-stone-50 dark:bg-stone-700 
-          text-stone-600 dark:text-stone-400 
+          bg-ink-50 dark:bg-ink-700 
+          text-ink-600 dark:text-ink-400 
           text-sm
           z-50 whitespace-nowrap
         "
@@ -667,7 +667,7 @@ export default function AnnotationTaskTags({
               <PopoverPanel
                 unmount
                 onMouseDown={(e) => e.preventDefault()}
-                className="visible absolute right-0 mt-2 w-96 divide-y divide-stone-100 rounded-md bg-stone-50 dark:bg-stone-700 border border-stone-200 dark:border-stone-500 shadow-md dark:shadow-stone-800 ring-1 ring-stone-900 ring-opacity-5 z-50 origin-top-right transition transform data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-100 data-[leave]:duration-75 data-[enter]:ease-out data-[leave]:ease-in"
+                className="visible absolute right-0 mt-2 w-96 divide-y divide-ink-100 rounded-md bg-ink-50 dark:bg-ink-700 border border-ink-200 dark:border-ink-500 shadow-md dark:shadow-ink-800 ring-1 ring-ink-900 ring-opacity-5 z-50 origin-top-right transition transform data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-100 data-[leave]:duration-75 data-[enter]:ease-out data-[leave]:ease-in"
               >
                 <TagAddToTaggedPanel
                   taskTags={popoverTagsWithCount}
@@ -712,8 +712,8 @@ export default function AnnotationTaskTags({
           pointer-events-none
           absolute top-full right-0 mt-2 
           rounded p-2 shadow-lg 
-          bg-stone-50 dark:bg-stone-700 
-          text-stone-600 dark:text-stone-400 
+          bg-ink-50 dark:bg-ink-700 
+          text-ink-600 dark:text-ink-400 
           text-sm
           z-50 whitespace-nowrap
         "
@@ -729,7 +729,7 @@ export default function AnnotationTaskTags({
               <PopoverPanel
                 unmount
                 onMouseDown={(e) => e.preventDefault()}
-                className="visible absolute right-0 mt-2 w-96 divide-y divide-stone-100 rounded-md bg-stone-50 dark:bg-stone-700 border border-stone-200 dark:border-stone-500 shadow-md dark:shadow-stone-800 ring-1 ring-stone-900 ring-opacity-5 z-50 origin-top-right transition transform data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-100 data-[leave]:duration-75 data-[enter]:ease-out data-[leave]:ease-in"
+                className="visible absolute right-0 mt-2 w-96 divide-y divide-ink-100 rounded-md bg-ink-50 dark:bg-ink-700 border border-ink-200 dark:border-ink-500 shadow-md dark:shadow-ink-800 ring-1 ring-ink-900 ring-opacity-5 z-50 origin-top-right transition transform data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-100 data-[leave]:duration-75 data-[enter]:ease-out data-[leave]:ease-in"
               >
                 <TagAddPanel
                   title="Select tag to add to untagged sound events"
@@ -764,8 +764,8 @@ export default function AnnotationTaskTags({
           pointer-events-none
           absolute top-full right-0 mt-2
           rounded p-2 shadow-lg
-          bg-stone-50 dark:bg-stone-700
-          text-stone-600 dark:text-stone-400
+          bg-ink-50 dark:bg-ink-700
+          text-ink-600 dark:text-ink-400
           text-sm
           z-50 whitespace-nowrap
         "
@@ -786,7 +786,7 @@ export default function AnnotationTaskTags({
   const overlayPanel =
     overlay == null ? null : (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/20"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/20"
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) setOverlay(null);
         }}
@@ -794,7 +794,7 @@ export default function AnnotationTaskTags({
         <div
           role="dialog"
           aria-label="Sound event tags"
-          className="w-96 divide-y divide-stone-100 rounded-md border border-stone-200 bg-stone-50 shadow-md ring-1 ring-stone-900 ring-opacity-5 dark:border-stone-500 dark:bg-stone-700 dark:shadow-stone-800"
+          className="w-96 divide-y divide-ink-100 rounded-md border border-ink-200 bg-ink-50 shadow-md ring-1 ring-ink-900 ring-opacity-5 dark:border-ink-500 dark:bg-ink-700 dark:shadow-ink-800"
         >
           {overlay === "replace" && (
             <TagReplacePanel

@@ -135,7 +135,7 @@ export default function ReferenceCallTile({
       target="_blank"
       rel="noopener"
       title={title}
-      className="group flex shrink-0 flex-col gap-1 rounded-md p-1 hover:bg-stone-100 dark:hover:bg-stone-800"
+      className="group flex shrink-0 flex-col gap-1 rounded-md p-1 hover:bg-ink-100 dark:hover:bg-ink-800"
       style={{ width: TILE_WIDTH + 8 }}
     >
       <div className="relative">
@@ -167,11 +167,11 @@ export default function ReferenceCallTile({
           </button>
         )}
       </div>
-      <div className="flex justify-between text-xs text-stone-700 dark:text-stone-300">
+      <div className="flex justify-between text-xs text-ink-700 dark:text-ink-300">
         <span>{call.snr_db != null ? `SNR ${numberFormat.format(call.snr_db)} dB` : "SNR –"}</span>
         <span>{numberFormat.format(call.peak_dbfs)} dBFS</span>
       </div>
-      <div className="truncate text-[11px] text-stone-500 dark:text-stone-400">{fileName(call.recording_path)}</div>
+      <div className="truncate text-[11px] text-ink-500 dark:text-ink-400">{fileName(call.recording_path)}</div>
     </a>
   );
 }

@@ -31,23 +31,23 @@ export default function Note({
   return (
     <li role="article" className="relative p-2 pl-6">
       <div className="flex flex-col flex-1 gap-2">
-        <div className="flex absolute -left-3 z-10 flex-row justify-center items-center w-6 h-6 rounded-full bg-stone-100 dark:bg-stone-900">
+        <div className="flex absolute -left-3 z-10 flex-row justify-center items-center w-6 h-6 rounded-full bg-ink-100 dark:bg-ink-900">
           {note.data.is_issue ? (
             <IssueIcon className="inline-block w-5 h-5 text-red-500" />
           ) : (
             <NoteIcon className="inline-block w-5 h-5 text-ston-500" />
           )}
         </div>
-        <h4 className="flex flex-col items-start text-base font-medium leading-6 md:flex-row lg:items-center text-stone-700 dark:text-stone-300">
+        <h4 className="flex flex-col items-start text-base font-medium leading-6 md:flex-row lg:items-center text-ink-700 dark:text-ink-300">
           <span className="flex-1">
             {data.created_by?.username || "anonymous"}
           </span>
-          <span className="text-xs font-normal text-stone-400">
+          <span className="text-xs font-normal text-ink-400">
             {" "}
             {note.data.created_on.toLocaleString()}
           </span>
         </h4>
-        <p className="text-sm text-stone-500">{note.data.message}</p>
+        <p className="text-sm text-ink-500">{note.data.message}</p>
         <div className="flex flex-row gap-4 justify-end">
           {actions}
           {note.data.is_issue && (

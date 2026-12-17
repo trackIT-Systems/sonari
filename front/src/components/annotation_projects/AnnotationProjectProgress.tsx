@@ -78,7 +78,7 @@ function NoTasks() {
       <p>
         No annotation tasks have been created for this project. To begin
         annotating, click the{" "}
-        <span className="inline text-emerald-500">Add tasks</span> button above.
+        <span className="inline text-brand-500">Add tasks</span> button above.
       </p>
     </Empty>
   );
@@ -118,7 +118,7 @@ function ProgressReport({
         />
         <MetricBadge
           icon={
-            <CompleteIcon className="inline-block w-8 h-8 text-emerald-500" />
+            <CompleteIcon className="inline-block w-8 h-8 text-brand-500" />
           }
           title="Accepted"
           value={completed}

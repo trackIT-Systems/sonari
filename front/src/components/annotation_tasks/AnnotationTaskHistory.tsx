@@ -39,13 +39,13 @@ export default function AnnotationTaskHistory({
     return exists && onSelectSoundEventAnnotation ? (
       <button
         type="button"
-        className="font-mono text-emerald-600 hover:underline dark:text-emerald-400"
+        className="font-mono text-brand-600 hover:underline dark:text-brand-400"
         onClick={() => onSelectSoundEventAnnotation(id)}
       >
         #{id}
       </button>
     ) : (
-      <span className={`font-mono ${exists ? "" : "line-through text-stone-400"}`}>#{id}</span>
+      <span className={`font-mono ${exists ? "" : "line-through text-ink-400"}`}>#{id}</span>
     );
   };
 
@@ -67,13 +67,13 @@ export default function AnnotationTaskHistory({
         <div className="flex flex-col gap-3 text-xs">
           {imported.length > 0 && (
             <section>
-              <h5 className="mb-1 font-semibold text-stone-500">Before the first edit</h5>
+              <h5 className="mb-1 font-semibold text-ink-500">Before the first edit</h5>
               <ul className="flex flex-col gap-0.5">
                 {imported.map((event) => (
                   <li key={event.id} className="flex flex-wrap gap-x-1.5">
-                    {event.id > 0 ? eventLink(event.id) : <span className="text-stone-400">deleted</span>}
+                    {event.id > 0 ? eventLink(event.id) : <span className="text-ink-400">deleted</span>}
                     <span>{formatTags(event.tags)}</span>
-                    <span className="text-stone-400">
+                    <span className="text-ink-400">
                       {formatBounds(geometryBounds(event.geometry))}
                       {event.createdBy ? ` · ${event.createdBy}` : ""}
                     </span>
@@ -84,11 +84,11 @@ export default function AnnotationTaskHistory({
           )}
           {groups.length > 0 && (
             <section>
-              <h5 className="mb-1 font-semibold text-stone-500">Changes</h5>
+              <h5 className="mb-1 font-semibold text-ink-500">Changes</h5>
               <ol className="flex flex-col gap-2">
                 {groups.map(({ step, index, changes }) => (
                   <li key={step.editId ?? index}>
-                    <div className="text-stone-400">
+                    <div className="text-ink-400">
                       {formatStepTime(step.time)}
                       {step.username ? ` · ${step.username}` : ""}
                       {step.reset ? " · reset to model label" : ""}
@@ -138,13 +138,13 @@ export function TaskTimelineSlider({ timeline }: { timeline: TaskTimeline }) {
   return (
     <section
       aria-label="Edit history"
-      className="flex flex-col gap-1.5 rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-xs dark:border-stone-700 dark:bg-stone-800"
+      className="flex flex-col gap-1.5 rounded-md border border-ink-200 bg-ink-50 px-3 py-2 text-xs dark:border-ink-700 dark:bg-ink-800"
     >
       <div className="flex items-center gap-2">
-        <TimeIcon className="h-4 w-4 shrink-0 text-stone-500" aria-hidden />
+        <TimeIcon className="h-4 w-4 shrink-0 text-ink-500" aria-hidden />
         <button
           type="button"
-          className="rounded px-1.5 text-stone-500 hover:bg-stone-100 disabled:opacity-40 dark:hover:bg-stone-700"
+          className="rounded px-1.5 text-ink-500 hover:bg-ink-100 disabled:opacity-40 dark:hover:bg-ink-700"
           onClick={() => setStep(selected - 1)}
           disabled={selected <= 0}
           aria-label="Previous step"
@@ -158,12 +158,12 @@ export function TaskTimelineSlider({ timeline }: { timeline: TaskTimeline }) {
           step={1}
           value={selected}
           onChange={(e) => setStep(Number(e.target.value))}
-          className="w-full accent-emerald-500"
+          className="w-full accent-brand-500"
           aria-label="Edit history step shown in the spectrogram"
         />
         <button
           type="button"
-          className="rounded px-1.5 text-stone-500 hover:bg-stone-100 disabled:opacity-40 dark:hover:bg-stone-700"
+          className="rounded px-1.5 text-ink-500 hover:bg-ink-100 disabled:opacity-40 dark:hover:bg-ink-700"
           onClick={() => setStep(selected + 1)}
           disabled={isNow}
           aria-label="Next step"
@@ -172,14 +172,14 @@ export function TaskTimelineSlider({ timeline }: { timeline: TaskTimeline }) {
         </button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className={isNow ? "text-stone-500" : "font-medium text-amber-700 dark:text-amber-400"}>
+        <span className={isNow ? "text-ink-500" : "font-medium text-amber-700 dark:text-amber-400"}>
           {stepLabel(steps[selected], isNow)}
         </span>
         <span className="flex shrink-0 items-center gap-3">
           {canRestore && (
             <button
               type="button"
-              className="rounded border border-amber-600 px-2 py-0.5 text-amber-700 hover:bg-amber-50 disabled:cursor-not-allowed disabled:border-stone-300 disabled:text-stone-400 disabled:hover:bg-transparent dark:border-amber-500 dark:text-amber-400 dark:hover:bg-amber-950/40 dark:disabled:border-stone-600 dark:disabled:text-stone-500"
+              className="rounded border border-amber-600 px-2 py-0.5 text-amber-700 hover:bg-amber-50 disabled:cursor-not-allowed disabled:border-ink-300 disabled:text-ink-400 disabled:hover:bg-transparent dark:border-amber-500 dark:text-amber-400 dark:hover:bg-amber-950/40 dark:disabled:border-ink-600 dark:disabled:text-ink-500"
               onClick={() => restore(steps[selected])}
               disabled={isNow || restoring}
               title={isNow ? "Move the slider to an earlier step first." : "Put every sound event of this task back to this step."}
@@ -190,7 +190,7 @@ export function TaskTimelineSlider({ timeline }: { timeline: TaskTimeline }) {
           {!isNow && (
             <button
               type="button"
-              className="text-emerald-600 hover:underline dark:text-emerald-400"
+              className="text-brand-600 hover:underline dark:text-brand-400"
               onClick={() => setStep(null)}
             >
               Back to now
@@ -200,7 +200,7 @@ export function TaskTimelineSlider({ timeline }: { timeline: TaskTimeline }) {
       </div>
       {restoreError != null && <p className="text-red-600 dark:text-red-400">{restoreError}</p>}
       {!isNow && (
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-stone-500">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-ink-500">
           <LegendSwatch color={TIMELINE_COLORS.unchanged} label="as now" />
           <LegendSwatch color={TIMELINE_COLORS.changed} label="changed later" />
           <LegendSwatch color={TIMELINE_COLORS.removedLater} dashed label="deleted later" />

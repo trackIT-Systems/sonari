@@ -70,9 +70,9 @@ function TagPicker({
           Add all {candidates.length}
         </Button>
       </div>
-      <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto rounded-md border border-stone-200 p-2 dark:border-stone-700">
+      <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto rounded-md border border-ink-200 p-2 dark:border-ink-700">
         {candidates.length === 0 ? (
-          <span className="text-sm italic text-stone-500">
+          <span className="text-sm italic text-ink-500">
             {results.isLoading ? "Loading…" : "No more tags match."}
           </span>
         ) : (
@@ -179,9 +179,9 @@ function PresetForm({
         </label>
         <div className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Tags in preset ({tags.length})</span>
-          <div className="flex min-h-[2.5rem] flex-wrap gap-1 rounded-md bg-stone-100 p-2 dark:bg-stone-800">
+          <div className="flex min-h-[2.5rem] flex-wrap gap-1 rounded-md bg-ink-100 p-2 dark:bg-ink-800">
             {tags.length === 0 ? (
-              <span className="italic text-stone-500">
+              <span className="italic text-ink-500">
                 No tags yet — add some below.
               </span>
             ) : (
@@ -235,7 +235,7 @@ function PresetCard({
       <div className="flex items-start justify-between gap-2">
         <div>
           <H3 className="!mb-0">{preset.name}</H3>
-          <span className="text-sm text-stone-500">
+          <span className="text-sm text-ink-500">
             {group ? `${group.name} · ` : ""}
             {preset.tags.length} tag{preset.tags.length === 1 ? "" : "s"}
           </span>
@@ -278,7 +278,7 @@ function PresetCard({
         )}
       </div>
       {preset.description && (
-        <p className="text-sm text-stone-600 dark:text-stone-400">
+        <p className="text-sm text-ink-600 dark:text-ink-400">
           {preset.description}
         </p>
       )}
@@ -312,7 +312,7 @@ export default function PresetsTab({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-3xl text-sm text-stone-600 dark:text-stone-400">
+        <p className="max-w-3xl text-sm text-ink-600 dark:text-ink-400">
           Presets are curated tag lists such as &ldquo;German Bats&rdquo;. A
           project can use a preset as its tag set in the project overview; its
           tag search then shows the preset&apos;s tags plus general tags.
@@ -349,7 +349,7 @@ export default function PresetsTab({
         )}
       </div>
       {presets.length === 0 && editing !== "new" && (
-        <p className="text-sm italic text-stone-500">No presets yet.</p>
+        <p className="text-sm italic text-ink-500">No presets yet.</p>
       )}
     </div>
   );

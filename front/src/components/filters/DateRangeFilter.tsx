@@ -118,7 +118,7 @@ export function DateRangeFilter({ onChange }: DateRangeFilterProps) {
   }, []);
 
   return (
-    <Card className="bg-stone-800 p-4">
+    <Card className="bg-ink-800 p-4">
       <div className="flex flex-col space-y-4">
         <div className="flex space-x-2">
           <RecordingDateFilter

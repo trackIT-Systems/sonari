@@ -25,17 +25,17 @@ export default function ExportProjectSelection({
     <Card>
       <div>
         <H3 className="text-lg">Projects</H3>
-        <p className="text-stone-500">Select projects to include in the export.</p>
+        <p className="text-ink-500">Select projects to include in the export.</p>
       </div>
       <div className="grid grid-cols-2 gap-y-4 gap-x-14">
         <div className="col-span-2 md:col-span-1">
-          <label className="block mb-2 font-medium text-stone-600 dark:text-stone-400">
+          <label className="block mb-2 font-medium text-ink-600 dark:text-ink-400">
             Available Projects
             {totalProjects > 0 && (
-              <span className="ml-2 text-sm text-stone-500">({totalProjects} total)</span>
+              <span className="ml-2 text-sm text-ink-500">({totalProjects} total)</span>
             )}
           </label>
-          <small className="text-stone-500">Click a project to add it to the export selection.</small>
+          <small className="text-ink-500">Click a project to add it to the export selection.</small>
           <div className="py-2 max-h-64 overflow-y-auto">
             {isLoadingProjects ? (
               <div className="flex justify-center p-4">
@@ -47,8 +47,8 @@ export default function ExportProjectSelection({
           </div>
         </div>
         <div className="col-span-2 md:col-span-1">
-          <label className="block mb-2 font-medium text-stone-600 dark:text-stone-400">Selected Projects</label>
-          <small className="text-stone-500">Click a tag to remove it from the export selection.</small>
+          <label className="block mb-2 font-medium text-ink-600 dark:text-ink-400">Selected Projects</label>
+          <small className="text-ink-500">Click a tag to remove it from the export selection.</small>
           <div className="py-2 max-h-64 overflow-y-auto">
             <TagList autoFocus={false} tags={selectedProjectTags} onClick={onProjectDeselect} />
           </div>

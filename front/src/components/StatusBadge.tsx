@@ -19,7 +19,7 @@ const ICONS = {
 
 const CLASSNAMES = {
   assigned: "bg-amber-100 border-amber-200 text-amber-500",
-  completed: "bg-emerald-100 border-emerald-200 text-emerald-500",
+  completed: "bg-brand-100 border-brand-200 text-brand-500",
   verified: "bg-blue-100 border-blue-200 text-blue-500",
   rejected: "bg-red-100 border-red-200 text-red-500",
 };
@@ -45,7 +45,7 @@ export default function StatusBadge({
     >
       <button
         type="button"
-        className="group focus:outline-none focus:ring-4 focus:ring-emerald-500/50 rounded-md"
+        className="group focus:outline-none focus:ring-4 focus:ring-brand-500/50 rounded-md"
         disabled={onClick == null}
         onClick={onClick}
       >
@@ -57,7 +57,7 @@ export default function StatusBadge({
         />
         <span
           className={classNames(
-            "transition-all text-stone-500 text-sm font-thin ml-1",
+            "transition-all text-ink-500 text-sm font-thin ml-1",
             onClick != null && "group-hover:font-medium",
           )}
         >
@@ -67,7 +67,7 @@ export default function StatusBadge({
       {onRemove != null && (
         <button
           type="button"
-          className="ml-1 group focus:outline-none focus:ring-4 focus:ring-emerald-500/50 rounded-md"
+          className="ml-1 group focus:outline-none focus:ring-4 focus:ring-brand-500/50 rounded-md"
           onClick={onRemove}
         >
           <CloseIcon className="transition-all w-4 h-4 group-hover:stroke-3" />

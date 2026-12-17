@@ -51,7 +51,7 @@ export default function Search({
           {isLoading ? <Loading /> : icon || <SearchIcon />}
         </div>
         <Input
-          className={`pl-10 text-sm 5 ${isHighlighted ? 'bg-stone-100 dark:bg-stone-800' : ''
+          className={`pl-10 text-sm 5 ${isHighlighted ? 'bg-ink-100 dark:bg-ink-800' : ''
             }`}
           ref={ref}
           {...inputProps}

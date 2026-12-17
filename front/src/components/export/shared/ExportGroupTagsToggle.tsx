@@ -16,7 +16,7 @@ export default function ExportGroupTagsToggle({
     <Card>
       <div>
         <H3 className="text-lg">Group Species</H3>
-        <p className="text-stone-500">
+        <p className="text-ink-500">
           This will group bat species by genus (Myotis, Nyctalus, Pipistrellus, Plecotus, Rhinolophus). Species of other genera stay as they are. Has no effect for birds.
         </p>
       </div>

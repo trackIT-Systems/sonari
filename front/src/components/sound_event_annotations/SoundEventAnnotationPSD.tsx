@@ -248,16 +248,16 @@ export default function SoundEventAnnotationPSD({
         <div className="grid" style={{ gridTemplateColumns: `auto ${width}px` }}>
                 {/* Y-axis label */}
                 <div className="flex flex-col justify-between pr-2 text-right">
-                    <span className="text-xs text-stone-600">{formatDb(psdMax)}</span>
-                    <span className="text-xs text-stone-600 text-center">
+                    <span className="text-xs text-ink-600">{formatDb(psdMax)}</span>
+                    <span className="text-xs text-ink-600 text-center">
                         {psdMax !== null && psdMin !== null ? "∆: " + formatDb(psdMax - psdMin) : "–"}
                     </span>
-                    <span className="text-xs text-stone-600">{formatDb(psdMin)}</span>
+                    <span className="text-xs text-ink-600">{formatDb(psdMin)}</span>
                 </div>
 
                 {/* Plot area */}
                 <div
-                    className="relative flex items-center justify-center overflow-clip rounded-md border border-stone-200 dark:border-stone-600"
+                    className="relative flex items-center justify-center overflow-clip rounded-md border border-ink-200 dark:border-ink-600"
                     style={{ width: `${width}px`, height: `${height}px` }}
                 >
                     {imageSrc && (
@@ -278,12 +278,12 @@ export default function SoundEventAnnotationPSD({
                         style={{ left: `${frequencyPercent(PSD_REFERENCE_FREQUENCY)}%` }}
                     />
                     {isLoading && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-stone-100 dark:bg-stone-800 bg-opacity-50">
-                            <span className="text-sm text-stone-500">Loading PSD...</span>
+                        <div className="absolute inset-0 flex items-center justify-center bg-ink-100 dark:bg-ink-800 bg-opacity-50">
+                            <span className="text-sm text-ink-500">Loading PSD...</span>
                         </div>
                     )}
                     {hasError && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-stone-100 dark:bg-stone-800 bg-opacity-50">
+                        <div className="absolute inset-0 flex items-center justify-center bg-ink-100 dark:bg-ink-800 bg-opacity-50">
                             <span className="text-sm text-red-500">Failed to load PSD</span>
                         </div>
                     )}
@@ -291,14 +291,14 @@ export default function SoundEventAnnotationPSD({
 
             {/* X-axis labels (Frequency), under the plot area */}
             <div className="relative col-start-2 h-6 pt-2">
-                <span className="absolute left-0 text-xs text-stone-600">{formatFrequency(frequencyRange.min)}</span>
+                <span className="absolute left-0 text-xs text-ink-600">{formatFrequency(frequencyRange.min)}</span>
                 <span
                     className="absolute -translate-x-1/2 text-xs text-sky-600 dark:text-sky-400"
                     style={{ left: `${frequencyPercent(PSD_REFERENCE_FREQUENCY)}%` }}
                 >
                     {formatFrequency(PSD_REFERENCE_FREQUENCY)}
                 </span>
-                <span className="absolute right-0 text-xs text-stone-600">{formatFrequency(frequencyRange.max)}</span>
+                <span className="absolute right-0 text-xs text-ink-600">{formatFrequency(frequencyRange.max)}</span>
             </div>
         </div>
     );

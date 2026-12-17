@@ -72,7 +72,7 @@ export default function AuthCallbackPage() {
         <div>
           <Loading />
         </div>
-        <div className="mt-4 text-center text-stone-500">
+        <div className="mt-4 text-center text-ink-500">
           Completing authentication...
         </div>
       </div>

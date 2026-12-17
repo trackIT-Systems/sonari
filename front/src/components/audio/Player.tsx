@@ -37,7 +37,7 @@ import type { AriaSliderProps, AriaSliderThumbOptions } from "react-aria";
 import type { SliderState } from "react-stately";
 
 const COMMON_BUTTON_CLASSES =
-  "focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/50 rounded-full";
+  "focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/50 rounded-full";
 
 /**
  * Player component represents the audio player.
@@ -65,11 +65,11 @@ const Player = memo(function Player(props: PlayerState & PlayerControls) {
     setSpeed,
   } = props;
   return (
-    <div className="flex flex-row gap-2 items-center px-2 max-w-max rounded-md border border-stone-300 bg-stone-100 dark:border-stone-600 dark:bg-stone-700">
+    <div className="flex flex-row gap-2 items-center px-2 max-w-max rounded-md border border-ink-300 bg-ink-100 dark:border-ink-600 dark:bg-ink-700">
       <button
         type="button"
         className={classNames(
-          "text-stone-600 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200",
+          "text-ink-600 hover:text-ink-800 dark:text-ink-400 dark:hover:text-ink-200",
           COMMON_BUTTON_CLASSES,
         )}
         onClick={() => {
@@ -86,9 +86,9 @@ const Player = memo(function Player(props: PlayerState & PlayerControls) {
       <button
         type="button"
         className={classNames(COMMON_BUTTON_CLASSES, {
-          "bg-emerald-600 text-white hover:bg-emerald-700 ring-2 ring-emerald-600 ring-offset-1 dark:ring-offset-stone-900":
+          "bg-brand-600 text-white hover:bg-brand-700 ring-2 ring-brand-600 ring-offset-1 dark:ring-offset-ink-900":
             loop,
-          "dark:text-stone-400 dark:hover:text-stone-200 text-stone-600 hover:text-stone-800":
+          "dark:text-ink-400 dark:hover:text-ink-200 text-ink-600 hover:text-ink-800":
             !loop,
         })}
         aria-pressed={loop}
@@ -99,9 +99,9 @@ const Player = memo(function Player(props: PlayerState & PlayerControls) {
       <button
         type="button"
         className={classNames(COMMON_BUTTON_CLASSES, {
-          "bg-emerald-600 text-white hover:bg-emerald-700 ring-2 ring-emerald-600 ring-offset-1 dark:ring-offset-stone-900":
+          "bg-brand-600 text-white hover:bg-brand-700 ring-2 ring-brand-600 ring-offset-1 dark:ring-offset-ink-900":
             autoplay,
-          "dark:text-stone-400 dark:hover:text-stone-200 text-stone-600 hover:text-stone-800":
+          "dark:text-ink-400 dark:hover:text-ink-200 text-ink-600 hover:text-ink-800":
             !autoplay,
         })}
         aria-pressed={autoplay}
@@ -174,7 +174,7 @@ function SelectSpeed({
         <ListboxButton
           className={classNames(
             COMMON_BUTTON_CLASSES,
-            "text-stone-600 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200",
+            "text-ink-600 hover:text-ink-800 dark:text-ink-400 dark:hover:text-ink-200",
             "flex flex-row items-center w-full pr-7 min-w-16",
           )}
         >
@@ -186,22 +186,22 @@ function SelectSpeed({
             <ExpandIcon className="w-4 h-4" aria-hidden="true" />
           </span>
         </ListboxButton>
-        <ListboxOptions className="absolute top-full mt-1 overflow-auto py-1 w-20 max-h-60 text-base rounded-md ring-1 ring-opacity-5 shadow-lg sm:text-sm focus:outline-none bg-stone-50 ring-stone-900 dark:bg-stone-700 dark:ring-stone-600 z-10 transition ease-in duration-100 data-[closed]:opacity-0">
+        <ListboxOptions className="absolute top-full mt-1 overflow-auto py-1 w-20 max-h-60 text-base rounded-md ring-1 ring-opacity-5 shadow-lg sm:text-sm focus:outline-none bg-ink-50 ring-ink-900 dark:bg-ink-700 dark:ring-ink-600 z-10 transition ease-in duration-100 data-[closed]:opacity-0">
           {options.map((option) => (
             <ListboxOption
               key={option.value.toString()}
               value={option.value}
               className={({ focus }) =>
                 `relative cursor-default select-none p-1 ${focus
-                  ? "bg-emerald-100 text-emerald-900"
-                  : "text-stone-900 dark:text-stone-300"
+                  ? "bg-brand-100 text-brand-900"
+                  : "text-ink-900 dark:text-ink-300"
                 }`
               }
             >
               {({ selected }) => (
                 <>
                   <span
-                    className={`block truncate ${selected ? "text-emerald-500 font-medium" : "font-normal"
+                    className={`block truncate ${selected ? "text-brand-500 font-medium" : "font-normal"
                       }`}
                   >
                     {option.label}
@@ -248,10 +248,10 @@ function PlayerThumb({
     <div
       {...thumbProps}
       className={classNames("w-3 h-3 rounded-full shadow cursor-pointer", {
-        "focus:ring-4 focus:outline-none focus:ring-emerald-500/50":
+        "focus:ring-4 focus:outline-none focus:ring-brand-500/50":
           isFocusVisible,
-        "bg-emerald-700 dark:bg-emerald-300": isDragging,
-        "bg-emerald-500": !isDragging,
+        "bg-brand-700 dark:bg-brand-300": isDragging,
+        "bg-brand-500": !isDragging,
       })}
     >
       <VisuallyHidden>
@@ -279,7 +279,7 @@ function PlayerSlider(props: AriaSliderProps) {
   return (
     <div {...groupProps} className="ml-2 w-36">
       {props.label && (
-        <div className="flex justify-between text-xs text-stone-600 dark:text-stone-400">
+        <div className="flex justify-between text-xs text-ink-600 dark:text-ink-400">
           <VisuallyHidden>
             <label {...labelProps}>{props.label}</label>
           </VisuallyHidden>
@@ -294,9 +294,9 @@ function PlayerSlider(props: AriaSliderProps) {
         {...trackProps}
         ref={trackRef}
       >
-        <div className="w-full h-1 rounded-full bg-stone-900">
+        <div className="w-full h-1 rounded-full bg-ink-900">
           <span
-            className="relative h-1 bg-emerald-600 rounded-full dark:bg-emerald-200"
+            className="relative h-1 bg-brand-600 rounded-full dark:bg-brand-200"
             style={{
               width: `${Math.min(state.getThumbPercent(0), 100)}%`,
             }}

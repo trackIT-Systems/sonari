@@ -129,7 +129,7 @@ export default function SpectrogramBar({
     <div
       draggable={false}
       onClick={jumpTo}
-      className="flex relative flex-row items-center w-full h-8 rounded-md cursor-pointer select-none group outline outline-1 outline-stone-300 bg-stone-200 dark:bg-stone-800 dark:outline-stone-700"
+      className="flex relative flex-row items-center w-full h-8 rounded-md cursor-pointer select-none group outline outline-1 outline-ink-300 bg-ink-200 dark:bg-ink-800 dark:outline-ink-700"
       ref={setBarRef}
     >
       <canvas
@@ -142,7 +142,7 @@ export default function SpectrogramBar({
         ref={windowRef}
         draggable={false}
         tabIndex={0}
-        className="absolute bg-emerald-300/50 rounded-md border border-emerald-500 cursor-pointer dark:bg-emerald-700/50 focus:ring-4 focus:outline-none group-hover:bg-emerald-500/50 hover:bg-emerald-500/50 focus:ring-emerald-500/50"
+        className="absolute bg-brand-300/50 rounded-md border border-brand-500 cursor-pointer dark:bg-brand-700/50 focus:ring-4 focus:outline-none group-hover:bg-brand-500/50 hover:bg-brand-500/50 focus:ring-brand-500/50"
         {...moveProps}
         style={{
           left: barPosition.left,

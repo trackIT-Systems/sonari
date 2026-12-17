@@ -136,8 +136,8 @@ export default function Tooltip({
     <div
       className={`
       ${portal ? 'fixed' : 'absolute'} z-[9999] ${portal ? getTransformClasses(placement) : getPositionClasses(placement)}
-      rounded p-2 shadow-lg bg-stone-50 dark:bg-stone-700 
-      text-stone-600 dark:text-stone-400 text-sm pointer-events-none
+      rounded p-2 shadow-lg bg-ink-50 dark:bg-ink-700 
+      text-ink-600 dark:text-ink-400 text-sm pointer-events-none
       transition duration-100 ease-out
       animate-in fade-in-0 zoom-in-95 whitespace-nowrap
     `}

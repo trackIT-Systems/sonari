@@ -6,11 +6,11 @@ import { Marker as LeafletMarker } from "react-leaflet/Marker";
 import { Popup } from "react-leaflet/Popup";
 import "leaflet/dist/leaflet.css";
 
-// Taken from https://heroicons.com/
+// Tabler "map-pin" (the icon set of icons.tsx), as markup: Leaflet's divIcon takes an HTML string.
 const MAP_PIN = `
-<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
-  <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+  <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+  <path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0" />
 </svg>
 `;
 
@@ -73,7 +73,7 @@ export default function Marker({
       }}
       ref={markerRef}
       icon={divIcon({
-        className: "marker text-emerald-500 fill-emerald-500",
+        className: "marker text-brand-500 fill-brand-500",
         html: MAP_PIN,
       })}
     >

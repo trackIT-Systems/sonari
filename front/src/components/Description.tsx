@@ -14,7 +14,7 @@ export function DescriptionData({
   return (
     <dd
       className={classNames(
-        "mt-1 text-sm leading-6 text-stone-700 dark:text-stone-400 sm:col-span-2 sm:mt-0",
+        "mt-1 text-sm leading-6 text-ink-700 dark:text-ink-400 sm:col-span-2 sm:mt-0",
         className,
       )}
       {...rest}
@@ -32,7 +32,7 @@ export function DescriptionTerm({
   return (
     <dt
       className={classNames(
-        "text-sm font-medium leading-6 text-stone-900 dark:text-stone-300",
+        "text-sm font-medium leading-6 text-ink-900 dark:text-ink-300",
         className,
       )}
       {...rest}
@@ -63,7 +63,7 @@ export function EditableDescriptionData<T, S>({
         {children}
         <button
           onClick={() => setEditing(true)}
-          className="text-sm text-stone-500 underline ml-2"
+          className="text-sm text-ink-500 underline ml-2"
         >
           <EditIcon className="w-5 h-5 inline-block text-blue-500" />
         </button>

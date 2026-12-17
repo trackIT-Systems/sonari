@@ -32,7 +32,7 @@ export default function SpeciesDisplaySelect() {
 
   return (
     <label
-      className="flex items-center gap-2 text-sm text-stone-600 dark:text-stone-400"
+      className="flex items-center gap-2 text-sm text-ink-600 dark:text-ink-400"
       title="How bat species are shown in tags, filters and pickers. Search finds a bat by any of its names. Merged classes and genera have no German or English name and show their scientific name."
     >
       Show bats as

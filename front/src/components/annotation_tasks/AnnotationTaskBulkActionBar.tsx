@@ -91,10 +91,10 @@ const REMOVE_STATUS_SHORTCUTS: Record<string, AnnotationStatus> = Object.fromEnt
 );
 
 const STATUS_ICONS: Record<AnnotationStatus, { Icon: typeof CompleteIcon; className: string }> = {
-  completed: { Icon: CompleteIcon, className: "text-emerald-500" },
+  completed: { Icon: CompleteIcon, className: "text-brand-500" },
   assigned: { Icon: HelpIcon, className: "text-amber-500" },
   rejected: { Icon: NeedsReviewIcon, className: "text-red-500" },
-  verified: { Icon: VerifiedIcon, className: "text-emerald-500" },
+  verified: { Icon: VerifiedIcon, className: "text-brand-500" },
 };
 
 const STATUS_ORDER: AnnotationStatus[] = ["completed", "assigned", "rejected", "verified"];
@@ -133,12 +133,12 @@ function BulkActionProgressBar({ progress }: { progress?: BulkProgress | null })
   if (progress == null || total == null || total === 0) {
     return (
       <div
-        className="h-1 w-full overflow-hidden rounded-full bg-emerald-200/80 dark:bg-emerald-900/50"
+        className="h-1 w-full overflow-hidden rounded-full bg-brand-200/80 dark:bg-brand-900/50"
         role="progressbar"
         aria-valuetext="Bulk action in progress"
       >
         <div
-          className="bulk-action-progress-indeterminate h-full w-1/3 rounded-full bg-emerald-600 motion-reduce:animate-none dark:bg-emerald-400"
+          className="bulk-action-progress-indeterminate h-full w-1/3 rounded-full bg-brand-600 motion-reduce:animate-none dark:bg-brand-400"
         />
       </div>
     );
@@ -146,7 +146,7 @@ function BulkActionProgressBar({ progress }: { progress?: BulkProgress | null })
   const percent = Math.round((progress.done / total) * 100);
   return (
     <div
-      className="h-1 w-full overflow-hidden rounded-full bg-emerald-200/80 dark:bg-emerald-900/50"
+      className="h-1 w-full overflow-hidden rounded-full bg-brand-200/80 dark:bg-brand-900/50"
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={total}
@@ -154,7 +154,7 @@ function BulkActionProgressBar({ progress }: { progress?: BulkProgress | null })
       aria-valuetext={`${progress.done} of ${total} tasks`}
     >
       <div
-        className="h-full rounded-full bg-emerald-600 transition-[width] duration-300 motion-reduce:transition-none dark:bg-emerald-400"
+        className="h-full rounded-full bg-brand-600 transition-[width] duration-300 motion-reduce:transition-none dark:bg-brand-400"
         style={{ width: `${percent}%` }}
       />
     </div>
@@ -557,11 +557,11 @@ export default function AnnotationTaskBulkActionBar({
   ]);
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-900 dark:bg-emerald-950/40">
+    <div className="flex flex-col gap-2 rounded-md border border-brand-200 bg-brand-50 px-4 py-3 dark:border-brand-900 dark:bg-brand-950/40">
       {isBusy && (
         <div className="flex flex-col gap-1">
           <BulkActionProgressBar progress={progress} />
-          <div className="flex flex-row items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
+          <div className="flex flex-row items-center justify-between gap-2 text-xs text-ink-600 dark:text-ink-400">
             <span className="tabular-nums">
               {progress?.total == null
                 ? "Collecting tasks…"
@@ -570,7 +570,7 @@ export default function AnnotationTaskBulkActionBar({
             {onStop && progress?.total != null && progress.total > 0 && (
               <button
                 type="button"
-                className="font-medium text-stone-700 underline underline-offset-2 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100"
+                className="font-medium text-ink-700 underline underline-offset-2 hover:text-ink-900 dark:text-ink-300 dark:hover:text-ink-100"
                 onClick={onStop}
                 title="Stop after the current batch; tasks already done stay changed"
               >
@@ -581,14 +581,14 @@ export default function AnnotationTaskBulkActionBar({
         </div>
       )}
       <div className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <span className="text-sm text-stone-700 dark:text-stone-300">
+        <span className="text-sm text-ink-700 dark:text-ink-300">
           Bulk actions on {targetLabel}
           {wholePageSelected && onSelectAllMatchingFilter && (
             <>
               {" · "}
               <button
                 type="button"
-                className="font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300"
+                className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900 dark:text-brand-400 dark:hover:text-brand-300"
                 onClick={onSelectAllMatchingFilter}
                 disabled={isBusy}
               >
@@ -601,7 +601,7 @@ export default function AnnotationTaskBulkActionBar({
               {" (every page) · "}
               <button
                 type="button"
-                className="font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300"
+                className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900 dark:text-brand-400 dark:hover:text-brand-300"
                 onClick={onSelectPageOnly}
                 disabled={isBusy}
               >
@@ -640,7 +640,7 @@ export default function AnnotationTaskBulkActionBar({
             </MenuButton>
             <MenuItems
               anchor="bottom start"
-              className="z-50 mt-2 w-56 rounded-md border border-stone-200 bg-stone-50 p-1 shadow-lg focus:outline-none dark:border-stone-500 dark:bg-stone-700"
+              className="z-50 mt-2 w-56 rounded-md border border-ink-200 bg-ink-50 p-1 shadow-lg focus:outline-none dark:border-ink-500 dark:bg-ink-700"
             >
               {STATUS_ORDER.map((state, index) => {
                 const { Icon, className } = STATUS_ICONS[state];
@@ -648,12 +648,12 @@ export default function AnnotationTaskBulkActionBar({
                   <MenuItem key={state}>
                     <button
                       type="button"
-                      className="flex w-full flex-row items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-stone-700 data-[focus]:bg-stone-200 dark:text-stone-200 dark:data-[focus]:bg-stone-600"
+                      className="flex w-full flex-row items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-ink-700 data-[focus]:bg-ink-200 dark:text-ink-200 dark:data-[focus]:bg-ink-600"
                       onClick={() => handleRemoveStatus(state)}
                     >
                       <Icon className={`h-5 w-5 ${className}`} />
                       <span className="grow">{STATUS_LABELS[state]}</span>
-                      <span className="text-xs text-stone-500 dark:text-stone-400">
+                      <span className="text-xs text-ink-500 dark:text-ink-400">
                         <KeyboardKey code="⇧" /> <KeyboardKey code={String(index + 1)} />
                       </span>
                     </button>
@@ -681,11 +681,11 @@ export default function AnnotationTaskBulkActionBar({
                 Add task tag <KeyboardKey code={ADD_TAG_SHORTCUT} />
               </PopoverButton>
               <PopoverPanel
-                className="absolute left-0 z-50 mt-2 w-96 rounded-md border border-stone-200 bg-stone-50 shadow-lg dark:border-stone-500 dark:bg-stone-700"
+                className="absolute left-0 z-50 mt-2 w-96 rounded-md border border-ink-200 bg-ink-50 shadow-lg dark:border-ink-500 dark:bg-ink-700"
               >
                 {({ close }) => (
                   <div className="p-4">
-                    <div className="mb-2 text-stone-700 dark:text-stone-300 underline underline-offset-2 decoration-amber-500 decoration-2">
+                    <div className="mb-2 text-ink-700 dark:text-ink-300 underline underline-offset-2 decoration-amber-500 decoration-2">
                       Add tag to tasks ...
                     </div>
                     <TagSearchBar
@@ -720,10 +720,10 @@ export default function AnnotationTaskBulkActionBar({
                 Replace sound event tags <KeyboardKey code={REPLACE_TAG_SHORTCUT} />
               </PopoverButton>
               <PopoverPanel
-                className="absolute left-0 z-50 mt-2 w-96 rounded-md border border-stone-200 bg-stone-50 shadow-lg dark:border-stone-500 dark:bg-stone-700"
+                className="absolute left-0 z-50 mt-2 w-96 rounded-md border border-ink-200 bg-ink-50 shadow-lg dark:border-ink-500 dark:bg-ink-700"
               >
                 {isTagSummaryLoading ? (
-                  <p className="p-4 text-sm text-stone-500">Loading tags for selected tasks…</p>
+                  <p className="p-4 text-sm text-ink-500">Loading tags for selected tasks…</p>
                 ) : (
                   <TagReplacePanel
                     taskTags={tagCountsForPanel}
@@ -755,10 +755,10 @@ export default function AnnotationTaskBulkActionBar({
                 Add tag to tagged <KeyboardKey code={ADD_TO_TAGGED_TAG_SHORTCUT} />
               </PopoverButton>
               <PopoverPanel
-                className="absolute left-0 z-50 mt-2 w-96 rounded-md border border-stone-200 bg-stone-50 shadow-lg dark:border-stone-500 dark:bg-stone-700"
+                className="absolute left-0 z-50 mt-2 w-96 rounded-md border border-ink-200 bg-ink-50 shadow-lg dark:border-ink-500 dark:bg-ink-700"
               >
                 {isTagSummaryLoading ? (
-                  <p className="p-4 text-sm text-stone-500">Loading tags for selected tasks…</p>
+                  <p className="p-4 text-sm text-ink-500">Loading tags for selected tasks…</p>
                 ) : (
                   <TagAddToTaggedPanel
                     taskTags={tagCountsForPanel}
@@ -789,11 +789,11 @@ export default function AnnotationTaskBulkActionBar({
                 Delete sound events by tag <KeyboardKey code={DELETE_TAG_SHORTCUT} />
               </PopoverButton>
               <PopoverPanel
-                className="absolute left-0 z-50 mt-2 w-96 rounded-md border border-stone-200 bg-stone-50 shadow-lg dark:border-stone-500 dark:bg-stone-700"
+                className="absolute left-0 z-50 mt-2 w-96 rounded-md border border-ink-200 bg-ink-50 shadow-lg dark:border-ink-500 dark:bg-ink-700"
               >
                 {({ close }) =>
                   isTagSummaryLoading ? (
-                    <p className="p-4 text-sm text-stone-500">Loading tags for selected tasks…</p>
+                    <p className="p-4 text-sm text-ink-500">Loading tags for selected tasks…</p>
                   ) : (
                     <TagDeleteSoundEventsPanel
                       taskTags={tagCountsForPanel}

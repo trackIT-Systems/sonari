@@ -8,6 +8,7 @@ import { useState, useCallback } from "react";
 import toast from "react-hot-toast";
 
 import Header from "@/components/Header";
+import type { Crumb } from "@/components/navigation/Breadcrumbs";
 import { H1 } from "@/components/Headings";
 import { DatasetIcon, EditIcon, TasksIcon } from "@/components/icons";
 import Tabs from "@/components/Tabs";
@@ -102,13 +103,15 @@ export default function AnnotationProjectHeader({
     }
   }, [annotationProject, enteringFromOverview, params, queryClient, router]);
 
-  return (
-    <Header>
-      <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
-        <H1 className="min-w-0 break-words text-balance sm:max-w-[min(100%,60rem)] sm:shrink">
-          {annotationProject.name}
-        </H1>
-        <div className="shrink-0" data-guided-tour="header-tabs">
+  const overviewHref = `/annotation_projects/detail/?annotation_project_id=${annotationProject.id}`;
+  const SEGMENT_LABELS: Record<string, string> = { tasks: "Tasks", annotation: "Annotate" };
+  const segmentLabel = selectedLayoutSegment ? SEGMENT_LABELS[selectedLayoutSegment] : undefined;
+  const crumbs: Crumb[] = segmentLabel
+    ? [{ label: annotationProject.name, href: overviewHref }, { label: segmentLabel }]
+    : [{ label: annotationProject.name }];
+
+  const tabs = (
+    <div className="shrink-0" data-guided-tour="header-tabs">
         <Tabs
           tabs={[
             {
@@ -145,7 +148,22 @@ export default function AnnotationProjectHeader({
             },
           ]}
         />
-        </div>
+    </div>
+  );
+
+  // Annotating needs every pixel of height: the breadcrumbs name the project there, and
+  // the tabs move into their row instead of a title row of their own.
+  if (selectedLayoutSegment === "annotation") {
+    return <Header crumbs={crumbs} actions={tabs} />;
+  }
+
+  return (
+    <Header crumbs={crumbs}>
+      <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+        <H1 className="min-w-0 break-words text-balance sm:max-w-[min(100%,60rem)] sm:shrink">
+          {annotationProject.name}
+        </H1>
+        {tabs}
       </div>
     </Header>
   );

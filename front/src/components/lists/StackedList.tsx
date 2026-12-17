@@ -82,17 +82,17 @@ export default function StackedList({
   return (
     <ul
       role="list"
-      className="w-full divide-y divide-stone-300 dark:divide-stone-700"
+      className="w-full divide-y divide-ink-300 dark:divide-ink-700"
       tabIndex={0}
     >
       {items.map((item, index) => (
         <li
-          className={`flex justify-between gap-x-6 py-5 ${index === selectedIndex ? 'bg-stone-100 dark:bg-stone-800' : ''
+          className={`flex justify-between gap-x-6 py-5 ${index === selectedIndex ? 'bg-ink-100 dark:bg-ink-800' : ''
             }`}
           key={item.key}
         >
           <div className="flex gap-x-4 w-full">
-            <div className="leading-7 text-emerald-500">
+            <div className="leading-7 text-brand-500">
               {index + 1}
             </div>
             {item}

@@ -65,13 +65,13 @@ export default function NightHeaderRow({
         onToggleExpanded();
       }}
       className={classNames(
-        "select-none border-y border-stone-300 dark:border-stone-600",
+        "select-none border-y border-ink-300 dark:border-ink-600",
         group.empty ? "cursor-default opacity-60" : "cursor-pointer",
         current
-          ? "bg-emerald-100 dark:bg-emerald-900/40"
+          ? "bg-brand-100 dark:bg-brand-900/40"
           : classNames(
-            "bg-stone-100 dark:bg-stone-800",
-            !group.empty && "hover:bg-stone-200 dark:hover:bg-stone-700",
+            "bg-ink-100 dark:bg-ink-800",
+            !group.empty && "hover:bg-ink-200 dark:hover:bg-ink-700",
           ),
       )}
     >
@@ -91,17 +91,17 @@ export default function NightHeaderRow({
           <span
             aria-hidden
             className={classNames(
-              "inline-block w-3 shrink-0 text-stone-500 transition-transform",
+              "inline-block w-3 shrink-0 text-ink-500 transition-transform",
               group.expanded && "rotate-90",
               group.empty && "invisible",
             )}
           >
             ▶
           </span>
-          <span className="shrink-0 font-semibold text-stone-800 dark:text-stone-200">
+          <span className="shrink-0 font-semibold text-ink-800 dark:text-ink-200">
             {formatNight(group.night)}
           </span>
-          <span className="shrink-0 tabular-nums text-stone-600 dark:text-stone-400">
+          <span className="shrink-0 tabular-nums text-ink-600 dark:text-ink-400">
             {!narrowed
               ? tasks(group.total)
               : stats
@@ -109,11 +109,11 @@ export default function NightHeaderRow({
                 : tasks(group.total)}
           </span>
           {stats == null ? (
-            <span className="text-xs text-stone-500 dark:text-stone-400">Counting…</span>
+            <span className="text-xs text-ink-500 dark:text-ink-400">Counting…</span>
           ) : stats.total > 0 && (
-            <span className="flex shrink-0 items-center gap-2 tabular-nums text-xs text-stone-500 dark:text-stone-400">
+            <span className="flex shrink-0 items-center gap-2 tabular-nums text-xs text-ink-500 dark:text-ink-400">
               <span
-                className="relative h-1.5 w-20 overflow-hidden rounded-full bg-stone-300 dark:bg-stone-600"
+                className="relative h-1.5 w-20 overflow-hidden rounded-full bg-ink-300 dark:bg-ink-600"
                 role="progressbar"
                 aria-label="Done"
                 aria-valuenow={donePercent}
@@ -121,7 +121,7 @@ export default function NightHeaderRow({
                 aria-valuemax={100}
               >
                 <span
-                  className="absolute inset-y-0 left-0 rounded-full bg-emerald-500"
+                  className="absolute inset-y-0 left-0 rounded-full bg-brand-500"
                   style={{ width: `${donePercent}%` }}
                 />
               </span>
@@ -132,7 +132,7 @@ export default function NightHeaderRow({
               {stats.assigned_count > 0 && <span>· {stats.assigned_count} unsure</span>}
             </span>
           )}
-          {group.isLoadingTasks && <span className="text-xs text-stone-500">Loading…</span>}
+          {group.isLoadingTasks && <span className="text-xs text-ink-500">Loading…</span>}
         </div>
       </td>
     </tr>
@@ -150,14 +150,14 @@ export function NightMoreRow({
   onLoadMore: () => void;
 }) {
   return (
-    <tr data-night-more={group.key} className="border-b border-stone-300 dark:border-stone-600">
+    <tr data-night-more={group.key} className="border-b border-ink-300 dark:border-ink-600">
       <td colSpan={colSpan} className="px-2 py-1 text-center text-sm">
         <button
           type="button"
           // Don't keep the focus: a focused button blocks the table's shortcuts
           onMouseDown={(event) => event.preventDefault()}
           onClick={onLoadMore}
-          className="text-emerald-700 hover:underline dark:text-emerald-400"
+          className="text-brand-700 hover:underline dark:text-brand-400"
         >
           Show more ({group.tasks.length} of {group.matching ?? group.total} shown)
         </button>
@@ -183,11 +183,11 @@ export function NightDividerRow({
   return (
     <tr
       data-night-divider={night ?? "none"}
-      className="border-y border-stone-300 bg-stone-100 dark:border-stone-600 dark:bg-stone-800"
+      className="border-y border-ink-300 bg-ink-100 dark:border-ink-600 dark:bg-ink-800"
     >
       <td colSpan={colSpan} className="px-2 py-1 text-sm">
-        <span className="font-semibold text-stone-800 dark:text-stone-200">{formatNight(night)}</span>
-        <span className="ml-3 tabular-nums text-xs text-stone-500 dark:text-stone-400">
+        <span className="font-semibold text-ink-800 dark:text-ink-200">{formatNight(night)}</span>
+        <span className="ml-3 tabular-nums text-xs text-ink-500 dark:text-ink-400">
           {count} {count === 1 ? "task" : "tasks"} on this page
         </span>
       </td>

@@ -47,11 +47,11 @@ function plural(count: number, word: string) {
 function NoProjects() {
   return (
     <Empty>
-      <WarningIcon className="w-16 h-16 text-stone-500" />
+      <WarningIcon className="w-16 h-16 text-ink-500" />
       <p>No annotation project exist yet!</p>
       <p>
         To create a new project, click on the
-        <span className="text-emerald-500">
+        <span className="text-brand-500">
           <AddIcon className="inline-block mr-1 ml-2 w-4 h-4" />
           Create{" "}
         </span>{" "}
@@ -81,19 +81,19 @@ function FolderBreadcrumb({
         {...dropProps}
         onClick={onBack}
         className={classNames(
-          "inline-flex items-center gap-1 rounded-md border border-transparent px-2 py-1 text-stone-500 hover:text-emerald-600",
-          over && "border-emerald-500 bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20",
+          "inline-flex items-center gap-1 rounded-md border border-transparent px-2 py-1 text-ink-500 hover:text-brand-600",
+          over && "border-brand-500 bg-brand-50 text-brand-600 dark:bg-brand-900/20",
         )}
       >
         <BackIcon className="h-4 w-4" />
         All projects
       </button>
-      <span className="text-stone-400">/</span>
-      <span className="inline-flex items-center gap-1.5 font-semibold text-stone-900 dark:text-stone-100">
-        <FolderOpenIcon className="h-5 w-5 text-emerald-500" />
+      <span className="text-ink-400">/</span>
+      <span className="inline-flex items-center gap-1.5 font-semibold text-ink-900 dark:text-ink-100">
+        <FolderOpenIcon className="h-5 w-5 text-brand-500" />
         {name}
       </span>
-      <span className="text-stone-500">{plural(count, "project")}</span>
+      <span className="text-ink-500">{plural(count, "project")}</span>
     </div>
   );
 }
@@ -310,7 +310,7 @@ export default function AnnotationProjectList({
 
           <div className="flex flex-row flex-wrap items-center gap-3 min-h-[2.5rem]">
             {selected.size > 0 ? (
-              <div className="flex flex-grow flex-wrap items-center gap-3 rounded-md border border-emerald-500/40 bg-emerald-50 px-3 py-2 text-sm dark:bg-emerald-900/20">
+              <div className="flex flex-grow flex-wrap items-center gap-3 rounded-md border border-brand-500/40 bg-brand-50 px-3 py-2 text-sm dark:bg-brand-900/20">
                 <span className="font-medium">{selected.size} selected</span>
                 {folders.some((f) => f.id !== openFolder?.id) && (
                   <select
@@ -363,12 +363,12 @@ export default function AnnotationProjectList({
             ) : (
               <>
                 {listHeading && (
-                  <h3 className="text-sm font-medium uppercase tracking-wide text-stone-500">
+                  <h3 className="text-sm font-medium uppercase tracking-wide text-ink-500">
                     {listHeading}
                   </h3>
                 )}
                 {items.length > 0 && (
-                  <span className="text-xs text-stone-400">
+                  <span className="text-xs text-ink-400">
                     Tick projects or drag them onto a folder to file them.
                   </span>
                 )}
@@ -377,7 +377,7 @@ export default function AnnotationProjectList({
           </div>
 
           {items.length === 0 ? (
-            <p className="rounded-md border border-dashed border-stone-300 p-6 text-center text-sm text-stone-500 dark:border-stone-600">
+            <p className="rounded-md border border-dashed border-ink-300 p-6 text-center text-sm text-ink-500 dark:border-ink-600">
               {emptyMessage}
             </p>
           ) : (

@@ -8,7 +8,7 @@ const statusIcons: Record<AnnotationStatus | string, React.ReactNode> = {
   verified: <VerifiedIcon className="w-6 h-6 text-blue-500" />,
   rejected: <CloseIcon className="w-6 h-6 text-red-500" />,
   assigned: <HelpIcon className="w-6 h-6 text-amber-500" />,
-  completed: <CheckIcon className="w-6 h-6 text-emerald-500" />,
+  completed: <CheckIcon className="w-6 h-6 text-brand-500" />,
   "no": <NoIcon className="w-6 h-6 text-slate-500" />,
 };
 
@@ -38,7 +38,7 @@ export default function ExportStatusSelection({
     <Card>
       <div>
         <H3>Select Task Statuses</H3>
-        <p className="text-stone-500">Select status badges that should be exported.</p>
+        <p className="text-ink-500">Select status badges that should be exported.</p>
         <div className="flex flex-row gap-4">
           {[...allStatusOptions]
             .sort((a, b) => {
@@ -57,8 +57,8 @@ export default function ExportStatusSelection({
               >
                 <button
                   className={`p-2 rounded-md ${selectedStatuses.includes(status)
-                    ? "bg-stone-200 dark:bg-stone-700"
-                    : "hover:bg-stone-100 dark:hover:bg-stone-800"
+                    ? "bg-ink-200 dark:bg-ink-700"
+                    : "hover:bg-ink-100 dark:hover:bg-ink-800"
                     }`}
                   onClick={() => onStatusToggle(status)}
                 >

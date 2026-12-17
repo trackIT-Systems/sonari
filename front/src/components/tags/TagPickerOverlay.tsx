@@ -45,7 +45,7 @@ function Overlay({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/20"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/20"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -53,7 +53,7 @@ function Overlay({
       <div
         role="dialog"
         aria-label={label}
-        className="w-96 rounded-md border border-stone-200 bg-stone-50 p-4 shadow-md ring-1 ring-stone-900 ring-opacity-5 dark:border-stone-500 dark:bg-stone-700 dark:shadow-stone-800"
+        className="w-96 rounded-md border border-ink-200 bg-ink-50 p-4 shadow-md ring-1 ring-ink-900 ring-opacity-5 dark:border-ink-500 dark:bg-ink-700 dark:shadow-ink-800"
       >
         {children}
       </div>
@@ -125,7 +125,7 @@ export default function TagPickerOverlay({
     <Overlay label="Pick a tag" onClose={onClose}>
       <div
         className={classNames(
-          "mb-2 text-stone-700 underline decoration-2 underline-offset-2 dark:text-stone-300",
+          "mb-2 text-ink-700 underline decoration-2 underline-offset-2 dark:text-ink-300",
           ACCENTS[accent],
         )}
       >
@@ -138,10 +138,10 @@ export default function TagPickerOverlay({
         placeholder="Search..."
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="w-full rounded-md border border-stone-300 bg-stone-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-stone-600 dark:bg-stone-800"
+        className="w-full rounded-md border border-ink-300 bg-ink-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 dark:border-ink-600 dark:bg-ink-800"
       />
       {filtered.length === 0 ? (
-        <div className="mt-2 w-full text-center text-sm text-stone-500">{empty}</div>
+        <div className="mt-2 w-full text-center text-sm text-ink-500">{empty}</div>
       ) : (
         <ul ref={listRef} role="listbox" aria-label="Tags" className="mt-2 max-h-60 overflow-auto">
           {filtered.map((option, index) => (
@@ -155,7 +155,7 @@ export default function TagPickerOverlay({
               onClick={() => onSelect(option)}
               className={classNames(
                 "cursor-default select-none rounded-md p-2",
-                index === active && "bg-stone-200 text-emerald-600 dark:bg-stone-800 dark:text-emerald-500",
+                index === active && "bg-ink-200 text-brand-600 dark:bg-ink-800 dark:text-brand-500",
               )}
             >
               <TagMatchHint name={query ? search.hint(query, option.tag) : null}>
@@ -197,10 +197,10 @@ export function ConfirmOverlay({
 
   return (
     <Overlay label="Confirm" onClose={onCancel}>
-      <div className="mb-2 text-stone-700 underline decoration-red-500 decoration-2 underline-offset-2 dark:text-stone-300">
+      <div className="mb-2 text-ink-700 underline decoration-red-500 decoration-2 underline-offset-2 dark:text-ink-300">
         {title}
       </div>
-      <p className="mb-4 text-sm text-stone-600 dark:text-stone-300">{message}</p>
+      <p className="mb-4 text-sm text-ink-600 dark:text-ink-300">{message}</p>
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onCancel}>
           Cancel <span className="ml-1 font-mono text-xs">Esc</span>

@@ -93,7 +93,7 @@ export default function AnnotationProjectTagScope({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <H3 className="!mb-0">Tag set</H3>
-          <p className="text-sm text-stone-500">{summary}</p>
+          <p className="text-sm text-ink-500">{summary}</p>
         </div>
         <div className="flex items-center gap-3">
           <select
@@ -133,7 +133,7 @@ export default function AnnotationProjectTagScope({
         </div>
       </div>
       <div>
-        <p className="mb-1 text-xs font-medium text-stone-500">
+        <p className="mb-1 text-xs font-medium text-ink-500">
           {tags.isLoading ? "Loading tags…" : `${items.length} tags`}
         </p>
         <div className="flex max-h-48 flex-wrap gap-1 overflow-y-auto">

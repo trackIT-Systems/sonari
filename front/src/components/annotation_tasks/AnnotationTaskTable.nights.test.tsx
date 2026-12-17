@@ -151,7 +151,7 @@ const checkedTasks = () =>
   );
 const current = () =>
   Array.from(document.querySelectorAll<HTMLElement>("tr[data-night-key]"))
-    .filter((tr) => tr.className.includes("bg-emerald-100"))
+    .filter((tr) => tr.className.includes("bg-brand-100"))
     .map((tr) => tr.dataset.nightKey);
 const key = (k: string, init: KeyboardEventInit = {}) => {
   act(() => {

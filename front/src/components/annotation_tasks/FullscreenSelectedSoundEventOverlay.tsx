@@ -111,13 +111,13 @@ export default function FullscreenSelectedSoundEventOverlay({
   return (
     <div
       className={classNames(
-        "pointer-events-auto absolute right-2 z-20 max-h-[min(90vh,32rem)] w-[min(30rem,92vw)] min-w-0 overflow-x-hidden overflow-y-auto rounded-md border border-stone-200 bg-stone-50/95 p-2 shadow-lg backdrop-blur-sm dark:border-stone-600 dark:bg-stone-900/95",
+        "pointer-events-auto absolute right-2 z-20 max-h-[min(90vh,32rem)] w-[min(30rem,92vw)] min-w-0 overflow-x-hidden overflow-y-auto rounded-md border border-ink-200 bg-ink-50/95 p-2 shadow-lg backdrop-blur-sm dark:border-ink-600 dark:bg-ink-900/95",
         offsetForTagChip ? "top-12" : "top-2",
       )}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-stone-700 dark:text-stone-200">
+        <span className="text-xs font-semibold text-ink-700 dark:text-ink-200">
           Selected sound event
         </span>
         <Button mode="text" padding="p-0.5" variant="secondary" onClick={onDeselect}>
@@ -142,7 +142,7 @@ export default function FullscreenSelectedSoundEventOverlay({
       </div>
 
       {(confidence != null || createdBy != null) && (
-        <p className="mb-1 text-xs text-stone-600 dark:text-stone-400">
+        <p className="mb-1 text-xs text-ink-600 dark:text-ink-400">
           {confidence != null && <span>Confidence: {confidence}</span>}
           {confidence != null && createdBy != null && <span> · </span>}
           {createdBy != null && <span>By {createdBy}</span>}
@@ -150,13 +150,13 @@ export default function FullscreenSelectedSoundEventOverlay({
       )}
 
       {passContext == null && isNoPass(currentAnnotation) && (
-        <p className="mb-1 text-xs text-stone-600 dark:text-stone-400">
+        <p className="mb-1 text-xs text-ink-600 dark:text-ink-400">
           No pass{passState != null && passState !== "tracked" && <> · {formatPassState(passState)}</>}
         </p>
       )}
 
       {passContext != null && (
-        <div className="mb-1 flex items-center justify-between gap-1 text-xs text-stone-600 dark:text-stone-400">
+        <div className="mb-1 flex items-center justify-between gap-1 text-xs text-ink-600 dark:text-ink-400">
           <span className="min-w-0 truncate">
             Pass {formatPassLabel(passContext.passTag)} · call {passContext.index + 1}/
             {passContext.total}

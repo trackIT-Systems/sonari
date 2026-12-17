@@ -1,353 +1,257 @@
+/**
+ * Every icon in Sonari comes from this module: Tabler outline icons, as in ecohub (ADR-0006
+ * of the brand repo; sonari#166). Components import the semantic name (`DeleteIcon`, not the
+ * Tabler name), so a concept keeps one icon everywhere. The stroke is set once in
+ * globals.css (`.tabler-icon`); size comes from the caller's classes (16px inline and in
+ * buttons, 20px in navigation and page headers).
+ */
 import {
-  FolderIcon,
-  FolderOpenIcon,
-  QuestionMarkCircleIcon,
-  TrophyIcon,
-  AcademicCapIcon,
-  AdjustmentsVerticalIcon,
-  ArchiveBoxIcon,
-  ArrowDownOnSquareIcon,
-  ArrowLeftOnRectangleIcon,
-  ArrowsRightLeftIcon,
-  ArrowPathRoundedSquareIcon,
-  ArrowRightOnRectangleIcon,
-  ArrowSmallLeftIcon,
-  ArrowSmallRightIcon,
-  ArrowTrendingUpIcon,
-  ArrowTrendingDownIcon,
-  ArrowUpOnSquareIcon,
-  ArrowUturnLeftIcon,
-  ArrowsPointingInIcon,
-  ArrowsPointingOutIcon,
-  Bars2Icon,
-  BookmarkIcon,
-  BellAlertIcon,
-  BoltIcon,
-  CalendarDaysIcon,
-  CalendarIcon,
-  ChartBarSquareIcon,
-  ChatBubbleBottomCenterTextIcon,
-  ChatBubbleLeftRightIcon,
-  CheckCircleIcon,
-  CheckIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronUpDownIcon,
-  ClipboardDocumentCheckIcon,
-  ClipboardDocumentListIcon,
-  ClockIcon,
-  Cog8ToothIcon,
-  CpuChipIcon,
-  CursorArrowRaysIcon,
-  DocumentDuplicateIcon,
-  DocumentIcon,
-  DocumentMagnifyingGlassIcon,
-  DocumentPlusIcon,
-  EllipsisHorizontalIcon,
-  ExclamationTriangleIcon,
-  EyeIcon,
-  EyeSlashIcon,
-  FaceFrownIcon,
-  FlagIcon,
-  FolderPlusIcon,
-  FunnelIcon,
-  GlobeAmericasIcon,
-  GlobeAsiaAustraliaIcon,
-  GlobeEuropeAfricaIcon,
-  HandRaisedIcon,
-  HomeIcon,
-  InboxIcon,
-  InformationCircleIcon,
-  LinkIcon,
-  ListBulletIcon,
-  LockClosedIcon,
-  LockOpenIcon,
-  MagnifyingGlassIcon,
-  MagnifyingGlassMinusIcon,
-  MagnifyingGlassPlusIcon,
-  MapPinIcon,
-  MoonIcon,
-  NoSymbolIcon,
-  PauseIcon,
-  PencilIcon,
-  PencilSquareIcon,
-  PlayIcon,
-  PlayPauseIcon,
-  PlusIcon,
-  PresentationChartLineIcon,
-  PuzzlePieceIcon,
-  RectangleStackIcon,
-  ShieldCheckIcon,
-  ShieldExclamationIcon,
-  SignalIcon,
-  SpeakerWaveIcon,
-  Square2StackIcon,
-  Squares2X2Icon,
-  SquaresPlusIcon,
-  SunIcon,
-  SwatchIcon,
-  TagIcon,
-  TrashIcon,
-  UserGroupIcon,
-  UserIcon,
-  WrenchIcon,
-  WrenchScrewdriverIcon,
-  XMarkIcon,
-  XCircleIcon,
-} from "@heroicons/react/24/outline";
+  IconAdjustmentsHorizontal,
+  IconAlertTriangle,
+  IconArchive,
+  IconArrowAutofitWidth,
+  IconArrowBackUp,
+  IconArrowDown,
+  IconArrowForwardUp,
+  IconArrowLeft,
+  IconArrowLeftBar,
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
+  IconPin,
+  IconPinnedOff,
+  IconArrowRight,
+  IconArrowUp,
+  IconArrowsHorizontal,
+  IconArrowsMaximize,
+  IconBan,
+  IconBellRinging,
+  IconBolt,
+  IconBrandGithub,
+  IconBrandInstagram,
+  IconBook,
+  IconBookmark,
+  IconCalendar,
+  IconCalendarEvent,
+  IconChartLine,
+  IconCheck,
+  IconChevronDown,
+  IconChevronLeft,
+  IconChevronRight,
+  IconChevronUp,
+  IconCircleCheck,
+  IconCircleX,
+  IconClipboardText,
+  IconClock,
+  IconCopy,
+  IconCpu,
+  IconDots,
+  IconDownload,
+  IconExternalLink,
+  IconEyeOff,
+  IconFilePlus,
+  IconFileMusic,
+  IconFileSearch,
+  IconFiles,
+  IconFilter,
+  IconFlag,
+  IconFolder,
+  IconFolderOpen,
+  IconFolderPlus,
+  IconHandStop,
+  IconHelpCircle,
+  IconHome,
+  IconInbox,
+  IconInfoCircle,
+  IconLayoutGrid,
+  IconLayoutRows,
+  IconLine,
+  IconLink,
+  IconList,
+  IconListCheck,
+  IconLock,
+  IconLockOpen,
+  IconLogin2,
+  IconLogout,
+  IconMail,
+  IconMap2,
+  IconMapPin,
+  IconMaximize,
+  IconMessage,
+  IconMessages,
+  IconMinimize,
+  IconMoodSad,
+  IconMoon,
+  IconPencil,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconPlayerTrackNext,
+  IconPlus,
+  IconPoint,
+  IconPointer,
+  IconPolygon,
+  IconPuzzle,
+  IconRepeat,
+  IconSchool,
+  IconSearch,
+  IconSelector,
+  IconSeparatorVertical,
+  IconSettings,
+  IconShieldCheck,
+  IconShieldX,
+  IconSquarePlus,
+  IconStack2,
+  IconSun,
+  IconTag,
+  IconTags,
+  IconTool,
+  IconTools,
+  IconTrash,
+  IconTrendingDown,
+  IconTrendingUp,
+  IconTrophy,
+  IconUpload,
+  IconUser,
+  IconUsers,
+  IconVector,
+  IconVolume,
+  IconWaveSine,
+  IconWaveSquare,
+  IconWorld,
+  IconWorldLatitude,
+  IconWorldLongitude,
+  IconX,
+  IconZoomIn,
+  IconZoomOut,
+} from "@tabler/icons-react";
 import Image from "next/image";
-import { type ComponentProps, type HTMLProps } from "react";
+import { type ComponentProps } from "react";
 import { HOST } from "@/api/common";
 
 function SonariIcon(props: Omit<ComponentProps<typeof Image>, "src" | "alt">) {
-  const sonari_svg_path = HOST + "/sonari.svg"
+  const sonari_svg_path = HOST + "/sonari.svg";
   return <Image alt="Sonari Logo" src={sonari_svg_path} {...props} />;
 }
 
-function BoundingBoxIcon(props: HTMLProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      viewBox="-1.6 -1.6 19.20 19.20"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="currentColor"
-      transform="rotate(0)matrix(1, 0, 0, 1, 0, 0)"
-      stroke="currentColor"
-      strokeWidth="0.16"
-    >
-      <g id="SVGRepo_bgCarrier" strokeWidth="0"></g>
-      <g
-        id="SVGRepo_tracerCarrier"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      ></g>
-      <g id="SVGRepo_iconCarrier">
-        {" "}
-        <path d="M5 2V0H0v5h2v6H0v5h5v-2h6v2h5v-5h-2V5h2V0h-5v2H5zm6 1v2h2v6h-2v2H5v-2H3V5h2V3h6zm1-2h3v3h-3V1zm3 11v3h-3v-3h3zM4 15H1v-3h3v3zM1 4V1h3v3H1z"></path>{" "}
-      </g>
-    </svg>
-  );
-}
-function PointIcon(props: HTMLProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      viewBox="0 0 100 100"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      role="img"
-      preserveAspectRatio="xMidYMid meet"
-    >
-      <path
-        d="M50 37.45c-6.89 0-12.55 5.66-12.55 12.549c0 6.89 5.66 12.55 12.55 12.55c6.655 0 12.112-5.294 12.48-11.862a3.5 3.5 0 0 0 .07-.688a3.5 3.5 0 0 0-.07-.691C62.11 42.74 56.653 37.45 50 37.45zm0 7c3.107 0 5.55 2.442 5.55 5.549s-2.443 5.55-5.55 5.55c-3.107 0-5.55-2.443-5.55-5.55c0-3.107 2.443-5.549 5.55-5.549z"
-        fill="#000000"
-      ></path>
-    </svg>
-  );
-}
-function PolygonIcon(props: HTMLProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      viewBox="0 0 100 100"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-      role="img"
-      preserveAspectRatio="xMidYMid meet"
-    >
-      <path
-        d="M32.5 10.95c-6.89 0-12.55 5.66-12.55 12.55c0 4.02 1.935 7.613 4.91 9.916L14.815 54.172a12.354 12.354 0 0 0-2.316-.223C5.61 53.95-.05 59.61-.05 66.5c0 6.89 5.66 12.55 12.55 12.55c5.13 0 9.54-3.151 11.463-7.603l51.277 7.71c1.232 5.629 6.281 9.894 12.26 9.894c6.656 0 12.114-5.297 12.48-11.867a3.5 3.5 0 0 0 .07-.684a3.5 3.5 0 0 0-.071-.7c-.375-6.562-5.829-11.85-12.479-11.85c-.134 0-.264.015-.396.019L80.242 43.05c3.275-2.127 5.509-5.746 5.738-9.867a3.5 3.5 0 0 0 .07-.684a3.5 3.5 0 0 0-.071-.7c-.375-6.562-5.829-11.85-12.479-11.85c-5.062 0-9.452 3.06-11.43 7.415l-17.082-4.517a3.5 3.5 0 0 0-.01-.047c-.374-6.563-5.828-11.852-12.478-11.852zm0 7c3.107 0 5.55 2.443 5.55 5.55c0 3.107-2.443 5.55-5.55 5.55c-3.107 0-5.55-2.443-5.55-5.55c0-3.107 2.443-5.55 5.55-5.55zm41 9c3.107 0 5.55 2.443 5.55 5.55c0 3.107-2.443 5.55-5.55 5.55c-3.107 0-5.55-2.443-5.55-5.55c0-3.107 2.443-5.55 5.55-5.55zm-30.137 2.708l17.739 4.69C62.007 40.37 67.239 45.05 73.5 45.05l.033-.002l6.92 21.092a12.688 12.688 0 0 0-4.705 6.015l-50.916-7.654a12.611 12.611 0 0 0-3.787-7.13l10.342-21.378c.368.033.737.057 1.113.057c4.652 0 8.71-2.592 10.863-6.393zM12.5 60.95c3.107 0 5.55 2.444 5.55 5.551s-2.443 5.55-5.55 5.55c-3.107 0-5.55-2.443-5.55-5.55c0-3.107 2.443-5.55 5.55-5.55zm75 10c3.107 0 5.55 2.444 5.55 5.551s-2.443 5.55-5.55 5.55c-3.107 0-5.55-2.443-5.55-5.55c0-3.107 2.443-5.55 5.55-5.55z"
-        fill="#000000"
-      ></path>
-    </svg>
-  );
-}
-function TimeIntervalIcon(props: HTMLProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <g id="SVGRepo_bgCarrier" strokeWidth="0"></g>
-      <g
-        id="SVGRepo_tracerCarrier"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      ></g>
-      {/* Rotated inside the svg: an outer transform attribute is not honoured everywhere. */}
-      <g id="SVGRepo_iconCarrier" transform="rotate(90 12 12)">
-        {" "}
-        <path
-          d="M12 18L12 6M12 18L9 16M12 18L15 16M12 6L9 8M12 6L15 8M21 3H3M21 21H3"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        ></path>{" "}
-      </g>
-    </svg>
-  );
-}
-function TimeStampIcon(props: HTMLProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <g id="SVGRepo_bgCarrier" strokeWidth="0"></g>
-      <g
-        id="SVGRepo_tracerCarrier"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      ></g>
-      <g id="SVGRepo_iconCarrier">
-        {" "}
-        <g id="Interface / Line_Xl">
-          {" "}
-          <path
-            id="Vector"
-            d="M12 21V3"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          ></path>{" "}
-        </g>{" "}
-      </g>
-    </svg>
-  );
-}
-
-function LineStringIcon(props: HTMLProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <g id="Edit / Path">
-        <path
-          id="Vector"
-          d="M8.12132 15.8787C7.57843 15.3358 6.82843 15 6 15C4.34315 15 3 16.3431 3 18C3 19.6569 4.34315 21 6 21C7.65685 21 9 19.6569 9 18C9 17.1716 8.66421 16.4216 8.12132 15.8787ZM8.12132 15.8787L15.8787 8.12132M15.8787 8.12132C16.4216 8.66421 17.1716 9 18 9C19.6569 9 21 7.65685 21 6C21 4.34315 19.6569 3 18 3C16.3431 3 15 4.34315 15 6C15 6.82843 15.3358 7.57843 15.8787 8.12132ZM15.8787 8.12132L15.8828 8.11719"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </g>
-    </svg>
-  );
-}
-
 export {
-  AdjustmentsVerticalIcon as SpectrogramSettingsIcon,
-  BookmarkIcon as SaveDefaultZoomIcon,
-  ArchiveBoxIcon as DatasetIcon,
-  ArrowDownOnSquareIcon as DownloadIcon,
-  ArrowLeftOnRectangleIcon as GoToIcon,
-  ArrowPathRoundedSquareIcon as LoopIcon,
-  ArrowRightOnRectangleIcon as LogOutIcon,
-  ArrowSmallLeftIcon as PreviousIcon,
-  ArrowSmallRightIcon as NextIcon,
-  ArrowsRightLeftIcon as DragIcon,
-  ArrowUpOnSquareIcon as UploadIcon,
-  ArrowUturnLeftIcon as BackIcon,
-  ArrowsPointingOutIcon as TimeExpansionIcon,
-  ArrowsPointingOutIcon as EnterFullscreenIcon,
-  ArrowsPointingInIcon as ExitFullscreenIcon,
-  Bars2Icon as ChannelsIcon,
-  BellAlertIcon as IssuesIcon,
-  BoltIcon as SpeedIcon,
-  BoundingBoxIcon,
-  CalendarDaysIcon as DateIcon,
-  CalendarIcon,
-  ChartBarSquareIcon as SpectrogramIcon,
-  ChatBubbleBottomCenterTextIcon as NoteIcon,
-  ChatBubbleLeftRightIcon as NotesIcon,
-  CheckCircleIcon as CompleteIcon,
-  CheckIcon,
-  ChevronLeftIcon as FirstIcon,
-  ChevronRightIcon as LastIcon,
-  ChevronUpDownIcon as ExpandIcon,
-  ClipboardDocumentListIcon as TasksIcon,
-  ClockIcon as TimeIcon,
-  Cog8ToothIcon as SettingsIcon,
-  CursorArrowRaysIcon as SelectIcon,
-  DocumentDuplicateIcon as RecordingsIcon,
-  DocumentIcon as RecordingIcon,
-  DocumentMagnifyingGlassIcon as ExplorationIcon,
-  DocumentPlusIcon as NewRecordingIcon,
-  EllipsisHorizontalIcon as SampleRateIcon,
-  ExclamationTriangleIcon as WarningIcon,
-  XCircleIcon as NeedsReviewIcon,
-  EyeSlashIcon as DisableIcon,
-  FaceFrownIcon as SadIcon,
-  FlagIcon as IssueIcon,
-  FolderPlusIcon as AddRecordingIcon,
-  FunnelIcon as FilterIcon,
-  GlobeAmericasIcon as LongitudeIcon,
-  GlobeAsiaAustraliaIcon as MapIcon,
-  GlobeEuropeAfricaIcon as LatitudeIcon,
-  HandRaisedIcon,
-  HomeIcon,
-  InboxIcon as MessagesIcon,
-  InformationCircleIcon,
-  LinkIcon,
-  ListBulletIcon as ListIcon,
-  LockClosedIcon,
-  LockOpenIcon,
-  MagnifyingGlassIcon as SearchIcon,
-  MagnifyingGlassMinusIcon as ZoomOutIcon,
-  MagnifyingGlassPlusIcon as ZoomInIcon,
-  MapPinIcon as LocationIcon,
-  MoonIcon,
-  PauseIcon,
-  PencilIcon as EditIcon,
-  PencilSquareIcon as AnnotationProjectIcon,
-  PlayIcon,
-  PlayPauseIcon,
-  PlusIcon as AddIcon,
-  PointIcon,
-  PolygonIcon,
-  PresentationChartLineIcon as PlotIcon,
-  ArrowUturnLeftIcon as UndoIcon,
-  ArrowPathRoundedSquareIcon as RedoIcon,
-  RectangleStackIcon as DatasetsIcon,
-  RectangleStackIcon as MissingTaskIcon,
-  ShieldCheckIcon as VerifiedIcon,
-  ShieldExclamationIcon as RevokeIcon,
-  SignalIcon as SoundEventIcon,
-  SpeakerWaveIcon as AudioIcon,
-  SpeakerWaveIcon as VolumeIcon,
-  Squares2X2Icon as GalleryIcon,
-  SquaresPlusIcon as NewAnnotationIcon,
-  SwatchIcon as TagsIcon,
-  TagIcon,
-  TimeIntervalIcon,
-  TimeStampIcon,
-  TrashIcon as DeleteIcon,
-  UserIcon,
+  IconAdjustmentsHorizontal as SpectrogramSettingsIcon,
+  IconBookmark as SaveDefaultZoomIcon,
+  IconArchive as DatasetIcon,
+  IconDownload as DownloadIcon,
+  IconLogin2 as GoToIcon,
+  IconRepeat as LoopIcon,
+  IconLogout as LogOutIcon,
+  IconArrowLeft as PreviousIcon,
+  IconArrowRight as NextIcon,
+  IconArrowsHorizontal as DragIcon,
+  IconUpload as UploadIcon,
+  IconArrowBackUp as BackIcon,
+  IconArrowsMaximize as TimeExpansionIcon,
+  IconMaximize as EnterFullscreenIcon,
+  IconMinimize as ExitFullscreenIcon,
+  IconLayoutRows as ChannelsIcon,
+  IconBellRinging as IssuesIcon,
+  IconBolt as SpeedIcon,
+  IconVector as BoundingBoxIcon,
+  IconCalendarEvent as DateIcon,
+  IconCalendar as CalendarIcon,
+  IconWaveSquare as SpectrogramIcon,
+  IconMessage as NoteIcon,
+  IconMessages as NotesIcon,
+  IconCircleCheck as CompleteIcon,
+  IconCheck as CheckIcon,
+  IconChevronLeft as FirstIcon,
+  IconChevronRight as LastIcon,
+  IconChevronDown as ChevronDownIcon,
+  IconChevronUp as ChevronUpIcon,
+  IconSelector as ExpandIcon,
+  IconListCheck as TasksIcon,
+  IconClock as TimeIcon,
+  IconSettings as SettingsIcon,
+  IconPointer as SelectIcon,
+  IconFiles as RecordingsIcon,
+  IconFileMusic as RecordingIcon,
+  IconFileSearch as ExplorationIcon,
+  IconFilePlus as NewRecordingIcon,
+  IconDots as SampleRateIcon,
+  IconAlertTriangle as WarningIcon,
+  IconCircleX as NeedsReviewIcon,
+  IconEyeOff as DisableIcon,
+  IconMoodSad as SadIcon,
+  IconFlag as IssueIcon,
+  IconFolderPlus as AddRecordingIcon,
+  IconFilter as FilterIcon,
+  IconWorldLongitude as LongitudeIcon,
+  IconMap2 as MapIcon,
+  IconWorldLatitude as LatitudeIcon,
+  IconHandStop as HandRaisedIcon,
+  IconHome as HomeIcon,
+  IconInbox as MessagesIcon,
+  IconInfoCircle as InformationCircleIcon,
+  IconLink as LinkIcon,
+  IconList as ListIcon,
+  IconLock as LockClosedIcon,
+  IconLockOpen as LockOpenIcon,
+  IconSearch as SearchIcon,
+  IconZoomOut as ZoomOutIcon,
+  IconZoomIn as ZoomInIcon,
+  IconMapPin as LocationIcon,
+  IconMoon as MoonIcon,
+  IconPlayerPause as PauseIcon,
+  IconPencil as EditIcon,
+  IconClipboardText as AnnotationProjectIcon,
+  IconPlayerPlay as PlayIcon,
+  IconPlayerTrackNext as PlayPauseIcon,
+  IconPlus as AddIcon,
+  IconPoint as PointIcon,
+  IconPolygon as PolygonIcon,
+  IconChartLine as PlotIcon,
+  IconArrowBackUp as UndoIcon,
+  IconArrowForwardUp as RedoIcon,
+  IconStack2 as DatasetsIcon,
+  IconStack2 as MissingTaskIcon,
+  IconShieldCheck as VerifiedIcon,
+  IconShieldX as RevokeIcon,
+  IconWaveSine as SoundEventIcon,
+  IconVolume as AudioIcon,
+  IconVolume as VolumeIcon,
+  IconLayoutGrid as GalleryIcon,
+  IconSquarePlus as NewAnnotationIcon,
+  IconTags as TagsIcon,
+  IconTag as TagIcon,
+  IconArrowAutofitWidth as TimeIntervalIcon,
+  IconSeparatorVertical as TimeStampIcon,
+  IconTrash as DeleteIcon,
+  IconUser as UserIcon,
   SonariIcon,
-  WrenchIcon as MissingIcon,
-  XMarkIcon as CloseIcon,
-  CpuChipIcon as ModelIcon,
-  AcademicCapIcon as TrainIcon,
-  ArrowTrendingUpIcon as ScoreIcon,
-  ArrowTrendingDownIcon,
-  UserGroupIcon as UsersIcon,
-  PuzzlePieceIcon as PluginIcon,
-  NoSymbolIcon as NoIcon,
-  SunIcon,
-  LineStringIcon,
-  WrenchScrewdriverIcon as ToolsIcon,
-  TrophyIcon,
-  QuestionMarkCircleIcon as HelpIcon,
-  FolderIcon,
-  FolderOpenIcon,
+  IconTool as MissingIcon,
+  IconX as CloseIcon,
+  IconCpu as ModelIcon,
+  IconSchool as TrainIcon,
+  IconTrendingUp as ScoreIcon,
+  IconTrendingDown as ArrowTrendingDownIcon,
+  IconUsers as UsersIcon,
+  IconPuzzle as PluginIcon,
+  IconBan as NoIcon,
+  IconSun as SunIcon,
+  IconLine as LineStringIcon,
+  IconTools as ToolsIcon,
+  IconTrophy as TrophyIcon,
+  IconHelpCircle as HelpIcon,
+  IconFolder as FolderIcon,
+  IconFolderOpen as FolderOpenIcon,
+  IconArrowUp as ArrowUpIcon,
+  IconArrowDown as ArrowDownIcon,
+  IconExternalLink as ExternalLinkIcon,
+  IconCopy as CopyIcon,
+  IconBook as DocsIcon,
+  IconChevronRight as ChevronRightIcon,
+  IconArrowLeftBar as BackToEcohubIcon,
+  IconPin as PinIcon,
+  IconPinnedOff as UnpinIcon,
+  IconLayoutSidebarLeftExpand as SidebarExpandIcon,
+  IconLayoutSidebarLeftCollapse as SidebarCollapseIcon,
+  IconBrandInstagram as InstagramIcon,
+  IconBrandGithub as GithubIcon,
+  IconWorld as WebsiteIcon,
+  IconMail as MailIcon,
 };

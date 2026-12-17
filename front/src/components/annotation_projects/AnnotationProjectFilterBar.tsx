@@ -64,7 +64,7 @@ export default function AnnotationProjectFilterBar({
       {isFiltered && (
         <button
           type="button"
-          className="text-sm text-emerald-600 hover:underline dark:text-emerald-400"
+          className="text-sm text-brand-600 hover:underline dark:text-brand-400"
           onClick={() => setView({ detector: null, year: null })}
         >
           Clear filters

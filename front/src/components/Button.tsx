@@ -4,49 +4,54 @@ import { ForwardedRef, forwardRef, memo } from "react";
 import type { Mode, Variant } from "@/components/common";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-// focus-visible: a mouse click must not leave a green ring that looks like an "on" state.
-const FOCUS_STYLE = "focus-visible:ring-4 focus-visible:ring-emerald-500/50 focus:outline-none";
+// ecohub's focus: a 2px ring in the focus color with a 2px gap (white on dark-green areas, mint
+// in the dark theme). focus-visible: a mouse click must not leave a ring that reads as "on".
+const FOCUS_STYLE =
+  "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 
+// Disabled controls: mint fill and slate-green label, no hover (brand DESIGN.md, Buttons).
+const DISABLED_FILLED =
+  "disabled:cursor-not-allowed disabled:border-ink-300 disabled:bg-ink-200 disabled:text-ink-500 dark:disabled:border-ink-600 dark:disabled:bg-ink-700 dark:disabled:text-ink-400";
+
+/*
+ * Buttons as in ecohub (PRODUCT.md, UI Rules, Color): signal-orange (`cta`) only for the one
+ * primary action in view, dark-green for ordinary actions, neutral outline for the rest,
+ * red for destructive ones. Hover moves the fill away from its label color.
+ */
 const CLASS_NAMES = {
   filled: {
+    cta: "border-primary bg-primary text-primary-content hover:bg-[color-mix(in_srgb,var(--color-primary)_85%,white)]",
     primary:
-      "border-emerald-500 bg-emerald-300 hover:bg-emerald-500 dark:bg-emerald-600 dark:hover:bg-emerald-700 dark:ring-offset-opacity-50 disabled:bg-emerald-300 dark:disabled:bg-emerald-700",
+      "border-secondary bg-secondary text-secondary-content hover:border-brand-700 hover:bg-brand-700 dark:hover:border-brand-500 dark:hover:bg-brand-500",
     secondary:
-      "border-stone-300 dark:border-stone-600 bg-stone-100 hover:bg-stone-200 dark:bg-stone-700 dark:hover:bg-stone-800 disabled:bg-stone-300 dark:disabled:bg-stone-700 dark:text-stone-400",
-    danger:
-      "border-rose-500 bg-rose-700 hover:bg-rose-800 dark:bg-rose-600 dark:hover:bg-rose-700 disabled:bg-rose-300 dark:disabled:bg-rose-700",
+      "border-control bg-base-100 text-base-content hover:bg-ink-200 dark:hover:bg-ink-700",
+    danger: "border-danger bg-danger text-white hover:border-danger-hover hover:bg-danger-hover",
     success:
-      "border-green-500 bg-green-700 hover:bg-green-800 dark:bg-green-600 dark:hover:bg-green-700 disabled:bg-green-300 dark:disabled:bg-green-700",
-    warning:
-      "border-yellow-500 bg-yellow-700 hover:bg-yellow-800 dark:bg-yellow-600 dark:hover:bg-yellow-700 disabled:bg-yellow-300 dark:disabled:bg-yellow-700",
-    info: "border-blue-500 bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-700 disabled:bg-blue-300 dark:disabled:bg-blue-700",
-    common:
-      "border text-stone-900 dark:text-stone-100 disabled:text-stone-500 dark:disabled:text-stone-300",
+      "border-secondary bg-secondary text-secondary-content hover:border-brand-700 hover:bg-brand-700 dark:hover:border-brand-500 dark:hover:bg-brand-500",
+    warning: "border-warning bg-warning-tint text-warning hover:bg-[color-mix(in_srgb,var(--color-warning)_12%,var(--color-base-100))]",
+    info: "border-ink-500 bg-ink-500 text-white hover:border-ink-600 hover:bg-ink-600",
+    common: `border ${DISABLED_FILLED}`,
   },
   outline: {
-    primary:
-      "border-emerald-500 hover:bg-emerald-300 dark:hover:bg-emerald-700",
-    secondary: "border-stone-500 hover:bg-stone-300 dark:hover:bg-stone-700",
-    danger: "border-rose-500 hover:bg-rose-300 dark:hover:bg-rose-700",
-    success: "border-green-500 hover:bg-green-300 dark:hover:bg-green-700",
-    warning: "border-yellow-500 hover:bg-yellow-300 dark:hover:bg-yellow-700",
-    info: "border-blue-500 hover:bg-blue-300 dark:hover:bg-blue-700",
-    common: "border bg-transparent text-stone-900 dark:text-stone-100",
+    cta: "border-primary text-base-content hover:bg-primary/15",
+    primary: "border-secondary text-heading hover:bg-brand-100 dark:border-brand-400 dark:hover:bg-ink-700",
+    secondary: "border-control text-base-content hover:bg-ink-200 dark:hover:bg-ink-700",
+    danger: "border-error text-error hover:bg-error-tint",
+    success: "border-success text-success hover:bg-success-tint",
+    warning: "border-warning text-warning hover:bg-warning-tint",
+    info: "border-info text-info hover:bg-info-tint",
+    common: `border bg-transparent ${DISABLED_FILLED}`,
   },
   text: {
-    primary:
-      "text-emerald-500 stroke-emerald-500 hover:stroke-emerald-300 dark:hover:stroke-emerald-800",
-    secondary:
-      "text-stone-500 stroke-stone-500 hover:stroke-stone-800 dark:hover:stroke-stone-300 disabled:stroke-stone-500 dark:disabled:stroke-stone-500",
-    danger:
-      "text-rose-500 stroke-rose-500 hover:stroke-rose-300 dark:hover:stroke-rose-800",
-    success:
-      "text-green-500 stroke-green-500 hover:stroke-green-300 dark:hover:stroke-green-800",
-    warning:
-      "text-yellow-500 stroke-yellow-500 hover:stroke-yellow-300 dark:hover:stroke-yellow-800",
-    info: "text-blue-500 stroke-blue-500 hover:stroke-blue-300 dark:hover:stroke-blue-800",
+    cta: "text-link",
+    primary: "text-link",
+    secondary: "text-ink-600 hover:text-base-content dark:text-ink-300",
+    danger: "text-error",
+    success: "text-success",
+    warning: "text-warning",
+    info: "text-info",
     common:
-      "bg-transparent hover:underline hover:decoration-solid hover:decoration-2 hover:underline-offset-2 hover:font-extrabold disabled:no-underline disabled:font-medium stroke-2 hover:stroke-4 disabled:stroke-1",
+      "bg-transparent underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:text-ink-400 disabled:no-underline",
   },
 };
 
@@ -64,7 +69,7 @@ export function getButtonClassName({
     CLASS_NAMES[mode]["common"],
     FOCUS_STYLE,
     padding,
-    "group flex flex-row items-center rounded-lg text-center text-sm font-medium",
+    "group flex flex-row items-center rounded text-center text-sm font-medium",
   );
 }
 
@@ -92,7 +97,7 @@ const Button = memo(forwardRef(function Button(
     <button
       className={classnames(
         baseClass,
-        pressed && "ring-2 ring-emerald-600 ring-offset-1 dark:ring-offset-stone-900",
+        pressed && "ring-2 ring-secondary ring-offset-1 ring-offset-base-100 dark:ring-brand-400",
         className,
       )}
       aria-pressed={pressed}

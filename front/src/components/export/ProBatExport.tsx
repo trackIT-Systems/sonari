@@ -95,9 +95,9 @@ export default function ProBatExport() {
               placeholder="e.g. 200 (empty = original recordings)"
               value={posttriggerMs}
               onChange={(e) => setPosttriggerMs(e.target.value)}
-              className="rounded border border-stone-300 dark:border-stone-600 bg-transparent px-3 py-2"
+              className="rounded border border-ink-300 dark:border-ink-600 bg-transparent px-3 py-2"
             />
-            <span className="text-sm text-stone-500">
+            <span className="text-sm text-ink-500">
               Virtually splits recordings at pauses longer than this value, as in bcAdmin.
               Parts get the suffix _1, _2, ... The result is a separate file; originals stay unchanged.
             </span>

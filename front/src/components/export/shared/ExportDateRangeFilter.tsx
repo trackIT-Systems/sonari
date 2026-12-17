@@ -19,7 +19,7 @@ export default function ExportDateRangeFilter({
     <Card>
       <div>
         <H3 className="text-lg">Date Range Filter</H3>
-        <p className="text-stone-500">
+        <p className="text-ink-500">
           Optionally filter recordings to a specific date range.
         </p>
       </div>
@@ -29,7 +29,7 @@ export default function ExportDateRangeFilter({
             type="date"
             value={startDate ? startDate.toISOString().split('T')[0] : ''}
             onChange={(e) => onStartDateChange(e.target.valueAsDate)}
-            className="w-full px-3 py-2 border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 dark:border-stone-600 dark:bg-stone-700 dark:text-stone-100"
+            className="w-full px-3 py-2 border border-ink-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 dark:border-ink-600 dark:bg-ink-700 dark:text-ink-100"
           />
         </InputGroup>
 
@@ -38,13 +38,13 @@ export default function ExportDateRangeFilter({
             type="date"
             value={endDate ? endDate.toISOString().split('T')[0] : ''}
             onChange={(e) => onEndDateChange(e.target.valueAsDate)}
-            className="w-full px-3 py-2 border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 dark:border-stone-600 dark:bg-stone-700 dark:text-stone-100"
+            className="w-full px-3 py-2 border border-ink-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 dark:border-ink-600 dark:bg-ink-700 dark:text-ink-100"
           />
         </InputGroup>
 
         {(startDate || endDate) && (
-          <div className="bg-stone-100 dark:bg-stone-800 rounded-lg p-3">
-            <p className="text-sm text-stone-600 dark:text-stone-400">
+          <div className="bg-ink-100 dark:bg-ink-800 rounded-lg p-3">
+            <p className="text-sm text-ink-600 dark:text-ink-400">
               <strong>Date Filter:</strong>
               {startDate && endDate
                 ? ` ${startDate.toLocaleDateString()} to ${endDate.toLocaleDateString()}`

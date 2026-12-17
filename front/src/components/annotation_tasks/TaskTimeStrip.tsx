@@ -57,13 +57,13 @@ function StatusIcon({ task }: { task: AnnotationTask }) {
   const states = new Set((task.status_badges ?? []).map((badge) => badge.state));
   if (states.has("verified")) return <VerifiedIcon className="h-4 w-4 text-blue-500" />;
   if (states.has("rejected")) return <NeedsReviewIcon className="h-4 w-4 text-red-500" />;
-  if (states.has("completed")) return <CompleteIcon className="h-4 w-4 text-emerald-500" />;
+  if (states.has("completed")) return <CompleteIcon className="h-4 w-4 text-brand-500" />;
   return null;
 }
 
 function SpeciesList({ species, current }: { species: string[]; current: Set<string> }) {
   if (species.length === 0) {
-    return <span className="italic text-stone-400">no species</span>;
+    return <span className="italic text-ink-400">no species</span>;
   }
   // Show a species this task lacks first: another species close in time
   // may be the same animal, labelled differently
@@ -74,12 +74,12 @@ function SpeciesList({ species, current }: { species: string[]; current: Set<str
       <span
         className={classNames(
           "truncate font-medium",
-          current.has(shown) ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400",
+          current.has(shown) ? "text-brand-600 dark:text-brand-400" : "text-amber-600 dark:text-amber-400",
         )}
       >
         {shown}
       </span>
-      {others > 0 && <span className="shrink-0 text-stone-400">+ {others} {others === 1 ? "other" : "others"}</span>}
+      {others > 0 && <span className="shrink-0 text-ink-400">+ {others} {others === 1 ? "other" : "others"}</span>}
     </span>
   );
 }
@@ -128,13 +128,13 @@ function NeighbourChip({
           event.currentTarget.blur();
         }}
         className={classNames(
-          "flex min-w-0 max-w-[14rem] items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors hover:border-emerald-500",
+          "flex min-w-0 max-w-[14rem] items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors hover:border-brand-500",
           inFilter
-            ? "border-stone-300 dark:border-stone-600"
-            : "border-dashed border-stone-300 dark:border-stone-600",
+            ? "border-ink-300 dark:border-ink-600"
+            : "border-dashed border-ink-300 dark:border-ink-600",
         )}
       >
-        <span className="shrink-0 tabular-nums text-stone-500">
+        <span className="shrink-0 tabular-nums text-ink-500">
           {offset == null ? "?" : formatOffset(offset)}
         </span>
         <SpeciesList species={taskSpecies(task)} current={currentSpecies} />
@@ -201,7 +201,7 @@ export default function TaskTimeStrip({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1 font-medium text-emerald-600 hover:underline dark:text-emerald-400"
+            className="inline-flex items-center gap-1 font-medium text-brand-600 hover:underline dark:text-brand-400"
           >
             <BackIcon className="h-4 w-4" />
             Back to that task
@@ -219,7 +219,7 @@ export default function TaskTimeStrip({
                 whatever the filter. Dashed: outside your filter.
               </span>
               <span>
-                <span className="text-emerald-500">Green</span>: a species this task has too.{" "}
+                <span className="text-brand-500">Green</span>: a species this task has too.{" "}
                 <span className="text-amber-500">Amber</span>: another species.
               </span>
               <span className="inline-flex items-center gap-1">
@@ -229,13 +229,13 @@ export default function TaskTimeStrip({
             </div>
           }
         >
-          <span className="inline-flex items-center gap-1 text-xs text-stone-500">
+          <span className="inline-flex items-center gap-1 text-xs text-ink-500">
             <TimeIcon className="h-4 w-4" />
             In time
           </span>
         </Tooltip>
         {before.length === 0 && after.length === 0 && !isLoading && (
-          <span className="text-xs italic text-stone-400">
+          <span className="text-xs italic text-ink-400">
             No other task within {MAX_TIME_OFFSET} s
           </span>
         )}
@@ -251,7 +251,7 @@ export default function TaskTimeStrip({
           />
         ))}
         {(before.length > 0 || after.length > 0) && (
-          <span className="mx-1 rounded-md bg-emerald-500 px-2 py-1 text-xs font-medium text-white">
+          <span className="mx-1 rounded-md bg-brand-500 px-2 py-1 text-xs font-medium text-white">
             This task
           </span>
         )}

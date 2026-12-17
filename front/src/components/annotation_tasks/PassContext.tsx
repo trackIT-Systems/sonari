@@ -33,9 +33,9 @@ export default function PassContext({
       return null;
     }
     return (
-      <div className="flex min-w-0 flex-col gap-1 rounded-md border border-dashed border-stone-300 p-3 text-center dark:border-stone-600">
+      <div className="flex min-w-0 flex-col gap-1 rounded-md border border-dashed border-ink-300 p-3 text-center dark:border-ink-600">
         <H4 className="leading-tight">No pass</H4>
-        <div className="text-sm text-stone-600 dark:text-stone-300">
+        <div className="text-sm text-ink-600 dark:text-ink-300">
           {passState != null && passState !== "tracked"
             ? `${formatPassState(passState)}, not part of a pass`
             : "This call belongs to no pass."}
@@ -53,17 +53,17 @@ export default function PassContext({
     passState != null && passState !== "tracked" ? formatPassState(passState) : null;
 
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-md border border-stone-200 p-3 dark:border-stone-600">
+    <div className="flex min-w-0 flex-col gap-2 rounded-md border border-ink-200 p-3 dark:border-ink-600">
       <H4 className="flex items-center justify-center gap-2 leading-tight">
         <PassSwatch passIndex={passIndex} />
         Pass {formatPassLabel(passTag)}
       </H4>
       {shownState != null && (
-        <div className="text-center text-sm font-medium text-stone-700 dark:text-stone-200">
+        <div className="text-center text-sm font-medium text-ink-700 dark:text-ink-200">
           {shownState}
         </div>
       )}
-      <div className="text-center text-sm text-stone-600 dark:text-stone-300">
+      <div className="text-center text-sm text-ink-600 dark:text-ink-300">
         Call {index + 1} of {total}
       </div>
       <div className="flex justify-center gap-2">
@@ -86,7 +86,7 @@ export default function PassContext({
           <NextIcon className="inline-block h-4 w-4" />
         </Button>
       </div>
-      <div className="flex justify-center gap-2 border-t border-stone-200 pt-2 dark:border-stone-600">
+      <div className="flex justify-center gap-2 border-t border-ink-200 pt-2 dark:border-ink-600">
         <Button
           mode="text"
           variant="secondary"

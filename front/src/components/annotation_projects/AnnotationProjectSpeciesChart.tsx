@@ -46,7 +46,7 @@ const STATUS_SEGMENTS = [
   {
     key: "accepted",
     label: "Accepted",
-    className: "bg-emerald-500 dark:bg-emerald-400",
+    className: "bg-brand-500 dark:bg-brand-400",
   },
   {
     key: "verified",
@@ -66,7 +66,7 @@ const STATUS_SEGMENTS = [
   {
     key: "no_status",
     label: "No status",
-    className: "bg-stone-400 dark:bg-stone-500",
+    className: "bg-ink-400 dark:bg-ink-500",
   },
 ] as const;
 
@@ -78,7 +78,7 @@ function SpeciesBarChart({ speciesCounts }: { speciesCounts: SpeciesCount[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-stone-500">
+      <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-ink-500">
         {STATUS_SEGMENTS.map(({ key, label, className }) => (
           <div key={key} className="inline-flex items-center gap-1.5">
             <span className={`h-2.5 w-2.5 rounded-sm ${className}`} />
@@ -97,13 +97,13 @@ function SpeciesBarChart({ speciesCounts }: { speciesCounts: SpeciesCount[] }) {
               className="space-y-1"
             >
               <div className="flex items-baseline justify-between gap-4 text-sm">
-                <span className="min-w-0 truncate text-stone-700 dark:text-stone-300">
-                  <span className="font-normal text-stone-500">{species.key}</span>
+                <span className="min-w-0 truncate text-ink-700 dark:text-ink-300">
+                  <span className="font-normal text-ink-500">{species.key}</span>
                   <span className="ml-1 font-semibold italic">{tagLabel(species)}</span>
                 </span>
-                <span className="shrink-0 tabular-nums text-stone-500">
+                <span className="shrink-0 tabular-nums text-ink-500">
                   <span title="Sound events with this tag">
-                    <span className="font-medium text-stone-700 dark:text-stone-300">
+                    <span className="font-medium text-ink-700 dark:text-ink-300">
                       {species.count}
                     </span>{" "}
                     {species.count === 1 ? "event" : "events"}
@@ -116,7 +116,7 @@ function SpeciesBarChart({ speciesCounts }: { speciesCounts: SpeciesCount[] }) {
                   )}
                 </span>
               </div>
-              <div className="h-3 w-full rounded-full bg-stone-100 dark:bg-stone-800">
+              <div className="h-3 w-full rounded-full bg-ink-100 dark:bg-ink-800">
                 <div
                   className="flex h-3 overflow-hidden rounded-full transition-all"
                   style={{ width: `${widthPercent}%` }}
@@ -159,7 +159,7 @@ export default function AnnotationProjectSpeciesChart({
     <Card>
       <div className="flex items-center justify-between gap-4">
         <H4>{showCorrections ? "Corrections of predictions" : "Species"}</H4>
-        <label className="inline-flex items-center gap-2 text-sm text-stone-500">
+        <label className="inline-flex items-center gap-2 text-sm text-ink-500">
           Correction stats
           <Toggle
             label="Show corrections of detector predictions"

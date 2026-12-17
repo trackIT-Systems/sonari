@@ -85,7 +85,7 @@ export default function SearchMenu<
   const optionsClassName = inlineOptions
     ? classNames("w-full focus:outline-none", optionsListClassName)
     : classNames(
-        "w-full rounded-md border bg-stone-50 dark:bg-stone-700 border-stone-200 dark:border-stone-600 py-2 px-1 overflow-auto shadow-lg focus:outline-none",
+        "w-full rounded-md border bg-ink-50 dark:bg-ink-700 border-ink-200 dark:border-ink-600 py-2 px-1 overflow-auto shadow-lg focus:outline-none",
         optionsListClassName ?? "max-h-60",
       );
 
@@ -180,7 +180,7 @@ function MenuOption<T>({
     <ComboboxOption
       className={({ focus }) =>
         `relative cursor-default select-none p-2 rounded-md ${focus
-          ? "bg-stone-200 dark:bg-stone-800 text-emerald-600 dark:text-emerald-500"
+          ? "bg-ink-200 dark:bg-ink-800 text-brand-600 dark:text-brand-500"
           : ""
         }`
       }
@@ -227,7 +227,7 @@ function MenuContents<T>({
           className="w-full cursor-default"
           onClick={() => setLimit(total)}
         >
-          <div className="flex flex-row w-full justify-between items-center text-stone-500">
+          <div className="flex flex-row w-full justify-between items-center text-ink-500">
             <span className="flex-grow text-left">Show all</span>
             <span>{total - options.length} more</span>
           </div>
@@ -238,7 +238,7 @@ function MenuContents<T>({
           className="w-full cursor-default"
           onClick={() => setLimit(initialLimit)}
         >
-          <div className="flex flex-row w-full justify-between items-center text-stone-500">
+          <div className="flex flex-row w-full justify-between items-center text-ink-500">
             <span className="flex-grow text-left">Show less</span>
           </div>
         </Button>

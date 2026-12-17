@@ -973,7 +973,7 @@ export default function AnnotateTasks({
     <div
       className={
         fullscreen
-          ? "fixed inset-0 z-[45] flex flex-col gap-4 overflow-hidden bg-stone-100 p-4 dark:bg-stone-900"
+          ? "fixed inset-0 z-[45] flex flex-col gap-4 overflow-hidden bg-ink-100 p-4 dark:bg-ink-900"
           : "w-full min-w-0 flex flex-col gap-4"
       }
     >
@@ -1153,7 +1153,7 @@ export default function AnnotateTasks({
                 {isMultiSelect && (
                   <div
                     role="status"
-                    className="mb-2 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-100"
+                    className="mb-2 rounded-md border border-brand-300 bg-brand-50 px-3 py-2 text-sm text-brand-900 dark:border-brand-700 dark:bg-brand-950/50 dark:text-brand-100"
                   >
                     <span className="font-semibold">{multiSelectedSoundEventAnnotations.length} sound events selected.</span>{" "}
                     Adding, removing and replacing tags applies to all of them. Shift + click adds or removes an event, Esc clears the selection.
@@ -1311,16 +1311,16 @@ export default function AnnotateTasks({
       )}
 
       {untaggedWarning != null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/30">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/30">
           <div
             role="dialog"
             aria-label="Untagged sound events"
-            className="w-96 rounded-md border border-stone-200 bg-stone-50 p-4 shadow-md dark:border-stone-500 dark:bg-stone-700"
+            className="w-96 rounded-md border border-ink-200 bg-ink-50 p-4 shadow-md dark:border-ink-500 dark:bg-ink-700"
           >
-            <div className="mb-2 text-stone-700 underline decoration-amber-500 decoration-2 underline-offset-2 dark:text-stone-300">
+            <div className="mb-2 text-ink-700 underline decoration-amber-500 decoration-2 underline-offset-2 dark:text-ink-300">
               Untagged sound events
             </div>
-            <p className="mb-4 text-sm text-stone-600 dark:text-stone-300">
+            <p className="mb-4 text-sm text-ink-600 dark:text-ink-300">
               {untaggedWarning.untagged.length === 1
                 ? "1 sound event in this task has no tag."
                 : `${untaggedWarning.untagged.length} sound events in this task have no tag.`}{" "}
@@ -1347,16 +1347,16 @@ export default function AnnotateTasks({
       )}
 
       {tasks.filterMismatchTaskId != null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/30">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/30">
           <div
             role="dialog"
             aria-label="Task not in filter"
-            className="w-96 rounded-md bg-stone-50 dark:bg-stone-700 border border-stone-200 dark:border-stone-500 shadow-md p-4"
+            className="w-96 rounded-md bg-ink-50 dark:bg-ink-700 border border-ink-200 dark:border-ink-500 shadow-md p-4"
           >
-            <div className="mb-2 text-stone-700 dark:text-stone-300 underline underline-offset-2 decoration-amber-500 decoration-2">
+            <div className="mb-2 text-ink-700 dark:text-ink-300 underline underline-offset-2 decoration-amber-500 decoration-2">
               Task not in current filter
             </div>
-            <p className="mb-4 text-sm text-stone-600 dark:text-stone-300">
+            <p className="mb-4 text-sm text-ink-600 dark:text-ink-300">
               The task you opened is not matched by the active filter. Use the
               filter to continue with its first task, or keep the original task.
             </p>

@@ -42,39 +42,39 @@ export default function ShortcutHelper({
         onClose={() => setShow(false)}
       >
         {() => (
-          <table className="border-collapse border border-stone-500 table-auto">
+          <table className="border-collapse border border-ink-500 table-auto">
             <thead>
               <tr>
-                <th className="p-1 border border-stone-500 text-center">Key</th>
-                <th className="p-1 border border-stone-500 text-center">
+                <th className="p-1 border border-ink-500 text-center">Key</th>
+                <th className="p-1 border border-ink-500 text-center">
                   Action
                 </th>
-                <th className="p-1 border border-stone-500 text-center">
+                <th className="p-1 border border-ink-500 text-center">
                   Description
                 </th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td className="p-2 border border-stone-500 text-center">
+                <td className="p-2 border border-ink-500 text-center">
                   <KeyboardKey code={HELP_SHORTCUT} />
                 </td>
-                <td className="p-2 border border-stone-500 text-center font-bold">
+                <td className="p-2 border border-ink-500 text-center font-bold">
                   Help
                 </td>
-                <td className="p-2 border border-stone-500 text-left">
+                <td className="p-2 border border-ink-500 text-left">
                   Show this help.
                 </td>
               </tr>
               {shortcuts?.map((shortcut) => (
                 <tr key={`${shortcut.shortcut}-${shortcut.label}`}>
-                  <td className="p-2 border border-stone-500 text-center">
+                  <td className="p-2 border border-ink-500 text-center">
                     <KeyboardKey code={shortcut.shortcut.trim() || " "} />
                   </td>
-                  <td className="p-2 border border-stone-500 text-center font-bold">
+                  <td className="p-2 border border-ink-500 text-center font-bold">
                     {shortcut.label}
                   </td>
-                  <td className="p-2 border border-stone-500 text-left">
+                  <td className="p-2 border border-ink-500 text-left">
                     {shortcut.description}
                   </td>
                 </tr>

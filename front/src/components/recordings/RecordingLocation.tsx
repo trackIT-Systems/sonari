@@ -22,7 +22,7 @@ function LocationButton({
       {hasLocation ? (
         formatLocation({ latitude, longitude })
       ) : (
-        <span className="text-sm text-stone-400 dark:text-stone-600">
+        <span className="text-sm text-ink-400 dark:text-ink-600">
           No location
         </span>
       )}
@@ -52,7 +52,7 @@ export default function RecordingLocation({
       button={<LocationButton latitude={latitude} longitude={longitude} />}
     >
       {() => (
-        <Card className="bg-stone-800 w-80">
+        <Card className="bg-ink-800 w-80">
           <LocationInput
             value={{ latitude, longitude }}
             onChange={onChange}

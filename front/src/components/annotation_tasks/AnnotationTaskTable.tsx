@@ -531,7 +531,7 @@ export default function AnnotationTaskTable({
 
   const getRowClassName = useCallback(
     (task: AnnotationTask) =>
-      relatedTaskIds.has(task.id) ? "bg-emerald-100 dark:bg-emerald-900/30" : undefined,
+      relatedTaskIds.has(task.id) ? "bg-brand-100 dark:bg-brand-900/30" : undefined,
     [relatedTaskIds],
   );
 
@@ -1155,7 +1155,7 @@ export default function AnnotationTaskTable({
           <div
             role="radiogroup"
             aria-label="Task view"
-            className="flex flex-row overflow-hidden rounded-md border border-stone-300 text-sm dark:border-stone-600"
+            className="flex flex-row overflow-hidden rounded-md border border-ink-300 text-sm dark:border-ink-600"
           >
             {([
               ["list", "List", "Pages of tasks, with a header where a new night (noon to noon) starts"],
@@ -1173,8 +1173,8 @@ export default function AnnotationTaskTable({
                 className={classNames(
                   "px-2 py-0.5",
                   taskView === value
-                    ? "bg-emerald-600 text-white dark:bg-emerald-700"
-                    : "text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800",
+                    ? "bg-brand-600 text-white dark:bg-brand-700"
+                    : "text-ink-600 hover:bg-ink-100 dark:text-ink-400 dark:hover:bg-ink-800",
                 )}
               >
                 {label}
@@ -1183,7 +1183,7 @@ export default function AnnotationTaskTable({
           </div>
         )}
         <label
-          className="flex flex-row items-center gap-2 text-sm text-stone-600 dark:text-stone-400"
+          className="flex flex-row items-center gap-2 text-sm text-ink-600 dark:text-ink-400"
           title="Highlight tasks that share a sound event tag and are within the time window of another task (gap between end of one and start of next)"
         >
           <input
@@ -1202,7 +1202,7 @@ export default function AnnotationTaskTable({
               const value = parseFloat(e.target.value);
               setRelatedWindow(Number.isFinite(value) ? Math.max(0, value) : 0);
             }}
-            className="w-16 rounded-md border border-stone-300 bg-transparent px-2 py-1 dark:border-stone-600"
+            className="w-16 rounded-md border border-ink-300 bg-transparent px-2 py-1 dark:border-ink-600"
           />
           s
         </label>
@@ -1229,20 +1229,20 @@ export default function AnnotationTaskTable({
         {isFiltering && (
           <>
             <div
-              className="h-1 grow overflow-hidden rounded-full bg-emerald-200/80 dark:bg-emerald-900/50"
+              className="h-1 grow overflow-hidden rounded-full bg-brand-200/80 dark:bg-brand-900/50"
               role="progressbar"
               aria-valuetext="Loading filtered tasks"
             >
-              <div className="bulk-action-progress-indeterminate h-full w-1/3 rounded-full bg-emerald-600 motion-reduce:animate-none dark:bg-emerald-400" />
+              <div className="bulk-action-progress-indeterminate h-full w-1/3 rounded-full bg-brand-600 motion-reduce:animate-none dark:bg-brand-400" />
             </div>
-            <span className="shrink-0 text-xs text-stone-500 dark:text-stone-400">
+            <span className="shrink-0 text-xs text-ink-500 dark:text-ink-400">
               {isPageLoading ? "Loading page…" : "Filtering…"}
             </span>
           </>
         )}
       </div>
       {showBulkBar && (
-        <div ref={bulkBarRef} className="sticky top-0 z-30 rounded-md bg-stone-100 shadow-md dark:bg-stone-900" data-guided-tour="tasks-bulk-bar">
+        <div ref={bulkBarRef} className="sticky top-0 z-30 rounded-md bg-ink-100 shadow-md dark:bg-ink-900" data-guided-tour="tasks-bulk-bar">
         <AnnotationTaskBulkActionBar
           targetMode={targetMode}
           selectedTaskIds={selectedTaskIds}
@@ -1266,7 +1266,7 @@ export default function AnnotationTaskTable({
       )}
       <div className="w-full" aria-busy={isFiltering}>
         <div
-          className={`w-full min-w-0 overflow-x-auto rounded-md outline outline-1 outline-stone-200 transition-opacity duration-200 dark:outline-stone-800 ${
+          className={`w-full min-w-0 overflow-x-auto rounded-md outline outline-1 outline-ink-200 transition-opacity duration-200 dark:outline-ink-800 ${
             isFiltering ? "opacity-50" : ""
           }`}
         >

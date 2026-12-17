@@ -9,7 +9,7 @@ export default function Empty({
 }) {
   return (
     <div className={`${padding} w-full`}>
-      <div className="flex flex-col justify-center items-center p-4 w-full text-center rounded-md border border-dashed border-stone-500 text-stone-500">
+      <div className="flex flex-col justify-center items-center p-4 w-full text-center rounded-md border border-dashed border-ink-500 text-ink-500">
         {children}
       </div>
     </div>

@@ -1,9 +1,10 @@
 "use client";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, useSelectedLayoutSegment } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 import { toast } from "react-hot-toast";
 
 import Loading from "@/app/loading";
+import AppFooter from "@/components/navigation/AppFooter";
 import ProjectHeader from "@/components/annotation_projects/AnnotationProjectHeader";
 import TagScopeContext from "@/components/tags/TagScopeContext";
 import useAnnotationProject from "@/hooks/api/useAnnotationProject";
@@ -15,6 +16,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   const id = params.get("annotation_project_id");
+  // The annotate view is a full-height workspace: no footer there.
+  const showFooter = useSelectedLayoutSegment() !== "annotation";
 
   // All hooks must be called before any conditional returns
   const project = useAnnotationProject({
@@ -57,9 +60,16 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="flex-none">
           <ProjectHeader annotationProject={project.data} />
         </div>
-        <div className="min-h-0 min-w-0 flex-1 overflow-auto p-4">
-          {children}
-        </div>
+        {showFooter ? (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
+            <div className="flex-1 px-4 py-4 lg:px-6">{children}</div>
+            <AppFooter />
+          </div>
+        ) : (
+          <div className="min-h-0 min-w-0 flex-1 overflow-auto px-4 py-4 lg:px-6">
+            {children}
+          </div>
+        )}
       </div>
       </TagScopeContext.Provider>
     </AnnotationProjectContext.Provider>

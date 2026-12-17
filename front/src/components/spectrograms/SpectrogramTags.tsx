@@ -63,13 +63,13 @@ function SpectrogramTag({
   }, [color]);
 
   return (
-    <span className="flex flex-row gap-1 -my-2 items-center px-2 rounded-full transition-all group bg-stone-200/0 dark:bg-stone-800/0 hover:bg-stone-200 hover:dark:bg-stone-800">
+    <span className="flex flex-row gap-1 -my-2 items-center px-2 rounded-full transition-all group bg-ink-200/0 dark:bg-ink-800/0 hover:bg-ink-200 hover:dark:bg-ink-800">
       <span
-        className={`inline-block my-2 w-2 h-2 rounded-full ${className} ring-1 ring-stone-900 opacity-100`}
+        className={`inline-block my-2 w-2 h-2 rounded-full ${className} ring-1 ring-ink-900 opacity-100`}
       ></span>
       <button
         type="button"
-        className="hidden flex-row gap-1 items-center opacity-0 transition-all group-hover:flex group-hover:opacity-100 hover:text-red-500 text-stone-800 dark:text-stone-400"
+        className="hidden flex-row gap-1 items-center opacity-0 transition-all group-hover:flex group-hover:opacity-100 hover:text-red-500 text-ink-800 dark:text-ink-400"
         onClick={onClick}
       >
         <span className="hidden text-xs font-thin whitespace-nowrap opacity-0 transition-all group-hover:inline-block group-hover:opacity-100">
@@ -88,11 +88,11 @@ function SpectrogramTag({
 function NoPassMarker() {
   return (
     <span
-      className="flex flex-row gap-1 -my-2 items-center px-2 rounded-full transition-all group bg-stone-200/0 dark:bg-stone-800/0 hover:bg-stone-200 hover:dark:bg-stone-800"
+      className="flex flex-row gap-1 -my-2 items-center px-2 rounded-full transition-all group bg-ink-200/0 dark:bg-ink-800/0 hover:bg-ink-200 hover:dark:bg-ink-800"
       title="This call belongs to no pass"
     >
-      <span className="inline-block my-2 w-2 h-2 rounded-full border border-dashed border-stone-100 ring-1 ring-stone-900"></span>
-      <span className="hidden text-sm font-medium italic whitespace-nowrap text-stone-800 opacity-0 transition-all group-hover:inline-block group-hover:opacity-100 dark:text-stone-400">
+      <span className="inline-block my-2 w-2 h-2 rounded-full border border-dashed border-ink-100 ring-1 ring-ink-900"></span>
+      <span className="hidden text-sm font-medium italic whitespace-nowrap text-ink-800 opacity-0 transition-all group-hover:inline-block group-hover:opacity-100 dark:text-ink-400">
         no pass
       </span>
     </span>
@@ -110,7 +110,7 @@ function AddTagButton({
 }) {
   return (
     <Popover as="div" className="relative">
-      <PopoverButton as="div" className="whitespace-nowrap rounded hover:text-emerald-500 focus:ring-4 focus:outline-none group focus:ring-emerald-500/50 z-20">
+      <PopoverButton as="div" className="whitespace-nowrap rounded hover:text-brand-500 focus:ring-4 focus:outline-none group focus:ring-brand-500/50 z-20">
         +<TagIcon className="inline-block ml-1 w-4 h-4 stroke-2" />
         <span className="hidden absolute ml-1 whitespace-nowrap opacity-0 transition-all duration-200 group-hover:inline-block group-hover:opacity-100">
           Add tag
@@ -156,7 +156,7 @@ export function TagGroup({
         {
           "pointer-events-none": !group.active,
         },
-        "h-5 flex flex-col absolute text-stone-300 hover:z-50 z-40",
+        "h-5 flex flex-col absolute text-ink-300 hover:z-50 z-40",
       )}
       style={{
         left: x,

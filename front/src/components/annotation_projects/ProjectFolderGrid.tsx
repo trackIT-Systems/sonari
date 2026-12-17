@@ -82,7 +82,7 @@ function NameForm({
             if (event.key === "Escape") onCancel();
           }}
         />
-        {hint && <span className="text-xs text-stone-500">{hint}</span>}
+        {hint && <span className="text-xs text-ink-500">{hint}</span>}
       </label>
       <div className="flex justify-end gap-2">
         <Button mode="text" variant="secondary" onClick={onCancel}>
@@ -140,20 +140,20 @@ function FolderCard({
     <Card
       {...dropProps}
       className={classNames(
-        "cursor-pointer transition-colors hover:border-emerald-500",
-        over && "border-emerald-500 bg-emerald-50 dark:bg-emerald-900/20",
+        "cursor-pointer transition-colors hover:border-brand-500",
+        over && "border-brand-500 bg-brand-50 dark:bg-brand-900/20",
         projects.length === 0 && !over && "opacity-60",
       )}
       onClick={onOpen}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-start gap-2">
-          <FolderIcon className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+          <FolderIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand-500" />
           <div className="min-w-0">
-            <div className="truncate font-semibold text-stone-900 dark:text-stone-100">
+            <div className="truncate font-semibold text-ink-900 dark:text-ink-100">
               {folder.name}
             </div>
-            <div className="text-sm text-stone-500">
+            <div className="text-sm text-ink-500">
               {projects.length} project{projects.length === 1 ? "" : "s"}
             </div>
           </div>
@@ -189,7 +189,7 @@ function FolderCard({
       {detectorCounts.length > 0 && (
         <div className="flex flex-wrap gap-1 text-xs">
           {detectorCounts.map((d) => (
-            <span key={d.id} className="rounded bg-stone-200 px-1.5 py-0.5 dark:bg-stone-700">
+            <span key={d.id} className="rounded bg-ink-200 px-1.5 py-0.5 dark:bg-ink-700">
               {d.label} {d.count}
             </span>
           ))}
@@ -254,7 +254,7 @@ export default function ProjectFolderGrid({
       ) : (
         <button
           type="button"
-          className="flex min-h-[5.5rem] items-center justify-center gap-2 rounded-md border border-dashed border-stone-300 text-stone-500 hover:border-emerald-500 hover:text-emerald-600 dark:border-stone-600"
+          className="flex min-h-[5.5rem] items-center justify-center gap-2 rounded-md border border-dashed border-ink-300 text-ink-500 hover:border-brand-500 hover:text-brand-600 dark:border-ink-600"
           onClick={() => setCreating(true)}
         >
           <AddIcon className="h-5 w-5" />

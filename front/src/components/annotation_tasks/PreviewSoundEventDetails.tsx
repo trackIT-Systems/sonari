@@ -32,17 +32,17 @@ export default function PreviewSoundEventDetails({
         Sound event <span className="font-mono">#{soundEventAnnotation.id}</span>{" "}
         <span className="font-normal text-amber-700 dark:text-amber-400">· at the step shown</span>
       </H4>
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-ink-500">
         {formatBounds(geometryBounds(soundEventAnnotation.geometry))} · {markText(mark)}
       </p>
       <div className="flex flex-wrap items-center gap-1">
         {tags.length === 0 ? (
-          <span className="text-xs text-stone-500">No tags</span>
+          <span className="text-xs text-ink-500">No tags</span>
         ) : (
           tags.map((tag) => <TagComponent key={getTagKey(tag)} tag={tag} count={null} />)
         )}
       </div>
-      <p className="text-xs text-stone-500">Read-only. Use “Back to now” to edit.</p>
+      <p className="text-xs text-ink-500">Read-only. Use “Back to now” to edit.</p>
     </Card>
   );
 }

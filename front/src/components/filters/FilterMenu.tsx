@@ -48,7 +48,7 @@ function FilterCombobox<T extends Object>({
 }) {
   return (
     <>
-      <div className="mb-2 text-stone-700 dark:text-stone-300 underline underline-offset-2 decoration-amber-500 decoration-2">
+      <div className="mb-2 text-ink-700 dark:text-ink-300 underline underline-offset-2 decoration-amber-500 decoration-2">
         Apply Filter
       </div>
       <SearchMenu
@@ -66,7 +66,7 @@ function FilterCombobox<T extends Object>({
         getOptionKey={(filter) => filter.name}
         onSelect={onChange}
         empty={
-          <div className="text-stone-500 text-center w-full">
+          <div className="text-ink-500 text-center w-full">
             No filters found
           </div>
         }
@@ -111,8 +111,8 @@ function FilterPanel<T extends Object>({
     <>
       <div className="mb-2 flex flex-row items-center justify-between">
         <div>
-          <span className="text-stone-500 mr-2">Filter by</span>
-          <span className="text-stone-700 dark:text-stone-300 underline underline-offset-2 decoration-amber-500 decoration-2">
+          <span className="text-ink-500 mr-2">Filter by</span>
+          <span className="text-ink-700 dark:text-ink-300 underline underline-offset-2 decoration-amber-500 decoration-2">
             {selectedFilter.name}
           </span>
         </div>
@@ -127,7 +127,7 @@ function FilterPanel<T extends Object>({
       </div>
       {selectedFilter.description != null ? (
         <div className="mb-4">
-          <span className="text-sm dark:text-stone-400 text-stone-600">
+          <span className="text-sm dark:text-ink-400 text-ink-600">
             {typeof selectedFilter.description === "function"
               ? selectedFilter.description(filter)
               : selectedFilter.description}
@@ -193,7 +193,7 @@ export default function FilterPopover<T extends Object>({
         unmount
         portal
         anchor={panelAnchor}
-        className="z-[60] w-96 max-w-[min(24rem,calc(100vw-2rem))] rounded-md bg-stone-50 dark:bg-stone-700 border border-stone-200 dark:border-stone-500 shadow-md dark:shadow-stone-800 ring-1 ring-stone-900 ring-opacity-5 focus:outline-none transition transform data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-100 data-[leave]:duration-75 data-[enter]:ease-out data-[leave]:ease-in [--anchor-max-height:calc(100vh-2rem)]"
+        className="z-[60] w-96 max-w-[min(24rem,calc(100vw-2rem))] rounded-md bg-ink-50 dark:bg-ink-700 border border-ink-200 dark:border-ink-500 shadow-md dark:shadow-ink-800 ring-1 ring-ink-900 ring-opacity-5 focus:outline-none transition transform data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-100 data-[leave]:duration-75 data-[enter]:ease-out data-[leave]:ease-in [--anchor-max-height:calc(100vh-2rem)]"
       >
         <div className="p-4">
           <FilterPanel filter={filter} filterDefs={filterDef} />

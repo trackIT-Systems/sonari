@@ -59,7 +59,7 @@ export default function ExportPassesConfiguration({
     <Card>
       <div>
         <H3 className="text-lg">Passes Configuration</H3>
-        <p className="text-stone-500">
+        <p className="text-ink-500">
           Configure how passes are calculated.
         </p>
       </div>
@@ -71,7 +71,7 @@ export default function ExportPassesConfiguration({
             min="1"
             value={eventCount}
             onChange={(e) => onEventCountChange(Math.max(2, parseInt(e.target.value) || 2))}
-            className="w-full px-3 py-2 border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 dark:border-stone-600 dark:bg-stone-700 dark:text-stone-100"
+            className="w-full px-3 py-2 border border-ink-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 dark:border-ink-600 dark:bg-ink-700 dark:text-ink-100"
             placeholder="Enter number of events"
           />
         </InputGroup>
@@ -116,7 +116,7 @@ export default function ExportPassesConfiguration({
             {timePeriodType === 'custom' && (
               <div className="ml-6 flex gap-2 items-end">
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-stone-600 dark:text-stone-400 mb-1">
+                  <label className="block text-sm font-medium text-ink-600 dark:text-ink-400 mb-1">
                     Value
                   </label>
                   <input
@@ -124,12 +124,12 @@ export default function ExportPassesConfiguration({
                     min="1"
                     value={customPeriodValue}
                     onChange={(e) => onCustomPeriodValueChange(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 dark:border-stone-600 dark:bg-stone-700 dark:text-stone-100"
+                    className="w-full px-3 py-2 border border-ink-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 dark:border-ink-600 dark:bg-ink-700 dark:text-ink-100"
                     placeholder="1"
                   />
                 </div>
                 <div className="flex-1">
-                  <label className="block text-sm font-medium text-stone-600 dark:text-stone-400 mb-1">
+                  <label className="block text-sm font-medium text-ink-600 dark:text-ink-400 mb-1">
                     Unit
                   </label>
                   <Select

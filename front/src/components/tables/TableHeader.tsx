@@ -45,7 +45,7 @@ export function SortableTableHeader({
     <button
       type="button"
       onClick={onSort}
-      className="inline-flex items-center align-middle w-full min-w-0 overflow-hidden cursor-pointer hover:text-emerald-500 transition-colors"
+      className="inline-flex items-center align-middle w-full min-w-0 overflow-hidden cursor-pointer hover:text-brand-500 transition-colors"
     >
       {children}
       <SortIndicator direction={sortDirection} />

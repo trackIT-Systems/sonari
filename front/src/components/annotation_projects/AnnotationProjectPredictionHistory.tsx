@@ -29,7 +29,7 @@ export default function AnnotationProjectPredictionHistory({
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-ink-500">
         {stats.reviewed_tasks} completed or verified {stats.reviewed_tasks === 1 ? "task" : "tasks"} ·{" "}
         {stats.predicted_events} predicted sound events · {stats.edited_events} changed by reviewers
       </p>

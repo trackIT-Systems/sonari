@@ -368,7 +368,7 @@ export default function SoundEventAnnotationSpectrogramView({
 
     const canvasBlock = (
         <div
-            className="relative overflow-hidden rounded-md border border-stone-200 dark:border-stone-600"
+            className="relative overflow-hidden rounded-md border border-ink-200 dark:border-ink-600"
             style={{
                 width: dimensions.width,
                 height: dimensions.height,
@@ -386,8 +386,8 @@ export default function SoundEventAnnotationSpectrogramView({
                 {...canvasProps}
             />
             {spectrogram.isLoading && (
-                <div className="absolute inset-0 flex items-center justify-center bg-stone-100 bg-opacity-50 dark:bg-stone-800">
-                    <span className="text-sm text-stone-500">Loading...</span>
+                <div className="absolute inset-0 flex items-center justify-center bg-ink-100 bg-opacity-50 dark:bg-ink-800">
+                    <span className="text-sm text-ink-500">Loading...</span>
                 </div>
             )}
         </div>
@@ -430,7 +430,7 @@ export default function SoundEventAnnotationSpectrogramView({
                 )}
                 {withSpectrogram ? canvasBlock : (
                     <div
-                        className="flex items-center justify-center rounded-md border border-dashed border-stone-300 text-xs text-stone-500 dark:border-stone-600"
+                        className="flex items-center justify-center rounded-md border border-dashed border-ink-300 text-xs text-ink-500 dark:border-ink-600"
                         style={{
                             width: dimensions.width,
                             height: dimensions.height,
@@ -476,14 +476,14 @@ export default function SoundEventAnnotationSpectrogramView({
                 {interactControls}
                 <div className="flex">
                     <div className="flex flex-col justify-between pr-2 text-right w-16">
-                        <span className="text-xs text-stone-600">
+                        <span className="text-xs text-ink-600">
                             {spectrogramWindow.freq.max > 0 ? (spectrogramWindow.freq.max / 1000).toFixed(2) + " kHz" : ""}
                         </span>
-                        <span className="text-xs text-stone-600 text-center">
+                        <span className="text-xs text-ink-600 text-center">
                             {spectrogramWindow.freq.max > spectrogramWindow.freq.min ?
                                 "∆: " + ((spectrogramWindow.freq.max - spectrogramWindow.freq.min) / 1000).toFixed(2) + " kHz" : ""}
                         </span>
-                        <span className="text-xs text-stone-600">
+                        <span className="text-xs text-ink-600">
                             {spectrogramWindow.freq.min > 0 ? (spectrogramWindow.freq.min / 1000).toFixed(2) + " kHz" : ""}
                         </span>
                     </div>
@@ -492,12 +492,12 @@ export default function SoundEventAnnotationSpectrogramView({
                 </div>
 
                 <div className="flex justify-between pl-16 pr-2 pt-2">
-                    <span className="text-xs text-stone-600">{(soundEventCoords.time.min * 1000).toFixed(0)}ms</span>
-                    <span className="text-xs text-stone-600 text-center">
+                    <span className="text-xs text-ink-600">{(soundEventCoords.time.min * 1000).toFixed(0)}ms</span>
+                    <span className="text-xs text-ink-600 text-center">
                         {soundEventCoords.time.max > soundEventCoords.time.min ?
                             "∆: " + ((soundEventCoords.time.max - soundEventCoords.time.min) * 1000).toFixed(0) + "ms" : ""}
                     </span>
-                    <span className="text-xs text-stone-600">{(soundEventCoords.time.max * 1000).toFixed(0)}ms</span>
+                    <span className="text-xs text-ink-600">{(soundEventCoords.time.max * 1000).toFixed(0)}ms</span>
                 </div>
             </div>
         </div>

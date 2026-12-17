@@ -37,9 +37,9 @@ export function Thumb({
       className={classNames(
         "w-4 h-4 mt-0.5 rounded-full shadow cursor-pointer",
         {
-          "ring-4 outline-none ring-emerald-500/50": isFocusVisible,
-          "bg-emerald-700 dark:bg-emerald-300": isDragging,
-          "bg-emerald-500": !isDragging,
+          "ring-4 outline-none ring-brand-500/50": isFocusVisible,
+          "bg-brand-700 dark:bg-brand-300": isDragging,
+          "bg-brand-500": !isDragging,
         },
       )}
     >
@@ -67,7 +67,7 @@ export default function Slider({
   return (
     <div {...groupProps} className="ml-2 w-full pe-2">
       {props.label && (
-        <div className="flex justify-end text-xs text-stone-600 dark:text-stone-400">
+        <div className="flex justify-end text-xs text-ink-600 dark:text-ink-400">
           <VisuallyHidden>
             <label {...labelProps}>{props.label}</label>
           </VisuallyHidden>
@@ -83,9 +83,9 @@ export default function Slider({
         {...trackProps}
         ref={trackRef}
       >
-        <div className="w-full h-1 rounded-full bg-stone-900">
+        <div className="w-full h-1 rounded-full bg-ink-900">
           <span
-            className="absolute h-1 bg-emerald-600 rounded-full dark:bg-emerald-200"
+            className="absolute h-1 bg-brand-600 rounded-full dark:bg-brand-200"
             style={{
               left: 0,
               right: `${(1 - state.getThumbPercent(0)) * 100}%`,

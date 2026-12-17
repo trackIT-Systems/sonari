@@ -20,7 +20,7 @@ import type { TagDetailQuery } from "@/api/tags";
 import type { SpeciesInfo, TagDetail, TagGroup } from "@/types";
 
 export const SELECT_CLASS =
-  "rounded-md border border-stone-300 bg-stone-50 py-1.5 pl-2 pr-8 text-sm text-stone-700 focus:border-emerald-500 focus:ring-emerald-500 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-300 disabled:opacity-60";
+  "rounded-md border border-ink-300 bg-ink-50 py-1.5 pl-2 pr-8 text-sm text-ink-700 focus:border-brand-500 focus:ring-brand-500 dark:border-ink-600 dark:bg-ink-800 dark:text-ink-300 disabled:opacity-60";
 
 /** Value of the group filter: all tags, ungrouped tags, or a group id. */
 export type GroupFilter = "all" | "none" | number;
@@ -57,7 +57,7 @@ function GroupSelect({
 /** Scientific and German name of the species a tag names. */
 export function SpeciesLabel({ species }: { species: SpeciesInfo }) {
   return (
-    <span className="text-xs text-stone-500 dark:text-stone-400">
+    <span className="text-xs text-ink-500 dark:text-ink-400">
       <span className="italic">{species.scientific_name}</span>
       {species.name_de && <> · {species.name_de}</>}
     </span>
@@ -74,8 +74,8 @@ function ShortcutOverview({
   const byKey = new Map((shortcuts.data ?? []).map((tag) => [tag.shortcut, tag]));
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-stone-200 p-3 dark:border-stone-700">
-      <p className="text-xs text-stone-500">
+    <div className="flex flex-col gap-2 rounded-md border border-ink-200 p-3 dark:border-ink-700">
+      <p className="text-xs text-ink-500">
         Keyboard shortcuts, shared by all users. In the tag search press the key
         before typing, or Alt + key at any time. Set them in the Key column below.
       </p>
@@ -85,13 +85,13 @@ function ShortcutOverview({
           return (
             <span
               key={key}
-              className="inline-flex items-center gap-1 rounded-md bg-stone-100 px-1.5 py-1 dark:bg-stone-800"
+              className="inline-flex items-center gap-1 rounded-md bg-ink-100 px-1.5 py-1 dark:bg-ink-800"
             >
               <KeyboardKey code={key} />
               {tag ? (
                 <Tag tag={tag} count={null} compact onClose={() => onClear(key)} />
               ) : (
-                <span className="text-xs text-stone-400">—</span>
+                <span className="text-xs text-ink-400">—</span>
               )}
             </span>
           );
@@ -117,7 +117,7 @@ function CreateTagForm({
 
   return (
     <form
-      className="flex flex-wrap items-end gap-3 rounded-md border border-stone-200 p-3 dark:border-stone-700"
+      className="flex flex-wrap items-end gap-3 rounded-md border border-ink-200 p-3 dark:border-ink-700"
       onSubmit={async (event) => {
         event.preventDefault();
         if (!ready) return;
@@ -166,7 +166,7 @@ function CreateTagForm({
       <Button type="submit" disabled={submitting || !ready}>
         Create tag
       </Button>
-      <span className="basis-full text-xs text-stone-500">
+      <span className="basis-full text-xs text-ink-500">
         A tag that names a species from the catalog joins that species&apos;
         group automatically.
       </span>
@@ -300,11 +300,11 @@ export default function TagsTab({
           <option value="key">Sort by key</option>
           <option value="value">Sort by value</option>
         </select>
-        <span className="text-sm text-stone-500">{total} tags</span>
+        <span className="text-sm text-ink-500">{total} tags</span>
       </div>
 
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-md border border-emerald-500/40 bg-emerald-50 px-3 py-2 text-sm dark:bg-emerald-900/20">
+        <div className="flex flex-wrap items-center gap-3 rounded-md border border-brand-500/40 bg-brand-50 px-3 py-2 text-sm dark:bg-brand-900/20">
           <span className="font-medium">{selected.size} selected</span>
           <select
             className={SELECT_CLASS}
@@ -337,15 +337,15 @@ export default function TagsTab({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-md border border-stone-200 dark:border-stone-700">
-        <table className="min-w-full divide-y divide-stone-200 text-sm dark:divide-stone-700">
-          <thead className="bg-stone-100 text-left text-xs uppercase tracking-wide text-stone-500 dark:bg-stone-800">
+      <div className="overflow-x-auto rounded-md border border-ink-200 dark:border-ink-700">
+        <table className="min-w-full divide-y divide-ink-200 text-sm dark:divide-ink-700">
+          <thead className="bg-ink-100 text-left text-xs uppercase tracking-wide text-ink-500 dark:bg-ink-800">
             <tr>
               <th className="w-10 px-3 py-2">
                 <input
                   type="checkbox"
                   aria-label="Select all tags on this page"
-                  className="rounded text-emerald-500 focus:ring-emerald-500"
+                  className="rounded text-brand-500 focus:ring-brand-500"
                   checked={allOnPageSelected}
                   onChange={togglePage}
                 />
@@ -355,13 +355,13 @@ export default function TagsTab({
               <th className="px-3 py-2">Key</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-200 dark:divide-stone-700">
+          <tbody className="divide-y divide-ink-200 dark:divide-ink-700">
             {items.map((tag) => (
               <tr
                 key={tag.id}
                 className={
                   selected.has(tag.id)
-                    ? "bg-emerald-50/60 dark:bg-emerald-900/10"
+                    ? "bg-brand-50/60 dark:bg-brand-900/10"
                     : undefined
                 }
               >
@@ -369,7 +369,7 @@ export default function TagsTab({
                   <input
                     type="checkbox"
                     aria-label={`Select ${tag.key}:${tag.value}`}
-                    className="rounded text-emerald-500 focus:ring-emerald-500"
+                    className="rounded text-brand-500 focus:ring-brand-500"
                     checked={selected.has(tag.id)}
                     onChange={() => toggle(tag)}
                   />
@@ -413,7 +413,7 @@ export default function TagsTab({
               <tr>
                 <td
                   colSpan={4}
-                  className="px-3 py-6 text-center text-stone-500"
+                  className="px-3 py-6 text-center text-ink-500"
                 >
                   No tags found.
                 </td>

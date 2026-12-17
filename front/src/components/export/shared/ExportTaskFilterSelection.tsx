@@ -25,7 +25,7 @@ export default function ExportTaskFilterSelection({
     <Card className="overflow-visible">
       <div>
         <H3 className="text-lg">Task filters</H3>
-        <p className="text-stone-500">
+        <p className="text-ink-500">
           All sound events on matching tasks are included in the dump.
         </p>
       </div>
@@ -52,11 +52,11 @@ export default function ExportTaskFilterSelection({
           </div>
         </div>
         <div className="relative z-0">
-          <label className="block mb-2 font-medium text-stone-600 dark:text-stone-400">
+          <label className="block mb-2 font-medium text-ink-600 dark:text-ink-400">
             Active filters
           </label>
           {activeCount === 0 ? (
-            <small className="text-stone-500">
+            <small className="text-ink-500">
               No filters — every task in the selected projects is exported.
             </small>
           ) : (

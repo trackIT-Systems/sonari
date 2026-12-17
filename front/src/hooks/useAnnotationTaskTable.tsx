@@ -25,9 +25,9 @@ function NoteOverview({
   note: Note;
 }) {
   return (
-    <li className="mb-2 pb-2 border-b border-stone-600 last:border-b-0">
-      <NoteIcon className="inline-block w-3 h-3 text-stone-500" />
-      <span className="text-sm text-stone-500 pl-2">{note.message}</span>
+    <li className="mb-2 pb-2 border-b border-ink-600 last:border-b-0">
+      <NoteIcon className="inline-block w-3 h-3 text-ink-500" />
+      <span className="text-sm text-ink-500 pl-2">{note.message}</span>
     </li>
   );
 }
@@ -48,7 +48,7 @@ function TagConfidencePopover({ stats }: { stats?: SoundEventTagStats }) {
         Max confidence:{" "}
         <span className="font-semibold tabular-nums">{formatConfidence(stats.max_confidence)}</span>
       </div>
-      <div className="text-xs text-stone-500">
+      <div className="text-xs text-ink-500">
         {stats.count} sound event{stats.count === 1 ? "" : "s"} with this tag
       </div>
     </div>
@@ -154,8 +154,8 @@ export default function useAnnotationTaskTable({
                     data-guided-tour="tasks-select-all"
                     className={
                       allFiltered
-                        ? "inline-flex items-center gap-0.5 whitespace-nowrap rounded-full border border-emerald-600 bg-emerald-600 px-1.5 text-[11px] font-medium leading-4 text-white hover:bg-emerald-700"
-                        : "inline-flex items-center whitespace-nowrap rounded-full border border-emerald-600 px-1.5 text-[11px] font-medium leading-4 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
+                        ? "inline-flex items-center gap-0.5 whitespace-nowrap rounded-full border border-brand-600 bg-brand-600 px-1.5 text-[11px] font-medium leading-4 text-white hover:bg-brand-700"
+                        : "inline-flex items-center whitespace-nowrap rounded-full border border-brand-600 px-1.5 text-[11px] font-medium leading-4 text-brand-700 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-950"
                     }
                     onClick={(event) => {
                       event.stopPropagation();
@@ -206,7 +206,7 @@ export default function useAnnotationTaskTable({
             : row.index + 1;
           return (
             <TableCell>
-              <span className="text-emerald-500 mr-2">
+              <span className="text-brand-500 mr-2">
                 {globalIndex}
               </span>
             </TableCell>
@@ -236,7 +236,7 @@ export default function useAnnotationTaskTable({
           return (
             <TableCell>
               <Link
-                className="hover:font-bold hover:text-emerald-500 focus:ring focus:ring-emerald-500 focus:outline-none block break-words text-xs text-stone-600 dark:text-stone-400"
+                className="hover:font-bold hover:text-brand-500 focus:ring focus:ring-brand-500 focus:outline-none block break-words text-xs text-ink-600 dark:text-ink-400"
                 href={fullHref}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -280,7 +280,7 @@ export default function useAnnotationTaskTable({
 
           return (
             <TableCell>
-              <span className="text-stone-500 text-sm">
+              <span className="text-ink-500 text-sm">
                 {taskIndex >= 0 ? `${taskIndex + 1}/${totalTasks}` : '-'}
               </span>
             </TableCell>

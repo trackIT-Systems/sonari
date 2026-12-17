@@ -28,9 +28,9 @@ function SearchStatus({ references, running }: { references: ReferenceCalls; run
           {numberFormat.format(job.done)}
           {job.total > 0 ? ` of ${numberFormat.format(job.total)}` : ""} calls measured.
         </span>
-        <div className="h-1.5 w-64 overflow-hidden rounded bg-stone-200 dark:bg-stone-700">
+        <div className="h-1.5 w-64 overflow-hidden rounded bg-ink-200 dark:bg-ink-700">
           <div
-            className="h-full bg-emerald-500 transition-[width]"
+            className="h-full bg-brand-500 transition-[width]"
             style={{ width: job.total > 0 ? `${(100 * job.done) / job.total}%` : "5%" }}
           />
         </div>
@@ -115,13 +115,13 @@ export default function ReferenceCallsPanel({
 
   return (
     <section
-      className="flex flex-col gap-2 rounded-md border border-stone-200 p-3 dark:border-stone-700"
+      className="flex flex-col gap-2 rounded-md border border-ink-200 p-3 dark:border-ink-700"
       aria-label="Reference calls"
     >
       <div className="flex flex-row flex-wrap items-center gap-3">
-        <h3 className="text-sm font-semibold text-stone-700 dark:text-stone-200">Reference calls</h3>
+        <h3 className="text-sm font-semibold text-ink-700 dark:text-ink-200">Reference calls</h3>
         <select
-          className="rounded-md border border-stone-300 bg-stone-50 px-2 py-1 text-sm dark:border-stone-600 dark:bg-stone-900"
+          className="rounded-md border border-ink-300 bg-ink-50 px-2 py-1 text-sm dark:border-ink-600 dark:bg-ink-900"
           value={species ? `${species.key}\u0000${species.value}` : ""}
           onChange={(e) => {
             const [key, value] = e.target.value.split("\u0000");
@@ -169,7 +169,7 @@ export default function ReferenceCallsPanel({
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-stone-500 hover:bg-stone-200 dark:hover:bg-stone-700"
+            className="rounded p-1 text-ink-500 hover:bg-ink-200 dark:hover:bg-ink-700"
             title="Close"
           >
             <CloseIcon className="h-4 w-4" />
@@ -177,7 +177,7 @@ export default function ReferenceCallsPanel({
         </div>
       </div>
       {references && (
-        <div className="text-xs text-stone-600 dark:text-stone-400">
+        <div className="text-xs text-ink-600 dark:text-ink-400">
           <SearchStatus references={references} running={running} />
         </div>
       )}
@@ -193,7 +193,7 @@ export default function ReferenceCallsPanel({
           ))}
         </div>
       )}
-      <p className="text-[11px] text-stone-500 dark:text-stone-400">
+      <p className="text-[11px] text-ink-500 dark:text-ink-400">
         Ranked by how far each call stands out from the background in its own band (SNR), which does not depend
         on the recorder&apos;s gain; calls that clipped come last. Each call is shown from the channel where it is
         clearest.

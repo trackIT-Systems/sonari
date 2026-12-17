@@ -24,11 +24,11 @@ export default function ReleaseNotesDialog({
           <ul className="space-y-3 text-left">
             {notes.highlights.map((item) => (
               <li key={item.title}>
-                <p className="font-medium text-stone-900 dark:text-stone-100">
+                <p className="font-medium text-ink-900 dark:text-ink-100">
                   {item.title}
                 </p>
                 {item.description ? (
-                  <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-400">
+                  <p className="mt-0.5 text-sm text-ink-600 dark:text-ink-400">
                     {item.description}
                   </p>
                 ) : null}

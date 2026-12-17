@@ -116,7 +116,7 @@ function ChannelSwitcher({
           onClick={() => onChange(value)}
           className={`px-1.5 ${
             value === active
-              ? "bg-emerald-600/80 hover:bg-emerald-600"
+              ? "bg-brand-600/80 hover:bg-brand-600"
               : "bg-black/40 text-white/90 hover:bg-black/60"
           }`}
         >
@@ -257,7 +257,7 @@ export default function AnnotationTaskSpectrogramPreview({
 
   if (tooLong) {
     return (
-      <p className="p-2 text-sm text-stone-500">
+      <p className="p-2 text-sm text-ink-500">
         Preview unavailable for tasks longer than {MAX_PREVIEW_DURATION} s.
       </p>
     );
@@ -291,7 +291,7 @@ export default function AnnotationTaskSpectrogramPreview({
               title={pinned ? "Unpin preview (p)" : "Keep this preview open while moving on (p)"}
               className={`rounded-sm px-1.5 text-[10px] leading-4 text-white backdrop-blur-sm ${
                 pinned
-                  ? "bg-emerald-600/80 hover:bg-emerald-600"
+                  ? "bg-brand-600/80 hover:bg-brand-600"
                   : "bg-black/40 text-white/90 hover:bg-black/60"
               }`}
             >

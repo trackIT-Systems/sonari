@@ -178,7 +178,7 @@ function TagFilterSelector({
       />
       {includeMode ? (
         <div className="flex flex-col gap-1">
-          <span className="text-xs text-stone-500 dark:text-stone-400 text-center">
+          <span className="text-xs text-ink-500 dark:text-ink-400 text-center">
             Combine included tags with
           </span>
           <IncludeTagMatchFilter
@@ -188,7 +188,7 @@ function TagFilterSelector({
         </div>
       ) : null}
       {hasConfidence ? (
-        <p className="text-xs text-stone-500 dark:text-stone-400">
+        <p className="text-xs text-ink-500 dark:text-ink-400">
           Confidence is evaluated on the same sound event as each included or
           excluded tag.
         </p>
@@ -214,7 +214,7 @@ function TagFilterSelector({
           ))}
         </div>
       ) : (
-        <p className="text-xs text-stone-500 dark:text-stone-400">
+        <p className="text-xs text-ink-500 dark:text-ink-400">
           No tags selected yet. Pick as many as you need.
         </p>
       )}
@@ -233,7 +233,7 @@ function TagFilterSelector({
             />
           </div>
         ) : null}
-        <p className="text-xs text-stone-500 dark:text-stone-400">
+        <p className="text-xs text-ink-500 dark:text-ink-400">
           {soundEvents
             ? "Number of different tags on the task's sound events (task tags do not count). With one included tag, amount 2 means that tag is present and the sound events carry exactly two distinct tags in total."
             : "Number of different tags on the task itself (tags on its sound events do not count)."}
@@ -254,7 +254,7 @@ function TagFilterSelector({
             />
           </div>
         ) : null}
-        <p className="text-xs text-stone-500 dark:text-stone-400">
+        <p className="text-xs text-ink-500 dark:text-ink-400">
           Number of sound event annotations. With included tags, only events
           carrying those tags are counted (OR/AND applies per event).
         </p>
@@ -338,7 +338,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Include or exclude pending tasks?",
     icon: (
-      <EditIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <EditIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -356,7 +356,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Include or exclude accepted tasks?",
     icon: (
-      <CompleteIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <CompleteIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -374,7 +374,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Include or exclude verified tasks?",
     icon: (
-      <VerifiedIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <VerifiedIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -392,7 +392,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Include or exclude rejected tasks?",
     icon: (
-      <NeedsReviewIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <NeedsReviewIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -409,7 +409,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Include or exclude tasks marked as unsure?",
     icon: (
-      <HelpIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <HelpIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -445,7 +445,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
       return `${includeCombine} Exclude tags: hide tasks whose sound events carry any listed tag. Tags on the task itself have their own filter.${distinctTagNote}${soundEventNote}${confidenceNote}`;
     },
     icon: (
-      <TagIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <TagIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -464,7 +464,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
       return `${includeCombine} Exclude tags: hide tasks carrying any listed tag. Only tags on the task itself count, not those on its sound events.`;
     },
     icon: (
-      <TagIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <TagIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -475,7 +475,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     render: renderCountBadges("task_tag_count", "Distinct task tags"),
     description: "Number of different tags on the task itself (set in the Task tags filter panel).",
     icon: (
-      <TagIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <TagIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -539,7 +539,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     description:
       "Number of different tags on the task's sound events (set in the Sound event tags filter panel).",
     icon: (
-      <TagIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <TagIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -603,7 +603,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     description:
       "Number of sound event annotations on the task (set in the Sound event tags filter panel).",
     icon: (
-      <TagIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <TagIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -621,7 +621,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Include or exclude tasks without any sound events?",
     icon: (
-      <EditIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <EditIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -666,7 +666,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Only show tasks within specific date and time ranges. You can filter for multiple date and time ranges. A task containing either of the ranges will be shown.",
     icon: (
-      <DateIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <DateIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -695,7 +695,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Only show tasks during night time.",
     icon: (
-      <MoonIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <MoonIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -724,7 +724,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Only show tasks during day time.",
     icon: (
-      <SunIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <SunIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -738,7 +738,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Subsample the task in this project. Subsampling always happens after all other filters.",
     icon: (
-      <FilterIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <FilterIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -752,7 +752,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
       return (
         <div className="flex flex-col gap-2 w-full">
           {hasTags ? (
-            <p className="text-xs text-stone-500 dark:text-stone-400">
+            <p className="text-xs text-ink-500 dark:text-ink-400">
               Applies to sound events with the selected tags only.
             </p>
           ) : null}
@@ -819,7 +819,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
       return "Filter by detection confidence on any sound event in the task. You can set both a minimum and maximum confidence threshold.";
     },
     icon: (
-      <SpectrogramIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <SpectrogramIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -833,7 +833,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
       return (
         <div className="flex flex-col gap-2 w-full">
           {hasTags ? (
-            <p className="text-xs text-stone-500 dark:text-stone-400">
+            <p className="text-xs text-ink-500 dark:text-ink-400">
               Median is taken per selected tag, over that tag's sound events in the task.
             </p>
           ) : null}
@@ -900,7 +900,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
       return "Filter by the median confidence of all sound events in the task. You can set both a minimum and maximum.";
     },
     icon: (
-      <SpectrogramIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <SpectrogramIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   // {
@@ -959,7 +959,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
   //   ),
   //   description: "Filter by species confidence. You can set both a minimum and maximum confidence threshold.",
   //   icon: (
-  //     <SpectrogramIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+  //     <SpectrogramIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
   //   ),
   // },
   {
@@ -1015,7 +1015,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Filter by the minimum frequency of sound events. Only show tasks containing sound events with a minimum frequency within the specified range.",
     icon: (
-      <SpectrogramIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <SpectrogramIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -1071,7 +1071,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Filter by the maximum frequency of sound events. Only show tasks containing sound events with a maximum frequency within the specified range.",
     icon: (
-      <SpectrogramIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <SpectrogramIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
   {
@@ -1107,7 +1107,7 @@ const tasksFilterDefs: FilterDef<AnnotationTaskFilter>[] = [
     ),
     description: "Filter tasks by recording file name or path.",
     icon: (
-      <SearchIcon className="h-5 w-5 inline-block text-stone-500 mr-1 align-middle" />
+      <SearchIcon className="h-5 w-5 inline-block text-ink-500 mr-1 align-middle" />
     ),
   },
 ];

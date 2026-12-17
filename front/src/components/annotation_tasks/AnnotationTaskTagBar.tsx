@@ -34,7 +34,7 @@ export default function AnnotationTaskTagBar({
           />
         ))}
         {tags.length === 0 && (
-          <span className="text-stone-400 dark:text-stone-600 text-sm">
+          <span className="text-ink-400 dark:text-ink-600 text-sm">
             No tags
           </span>
         )}

@@ -11,8 +11,8 @@ import type { AnnotationProject as AnnotationProjectType } from "@/types";
 function Atom({ label, value }: { label: ReactNode; value: string }) {
   return (
     <div className="flex flex-row space-x-1">
-      <div className="text-sm font-medium text-stone-500">{label}</div>
-      <div className="text-sm text-stone-700 dark:text-stone-300">{value}</div>
+      <div className="text-sm font-medium text-ink-500">{label}</div>
+      <div className="text-sm text-ink-700 dark:text-ink-300">{value}</div>
     </div>
   );
 }
@@ -76,16 +76,16 @@ export default function AnnotationProject({
       <input
         type="checkbox"
         aria-label={`Select ${annotationProject.name}`}
-        className="mt-1.5 rounded text-emerald-500 focus:ring-emerald-500"
+        className="mt-1.5 rounded text-brand-500 focus:ring-brand-500"
         checked={selected ?? false}
         onChange={(event) => onSelectChange(event.target.checked)}
       />
     )}
     <div className="flex-grow min-w-0">
       <div className="px-4 sm:px-0">
-        <h3 className="text-base font-semibold leading-7 text-stone-900 dark:text-stone-100">
+        <h3 className="text-base font-semibold leading-7 text-ink-900 dark:text-ink-100">
           <Link
-            className="hover:font-bold hover:text-emerald-500"
+            className="hover:font-bold hover:text-brand-500"
             href={{
               pathname: "/annotation_projects/detail/",
               query: { annotation_project_id: annotationProject.id },

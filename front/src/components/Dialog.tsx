@@ -8,12 +8,12 @@ import { CloseIcon } from "@/components/icons";
 import type { ComponentProps, ReactNode } from "react";
 
 const PANEL_DIALOG_PANEL_CLASS =
-  "overflow-hidden w-full text-left align-middle z-[100] p-0 rounded-md border border-stone-200 dark:border-stone-500 bg-stone-50 dark:bg-stone-700 shadow-md dark:shadow-stone-800 ring-1 ring-stone-900/5 text-stone-700 dark:text-stone-300";
+  "overflow-hidden w-full text-left align-middle z-[100] p-0 rounded-md border border-ink-200 dark:border-ink-500 bg-ink-50 dark:bg-ink-700 shadow-md dark:shadow-ink-800 ring-1 ring-ink-900/5 text-ink-700 dark:text-ink-300";
 
 const PANEL_DIALOG_DEFAULT_WIDTH = "max-w-md sm:w-96";
 
 const MODAL_DIALOG_PANEL_CLASS =
-  "overflow-hidden p-6 w-full text-left align-middle rounded-2xl shadow-xl transition-all transform max-w-fit bg-stone-50 text-stone-700 z-[100] dark:bg-stone-700 dark:text-stone-300";
+  "overflow-hidden p-6 w-full text-left align-middle rounded-2xl shadow-xl transition-all transform max-w-fit bg-ink-50 text-ink-700 z-[100] dark:bg-ink-700 dark:text-ink-300";
 
 export default function Dialog({
   title,
@@ -117,7 +117,7 @@ export function DialogOverlay({
                   as="div"
                   className={
                     isPanel
-                      ? "flex flex-row items-center justify-between gap-3 border-b border-stone-100 px-4 pt-4 pb-3 dark:border-stone-600"
+                      ? "flex flex-row items-center justify-between gap-3 border-b border-ink-100 px-4 pt-4 pb-3 dark:border-ink-600"
                       : "mb-4 flex flex-row items-center justify-between gap-4"
                   }
                 >
@@ -125,8 +125,8 @@ export function DialogOverlay({
                     <h3
                       className={
                         isPanel
-                          ? "text-base font-semibold leading-6 text-stone-800 dark:text-stone-200"
-                          : "text-lg font-medium leading-6 text-stone-900 dark:text-stone-100"
+                          ? "text-base font-semibold leading-6 text-ink-800 dark:text-ink-200"
+                          : "text-lg font-medium leading-6 text-ink-900 dark:text-ink-100"
                       }
                     >
                       {title}

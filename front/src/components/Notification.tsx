@@ -18,7 +18,7 @@ export default function Notification() {
           leaveTo="opacity-0 scale-75"
         >
           <ToastIcon toast={t} />
-          <div className="pl-4 text-sm font-normal transform p-4 flex rounded items-center divide-x divide-stone-300 space-x-4 space-x border dark:divide-stone-500 shadow-lg bg-stone-50 border-stone-200 dark:bg-stone-700 dark:border-stone-800">
+          <div className="pl-4 text-sm font-normal transform p-4 flex rounded items-center divide-x divide-ink-300 space-x-4 space-x border dark:divide-ink-500 shadow-lg bg-ink-50 border-ink-200 dark:bg-ink-700 dark:border-ink-800">
             <p className="px-2">{resolveValue(t.message, t)}</p>
           </div>
         </Transition>

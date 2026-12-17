@@ -58,7 +58,7 @@ export default function AnnotationTaskMainFrequencies({
           <SoundEventIcon className="h-4 w-4 shrink-0" />
           Main frequencies
           {open && isFetching && !isLoading && (
-            <span className="text-xs font-normal text-stone-400">measuring…</span>
+            <span className="text-xs font-normal text-ink-400">measuring…</span>
           )}
         </H4>
         <Toggle label="Show the main frequencies of this task's calls" isSelected={open} onChange={setOpen} />
@@ -72,7 +72,7 @@ export default function AnnotationTaskMainFrequencies({
       ) : (
         <div className="flex flex-col gap-1 text-xs">
           <table className="w-full tabular-nums">
-            <thead className="text-left text-stone-500">
+            <thead className="text-left text-ink-500">
               <tr>
                 <th className="py-1 font-semibold">Species</th>
                 <th className="py-1 font-semibold">Type</th>
@@ -87,7 +87,7 @@ export default function AnnotationTaskMainFrequencies({
                 return (
                   <Fragment key={group.key}>
                     <tr
-                      className="cursor-pointer border-t border-stone-200 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
+                      className="cursor-pointer border-t border-ink-200 hover:bg-ink-100 dark:border-ink-700 dark:hover:bg-ink-800"
                       onClick={() => toggleGroup(group.key)}
                     >
                       <td className="py-1">
@@ -100,11 +100,11 @@ export default function AnnotationTaskMainFrequencies({
                             toggleGroup(group.key);
                           }}
                         >
-                          <span className="inline-block w-3 text-stone-400">{isExpanded ? "▾" : "▸"}</span>
-                          {group.species ?? <span className="text-stone-400">No species</span>}
+                          <span className="inline-block w-3 text-ink-400">{isExpanded ? "▾" : "▸"}</span>
+                          {group.species ?? <span className="text-ink-400">No species</span>}
                         </button>
                       </td>
-                      <td className="py-1">{group.type ?? <span className="text-stone-400">–</span>}</td>
+                      <td className="py-1">{group.type ?? <span className="text-ink-400">–</span>}</td>
                       <td className="py-1 text-right">{group.calls.length}</td>
                       <td className="py-1 text-right font-semibold">{formatKHz(group.median)}</td>
                       <td className="py-1 text-right">
@@ -113,11 +113,11 @@ export default function AnnotationTaskMainFrequencies({
                     </tr>
                     {isExpanded &&
                       group.calls.map(({ soundEventAnnotation, frequency }) => (
-                        <tr key={soundEventAnnotation.id} className="text-stone-500">
+                        <tr key={soundEventAnnotation.id} className="text-ink-500">
                           <td className="py-0.5 pl-3" colSpan={2}>
                             <button
                               type="button"
-                              className="text-emerald-600 hover:underline dark:text-emerald-400"
+                              className="text-brand-600 hover:underline dark:text-brand-400"
                               onClick={() => onSelectSoundEventAnnotation?.(soundEventAnnotation.id)}
                             >
                               {(soundEventStartTime(soundEventAnnotation) - annotationTask.start_time).toFixed(3)} s
@@ -133,7 +133,7 @@ export default function AnnotationTaskMainFrequencies({
               })}
             </tbody>
           </table>
-          <p className="text-stone-400">
+          <p className="text-ink-400">
             Peak frequency of each call within its box (10–110 kHz without one), in kHz.
           </p>
         </div>

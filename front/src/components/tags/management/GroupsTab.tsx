@@ -71,7 +71,7 @@ function GroupForm({
           placeholder="e.g. bat, yolobat, fledermaus"
           onChange={(event) => setKeywords(event.target.value)}
         />
-        <span className="text-xs text-stone-500">
+        <span className="text-xs text-ink-500">
           Comma separated. Projects whose name contains one of these words use
           this group automatically.
         </span>
@@ -132,7 +132,7 @@ function GroupCard({
           <H3 className="!mb-0">{group.name}</H3>
           <button
             type="button"
-            className="text-sm text-emerald-600 hover:underline dark:text-emerald-400"
+            className="text-sm text-brand-600 hover:underline dark:text-brand-400"
             onClick={onShowTags}
           >
             {group.tag_count} tag{group.tag_count === 1 ? "" : "s"}
@@ -175,14 +175,14 @@ function GroupCard({
       </div>
       <div className="flex flex-wrap gap-1 text-xs">
         {group.project_keywords.length === 0 ? (
-          <span className="italic text-stone-500">
+          <span className="italic text-ink-500">
             No keywords — never selected automatically.
           </span>
         ) : (
           group.project_keywords.map((keyword) => (
             <span
               key={keyword}
-              className="rounded bg-stone-200 px-1.5 py-0.5 font-mono dark:bg-stone-700"
+              className="rounded bg-ink-200 px-1.5 py-0.5 font-mono dark:bg-ink-700"
             >
               {keyword}
             </span>
@@ -205,7 +205,7 @@ export default function GroupsTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-3xl text-sm text-stone-600 dark:text-stone-400">
+      <p className="max-w-3xl text-sm text-ink-600 dark:text-ink-400">
         Groups sort tags by taxon. A project shows the tags of its group plus
         all general (ungrouped) tags. The group is picked from the project name
         using the keywords below, or set in the project overview.
@@ -241,7 +241,7 @@ export default function GroupsTab({
           ) : (
             <button
               type="button"
-              className="flex min-h-[8rem] items-center justify-center gap-2 rounded-md border border-dashed border-stone-300 text-stone-500 hover:border-emerald-500 hover:text-emerald-600 dark:border-stone-600"
+              className="flex min-h-[8rem] items-center justify-center gap-2 rounded-md border border-dashed border-ink-300 text-ink-500 hover:border-brand-500 hover:text-brand-600 dark:border-ink-600"
               onClick={() => setCreating(true)}
             >
               <AddIcon className="h-5 w-5" /> New group

@@ -30,7 +30,7 @@ export default function ProgressBar({
   if (loading) {
     return (
       <div className={classNames(className, "w-full")}>
-        <div className="text-sm text-stone-500">Loading tasks...</div>
+        <div className="text-sm text-ink-500">Loading tasks...</div>
       </div>
     );
   }
@@ -38,7 +38,7 @@ export default function ProgressBar({
   if (progress.total === 0) {
     return (
       <div className={classNames(className, "w-full")}>
-        <div className="text-sm text-stone-500">No tasks available</div>
+        <div className="text-sm text-ink-500">No tasks available</div>
       </div>
     );
   }
@@ -62,14 +62,14 @@ export default function ProgressBar({
           }
           placement="top"
         >
-          <div className="w-24 h-3 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
+          <div className="w-24 h-3 bg-ink-200 dark:bg-ink-700 rounded-full overflow-hidden">
             <div
               className="h-full bg-gray-400 dark:bg-gray-600"
               style={{ width: `${pendingBasePerc}%` }}
             />
           </div>
         </Tooltip>
-        <div className="text-sm text-stone-600 dark:text-stone-400 whitespace-nowrap">
+        <div className="text-sm text-ink-600 dark:text-ink-400 whitespace-nowrap">
           {progress.total - progress.pending.count} / {progress.total}
         </div>
       </div>
@@ -78,21 +78,21 @@ export default function ProgressBar({
       <div className="flex flex-row items-center gap-2">
         <Tooltip
           tooltip={
-            <div className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+            <div className="inline-flex items-center gap-1 text-brand-600 dark:text-brand-400">
               <CompleteIcon className="w-5 h-5" />
               Done
             </div>
           }
           placement="top"
         >
-          <div className="w-24 h-3 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
+          <div className="w-24 h-3 bg-ink-200 dark:bg-ink-700 rounded-full overflow-hidden">
             <div
-              className="h-full bg-emerald-600 dark:bg-emerald-400"
+              className="h-full bg-brand-600 dark:bg-brand-400"
               style={{ width: `${completedPerc}%` }}
             />
           </div>
         </Tooltip>
-        <div className="text-sm text-stone-600 dark:text-stone-400 whitespace-nowrap">
+        <div className="text-sm text-ink-600 dark:text-ink-400 whitespace-nowrap">
           {progress.done.completed} / {progress.total}
         </div>
       </div>
@@ -108,14 +108,14 @@ export default function ProgressBar({
           }
           placement="top"
         >
-          <div className="w-24 h-3 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
+          <div className="w-24 h-3 bg-ink-200 dark:bg-ink-700 rounded-full overflow-hidden">
             <div
               className="h-full bg-amber-500 dark:bg-amber-400"
               style={{ width: `${assignedPerc}%` }}
             />
           </div>
         </Tooltip>
-        <div className="text-sm text-stone-600 dark:text-stone-400 whitespace-nowrap">
+        <div className="text-sm text-ink-600 dark:text-ink-400 whitespace-nowrap">
           {progress.pending.assigned} / {progress.total}
         </div>
       </div>
@@ -131,14 +131,14 @@ export default function ProgressBar({
           }
           placement="top"
         >
-          <div className="w-24 h-3 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
+          <div className="w-24 h-3 bg-ink-200 dark:bg-ink-700 rounded-full overflow-hidden">
             <div
               className="h-full bg-red-600 dark:bg-red-400"
               style={{ width: `${rejectedPerc}%` }}
             />
           </div>
         </Tooltip>
-        <div className="text-sm text-stone-600 dark:text-stone-400 whitespace-nowrap">
+        <div className="text-sm text-ink-600 dark:text-ink-400 whitespace-nowrap">
           {progress.done.rejected} / {progress.total}
         </div>
       </div>
@@ -154,14 +154,14 @@ export default function ProgressBar({
           }
           placement="top"
         >
-          <div className="w-24 h-3 bg-stone-200 dark:bg-stone-700 rounded-full overflow-hidden">
+          <div className="w-24 h-3 bg-ink-200 dark:bg-ink-700 rounded-full overflow-hidden">
             <div
               className="h-full bg-blue-600 dark:bg-blue-400"
               style={{ width: `${verifiedPerc}%` }}
             />
           </div>
         </Tooltip>
-        <div className="text-sm text-stone-600 dark:text-stone-400 whitespace-nowrap">
+        <div className="text-sm text-ink-600 dark:text-ink-400 whitespace-nowrap">
           {progress.done.verified} / {progress.total}
         </div>
       </div>

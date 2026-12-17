@@ -64,7 +64,7 @@ export default function Select<T>({
         <div className="inline-flex gap-2 w-full">
           {label ? (
             <div className="my-auto inline-block">
-              <Label className="text-sm text-stone-500 dark:text-stone-400 whitespace-nowrap">
+              <Label className="text-sm text-ink-500 dark:text-ink-400 whitespace-nowrap">
                 {label}
               </Label>
             </div>
@@ -76,7 +76,7 @@ export default function Select<T>({
             <span className="block truncate">{selected.label}</span>
             <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2">
               <ExpandIcon
-                className="h-5 w-5 text-stone-400"
+                className="h-5 w-5 text-ink-400"
                 aria-hidden="true"
               />
             </span>
@@ -84,7 +84,7 @@ export default function Select<T>({
         </div>
         <ListboxOptions className={`
           absolute z-10 ${getPositionClasses(placement)}
-          max-h-60 w-full overflow-auto rounded-lg bg-stone-50 dark:bg-stone-700 py-1 text-base shadow-lg ring-1 ring-stone-900 dark:ring-stone-600 ring-opacity-5 focus:outline-none sm:text-sm
+          max-h-60 w-full overflow-auto rounded-lg bg-ink-50 dark:bg-ink-700 py-1 text-base shadow-lg ring-1 ring-ink-900 dark:ring-ink-600 ring-opacity-5 focus:outline-none sm:text-sm
           transition ease-in duration-100 data-[closed]:opacity-0
         `}>
           {options.map((option) => (
@@ -94,7 +94,7 @@ export default function Select<T>({
               className={({ focus }) =>
                 `relative cursor-default select-none py-2 pl-10 pr-4 ${focus
                   ? "bg-amber-100 text-amber-900"
-                  : "text-stone-900 dark:text-stone-400"
+                  : "text-ink-900 dark:text-ink-400"
                 }`
               }
             >

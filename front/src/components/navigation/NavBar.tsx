@@ -6,7 +6,7 @@ import type { User } from "@/types";
 function Brand() {
   return (
     <Link href="/" className="flex items-center">
-      <span className="self-center whitespace-nowrap text-2xl font-bold text-emerald-500 underline decoration-4">
+      <span className="self-center whitespace-nowrap text-2xl font-bold text-brand-500 underline decoration-4">
         Sonari
       </span>
     </Link>

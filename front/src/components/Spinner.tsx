@@ -4,18 +4,20 @@ import type { Variant } from "./common";
 
 function getClassName(variant: Variant) {
   switch (variant) {
+    case "cta":
+      return "fill-primary";
     case "primary":
-      return "fill-emerald-500";
+      return "fill-brand-500 dark:fill-brand-400";
     case "secondary":
-      return "fill-stone-900 dark:fill-stone-100";
+      return "fill-ink-900 dark:fill-ink-100";
     case "danger":
-      return "fill-rose-500";
+      return "fill-error";
     case "success":
-      return "fill-emerald-500";
+      return "fill-success";
     case "warning":
-      return "fill-yellow-500";
+      return "fill-warning";
     case "info":
-      return "fill-blue-500";
+      return "fill-info";
   }
 }
 
@@ -32,7 +34,7 @@ export default function Spinner({
         aria-hidden="true"
         className={classnames(
           className,
-          "mr-2 inline animate-spin text-stone-200 dark:text-stone-600",
+          "mr-2 inline animate-spin text-ink-200 dark:text-ink-600",
           getClassName(variant),
         )}
         viewBox="0 0 100 101"

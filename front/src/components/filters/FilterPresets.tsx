@@ -111,7 +111,7 @@ export default function FilterPresets<T extends Object>({
     <div className={classNames("inline-flex items-center gap-2", className)}>
       <div className="relative">
         <Listbox value={null} onChange={() => {}}>
-          <ListboxButton className="flex flex-row items-center px-2 py-1 rounded-md border border-stone-300 bg-stone-100 dark:border-stone-600 dark:bg-stone-700 text-sm">
+          <ListboxButton className="flex flex-row items-center px-2 py-1 rounded-md border border-ink-300 bg-ink-100 dark:border-ink-600 dark:bg-ink-700 text-sm">
             Presets
             <ExpandIcon className="w-4 h-4 ml-1" />
           </ListboxButton>
@@ -119,12 +119,12 @@ export default function FilterPresets<T extends Object>({
             <ListboxOptions
               portal
               anchor={panelAnchor}
-              className="z-[60] w-96 max-w-[min(24rem,calc(100vw-2rem))] divide-y divide-stone-100 rounded-md bg-stone-50 dark:bg-stone-700 border border-stone-200 dark:border-stone-500 shadow-md dark:shadow-stone-800 ring-1 ring-stone-900 ring-opacity-5 focus:outline-none"
+              className="z-[60] w-96 max-w-[min(24rem,calc(100vw-2rem))] divide-y divide-ink-100 rounded-md bg-ink-50 dark:bg-ink-700 border border-ink-200 dark:border-ink-500 shadow-md dark:shadow-ink-800 ring-1 ring-ink-900 ring-opacity-5 focus:outline-none"
             >
               <div className="p-3">
-                <div className="text-xs uppercase text-stone-500 mb-2">Recent</div>
+                <div className="text-xs uppercase text-ink-500 mb-2">Recent</div>
                 {recent.length === 0 ? (
-                  <div className="text-stone-500 text-sm">No recent filters</div>
+                  <div className="text-ink-500 text-sm">No recent filters</div>
                 ) : (
                   <div className="flex flex-col gap-2">
                     {recent.map((r, idx) => (
@@ -132,7 +132,7 @@ export default function FilterPresets<T extends Object>({
                         <Button mode="outline" variant="info" onClick={() => applyPreset(r.filter)}>
                           Apply recent #{idx + 1}
                         </Button>
-                        <div className="text-xs text-stone-600 dark:text-stone-400 px-2 py-1 bg-stone-100 dark:bg-stone-600 rounded border">
+                        <div className="text-xs text-ink-600 dark:text-ink-400 px-2 py-1 bg-ink-100 dark:bg-ink-600 rounded border">
                           {formatFilterSummary(r.filter)}
                         </div>
                       </div>
@@ -141,10 +141,10 @@ export default function FilterPresets<T extends Object>({
                 )}
               </div>
               <div className="p-3">
-                <div className="text-xs uppercase text-stone-500 mb-2">Saved</div>
+                <div className="text-xs uppercase text-ink-500 mb-2">Saved</div>
                 <div className="flex flex-col gap-2">
                   {savedList.length === 0 ? (
-                    <div className="text-stone-500 text-sm">No saved presets</div>
+                    <div className="text-ink-500 text-sm">No saved presets</div>
                   ) : (
                     savedList.map((p) => (
                       <div key={p.name} className="flex flex-col gap-1">
@@ -156,7 +156,7 @@ export default function FilterPresets<T extends Object>({
                             <DeleteIcon className="w-4 h-4" />
                           </Button>
                         </div>
-                        <div className="text-xs text-stone-600 dark:text-stone-400 px-2 py-1 bg-stone-100 dark:bg-stone-600 rounded border">
+                        <div className="text-xs text-ink-600 dark:text-ink-400 px-2 py-1 bg-ink-100 dark:bg-ink-600 rounded border">
                           {formatFilterSummary(p.filter)}
                         </div>
                       </div>
@@ -165,10 +165,10 @@ export default function FilterPresets<T extends Object>({
                 </div>
               </div>
               <div className="p-3">
-                <div className="text-xs uppercase text-stone-500 mb-2">Save current</div>
+                <div className="text-xs uppercase text-ink-500 mb-2">Save current</div>
                 <div className="flex gap-2">
                   <input
-                    className="flex-1 px-2 py-1 rounded border border-stone-300 bg-stone-50 dark:bg-stone-800 dark:border-stone-600 text-sm"
+                    className="flex-1 px-2 py-1 rounded border border-ink-300 bg-ink-50 dark:bg-ink-800 dark:border-ink-600 text-sm"
                     placeholder="Preset name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}

@@ -63,7 +63,7 @@ export default function TableTagList({ tagCounts }: { tagCounts: TagCount[] }) {
           <TagComponent key={getTagKey(tag)} tag={tag} count={count} compact />
         ))}
         {hiddenCount > 0 && (
-          <span className="shrink-0 rounded-md border border-stone-300 bg-stone-100 px-1.5 py-0.5 text-xs tabular-nums text-stone-600 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-300">
+          <span className="shrink-0 rounded-md border border-ink-300 bg-ink-100 px-1.5 py-0.5 text-xs tabular-nums text-ink-600 dark:border-ink-600 dark:bg-ink-800 dark:text-ink-300">
             +{hiddenCount}
           </span>
         )}

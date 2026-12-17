@@ -8,7 +8,7 @@ export default function Page() {
       <Hero text="Contact" />
       <div className="p-6 flex flex-col items-center gap-4">
         <div className="flex flex-col items-center p-4">
-          <span className="font-sans font-bold text-emerald-500 underline decoration-8 text-6xl">
+          <span className="font-sans font-bold text-brand-500 underline decoration-8 text-6xl">
             Contact
           </span>
         </div>

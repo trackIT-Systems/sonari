@@ -55,7 +55,7 @@ export const TOUR_ICONS: Record<string, IconComponent> = {
 
 export function Kbd({ children }: { children: string }) {
   return (
-    <kbd className="inline-flex min-w-[1.5rem] items-center justify-center rounded-md border border-stone-300 bg-white px-1.5 py-px align-baseline font-mono text-xs font-semibold text-stone-700 shadow-[0_1px_0_0] shadow-stone-300 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200 dark:shadow-stone-600">
+    <kbd className="inline-flex min-w-[1.5rem] items-center justify-center rounded-md border border-ink-300 bg-white px-1.5 py-px align-baseline font-mono text-xs font-semibold text-ink-700 shadow-[0_1px_0_0] shadow-ink-300 dark:border-ink-600 dark:bg-ink-800 dark:text-ink-200 dark:shadow-ink-600">
       {children}
     </kbd>
   );
@@ -65,7 +65,7 @@ function InlineIcon({ name }: { name: string }) {
   const Icon = TOUR_ICONS[name];
   if (!Icon) return <>{name}</>;
   return (
-    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-stone-300 bg-stone-100 align-middle text-stone-700 dark:border-stone-600 dark:bg-stone-700 dark:text-stone-200">
+    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-ink-300 bg-ink-100 align-middle text-ink-700 dark:border-ink-600 dark:bg-ink-700 dark:text-ink-200">
       <Icon className="h-4 w-4" aria-label={name} />
     </span>
   );

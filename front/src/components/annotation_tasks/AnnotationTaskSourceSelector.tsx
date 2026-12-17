@@ -108,7 +108,7 @@ export default function AnnotationTaskSourceSelector({
     <div className="inline-flex shrink-0 items-center gap-2">
       <Listbox value={selectedValue} onChange={handleChange} disabled={disabled}>
         <div className="relative">
-          <ListboxButton className="flex flex-row items-center px-2 py-1 rounded-md border border-stone-300 bg-stone-100 dark:border-stone-600 dark:bg-stone-700 text-sm text-stone-700 dark:text-stone-300 disabled:opacity-50 disabled:cursor-not-allowed">
+          <ListboxButton className="flex flex-row items-center px-2 py-1 rounded-md border border-ink-300 bg-ink-100 dark:border-ink-600 dark:bg-ink-700 text-sm text-ink-700 dark:text-ink-300 disabled:opacity-50 disabled:cursor-not-allowed">
             <span className="max-w-[12rem] truncate">{selected.buttonLabel}</span>
             <ExpandIcon className="w-4 h-4 ml-1 shrink-0" />
           </ListboxButton>
@@ -121,7 +121,7 @@ export default function AnnotationTaskSourceSelector({
             leaveFrom="transform opacity-100 scale-100"
             leaveTo="transform opacity-0 scale-95"
           >
-            <ListboxOptions className="absolute left-0 z-50 mt-1 max-h-60 w-80 overflow-auto rounded-md border border-stone-200 bg-stone-50 py-1 text-sm shadow-md ring-1 ring-stone-900 ring-opacity-5 focus:outline-none dark:border-stone-500 dark:bg-stone-700 dark:shadow-stone-800 dark:ring-stone-600">
+            <ListboxOptions className="absolute left-0 z-50 mt-1 max-h-60 w-80 overflow-auto rounded-md border border-ink-200 bg-ink-50 py-1 text-sm shadow-md ring-1 ring-ink-900 ring-opacity-5 focus:outline-none dark:border-ink-500 dark:bg-ink-700 dark:shadow-ink-800 dark:ring-ink-600">
               {options.map((option) => (
                 <ListboxOption
                   key={option.id}
@@ -130,7 +130,7 @@ export default function AnnotationTaskSourceSelector({
                     `relative cursor-default select-none py-2 pl-10 pr-4 ${
                       focus
                         ? "bg-amber-100 text-amber-900"
-                        : "text-stone-900 dark:text-stone-300"
+                        : "text-ink-900 dark:text-ink-300"
                     }`
                   }
                 >

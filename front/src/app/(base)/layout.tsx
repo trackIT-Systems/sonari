@@ -1,6 +1,9 @@
 "use client";
 import { type ReactNode } from "react";
 
+import { usePathname } from "next/navigation";
+
+import AppFooter from "@/components/navigation/AppFooter";
 import { SideMenu } from "@/components/navigation/SideMenu";
 import { AuthProvider, useAuth } from "@/components/auth/AuthContext";
 import { AuthGuard } from "@/components/auth/AuthGuard";
@@ -11,6 +14,10 @@ import UserContext from "./context";
 function AuthenticatedContent({ children }: { children: ReactNode }) {
   // Get user from AuthContext - AuthGuard ensures this is available
   const { user } = useAuth();
+  // Project detail and export pages scroll inside their own full-height layout, which places the footer.
+  const pathname = usePathname() ?? "";
+  const ownsFooter =
+    pathname.startsWith("/annotation_projects/detail") || pathname.startsWith("/export");
 
   // AuthGuard ensures user is loaded before this component renders
   if (!user) {
@@ -23,7 +30,14 @@ function AuthenticatedContent({ children }: { children: ReactNode }) {
         <ReleaseNotesProvider userId={user.id}>
           <div className="flex h-full min-w-0 w-full">
             <SideMenu />
-            <div className="min-w-0 flex-1 h-full">{children}</div>
+            {ownsFooter ? (
+              <div className="min-w-0 flex-1 h-full">{children}</div>
+            ) : (
+              <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+                <div className="flex-1">{children}</div>
+                <AppFooter />
+              </div>
+            )}
           </div>
         </ReleaseNotesProvider>
       </SpeciesDisplayProvider>

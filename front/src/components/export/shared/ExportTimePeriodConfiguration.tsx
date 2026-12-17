@@ -58,7 +58,7 @@ export default function ExportTimePeriodConfiguration({
           Time Period Configuration
         </H3>
         
-        <p className="text-sm text-stone-500 dark:text-stone-400 mb-4">
+        <p className="text-sm text-ink-500 dark:text-ink-400 mb-4">
           Configure the time intervals for counting events. Events will be grouped and counted within each time period.
         </p>
 
@@ -106,7 +106,7 @@ export default function ExportTimePeriodConfiguration({
                   min="1"
                   value={customPeriodValue}
                   onChange={(e) => onCustomPeriodValueChange(parseInt(e.target.value) || 1)}
-                  className="w-20 px-3 py-2 border border-stone-300 dark:border-stone-600 rounded-md bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100"
+                  className="w-20 px-3 py-2 border border-ink-300 dark:border-ink-600 rounded-md bg-white dark:bg-ink-800 text-ink-900 dark:text-ink-100"
                 />
                 <Select
                   options={timeUnitOptions}

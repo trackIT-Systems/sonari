@@ -166,7 +166,7 @@ function ListBox<T>({
   let { listBoxProps } = useListBox(props, state, listBoxRef);
 
   return (
-    <div className="w-full bg-stone-300 dark:bg-stone-700 rounded-md p-1">
+    <div className="w-full bg-ink-300 dark:bg-ink-700 rounded-md p-1">
       <ul {...listBoxProps} ref={listBoxRef} className="flex flex-col gap-1">
         {state.collection.size === 0
           ? emptyMessage({ state })
@@ -196,8 +196,8 @@ function Option<T>({
     <li
       {...optionProps}
       className={classNames("rounded-md p-2 cursor-pointer text-sm", {
-        "bg-stone-400 dark:bg-stone-600": isSelected,
-        "bg-stone-200 dark:bg-stone-800": isFocused,
+        "bg-ink-400 dark:bg-ink-600": isSelected,
+        "bg-ink-200 dark:bg-ink-800": isFocused,
         "text-gray-500": isDisabled,
       })}
       ref={ref}

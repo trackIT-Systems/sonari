@@ -1,6 +1,5 @@
 "use client";
 
-import { DocumentDuplicateIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import type { z } from "zod";
@@ -196,16 +195,16 @@ export default function SettingsPage() {
               </Button>
             ) : null}
           </div>
-          <dl className="grid grid-cols-1 gap-2 text-stone-700 dark:text-stone-300 sm:grid-cols-[8rem_1fr]">
-            <dt className="text-stone-500 dark:text-stone-400">Name</dt>
+          <dl className="grid grid-cols-1 gap-2 text-ink-700 dark:text-ink-300 sm:grid-cols-[8rem_1fr]">
+            <dt className="text-ink-500 dark:text-ink-400">Name</dt>
             <dd>{user.name?.trim() || "—"}</dd>
-            <dt className="text-stone-500 dark:text-stone-400">Email</dt>
+            <dt className="text-ink-500 dark:text-ink-400">Email</dt>
             <dd>{user.email?.trim() || "—"}</dd>
-            <dt className="text-stone-500 dark:text-stone-400">Username</dt>
+            <dt className="text-ink-500 dark:text-ink-400">Username</dt>
             <dd>{user.username}</dd>
           </dl>
           {!authConfig?.account_url ? (
-            <p className="text-sm text-stone-500 dark:text-stone-400">
+            <p className="text-sm text-ink-500 dark:text-ink-400">
               Identity provider account link is not configured.
             </p>
           ) : null}
@@ -226,46 +225,46 @@ export default function SettingsPage() {
           {tokens === null ? (
             <Loading />
           ) : tokens.length === 0 ? (
-            <p className="text-stone-600 dark:text-stone-400">No tokens yet.</p>
+            <p className="text-ink-600 dark:text-ink-400">No tokens yet.</p>
           ) : (
-            <div className="overflow-x-auto rounded-md border border-stone-200 dark:border-stone-600">
-              <table className="min-w-full divide-y divide-stone-200 text-sm dark:divide-stone-600">
-                <thead className="bg-stone-100 dark:bg-stone-900/50">
+            <div className="overflow-x-auto rounded-md border border-ink-200 dark:border-ink-600">
+              <table className="min-w-full divide-y divide-ink-200 text-sm dark:divide-ink-600">
+                <thead className="bg-ink-100 dark:bg-ink-900/50">
                   <tr>
-                    <th className="px-3 py-2 text-left font-medium text-stone-700 dark:text-stone-300">
+                    <th className="px-3 py-2 text-left font-medium text-ink-700 dark:text-ink-300">
                       Title
                     </th>
-                    <th className="px-3 py-2 text-left font-medium text-stone-700 dark:text-stone-300">
+                    <th className="px-3 py-2 text-left font-medium text-ink-700 dark:text-ink-300">
                       Created
                     </th>
-                    <th className="px-3 py-2 text-left font-medium text-stone-700 dark:text-stone-300">
+                    <th className="px-3 py-2 text-left font-medium text-ink-700 dark:text-ink-300">
                       Expires
                     </th>
-                    <th className="px-3 py-2 text-left font-medium text-stone-700 dark:text-stone-300">
+                    <th className="px-3 py-2 text-left font-medium text-ink-700 dark:text-ink-300">
                       Revoked
                     </th>
-                    <th className="px-3 py-2 text-left font-medium text-stone-700 dark:text-stone-300">
+                    <th className="px-3 py-2 text-left font-medium text-ink-700 dark:text-ink-300">
                       Access
                     </th>
-                    <th className="px-3 py-2 text-right font-medium text-stone-700 dark:text-stone-300">
+                    <th className="px-3 py-2 text-right font-medium text-ink-700 dark:text-ink-300">
                       Actions
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-200 bg-white dark:divide-stone-700 dark:bg-stone-800">
+                <tbody className="divide-y divide-ink-200 bg-white dark:divide-ink-700 dark:bg-ink-800">
                   {tokens.map((row) => (
                     <tr key={row.id}>
-                      <td className="px-3 py-2 text-stone-800 dark:text-stone-200">{row.title}</td>
-                      <td className="px-3 py-2 text-stone-700 dark:text-stone-300 whitespace-nowrap">
+                      <td className="px-3 py-2 text-ink-800 dark:text-ink-200">{row.title}</td>
+                      <td className="px-3 py-2 text-ink-700 dark:text-ink-300 whitespace-nowrap">
                         {formatDateTime(row.created_on)}
                       </td>
-                      <td className="px-3 py-2 text-stone-700 dark:text-stone-300 whitespace-nowrap">
+                      <td className="px-3 py-2 text-ink-700 dark:text-ink-300 whitespace-nowrap">
                         {formatDateTime(row.expires_at ?? null)}
                       </td>
-                      <td className="px-3 py-2 text-stone-700 dark:text-stone-300 whitespace-nowrap">
+                      <td className="px-3 py-2 text-ink-700 dark:text-ink-300 whitespace-nowrap">
                         {formatDateTime(row.revoked_at ?? null)}
                       </td>
-                      <td className="px-3 py-2 text-stone-700 dark:text-stone-300">
+                      <td className="px-3 py-2 text-ink-700 dark:text-ink-300">
                         {permissionsLabel(row.permissions)}
                       </td>
                       <td className="px-3 py-2 text-right">
@@ -312,13 +311,13 @@ export default function SettingsPage() {
       >
         {() => (
           <div className="flex w-full flex-col gap-5">
-            <p className="text-sm text-stone-600 dark:text-stone-400">
+            <p className="text-sm text-ink-600 dark:text-ink-400">
               Choose a label, optional expiry, and what this token may do over the API.
             </p>
             <label className="flex flex-col gap-2 text-sm">
-              <span className="font-medium text-stone-800 dark:text-stone-200">Title</span>
+              <span className="font-medium text-ink-800 dark:text-ink-200">Title</span>
               <input
-                className="w-full rounded-md border border-stone-300 bg-white px-3 py-2.5 text-stone-900 shadow-sm dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100"
+                className="w-full rounded-md border border-ink-300 bg-white px-3 py-2.5 text-ink-900 shadow-sm dark:border-ink-600 dark:bg-ink-800 dark:text-ink-100"
                 value={createTitle}
                 onChange={(e) => setCreateTitle(e.target.value)}
                 placeholder="e.g. CI, laptop, script"
@@ -326,20 +325,20 @@ export default function SettingsPage() {
               />
             </label>
             <label className="flex flex-col gap-2 text-sm">
-              <span className="font-medium text-stone-800 dark:text-stone-200">
+              <span className="font-medium text-ink-800 dark:text-ink-200">
                 Expires (optional)
               </span>
               <input
                 type="datetime-local"
-                className="w-full rounded-md border border-stone-300 bg-white px-3 py-2.5 text-stone-900 shadow-sm dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100"
+                className="w-full rounded-md border border-ink-300 bg-white px-3 py-2.5 text-ink-900 shadow-sm dark:border-ink-600 dark:bg-ink-800 dark:text-ink-100"
                 value={createExpires}
                 onChange={(e) => setCreateExpires(e.target.value)}
               />
             </label>
             <label className="flex flex-col gap-2 text-sm">
-              <span className="font-medium text-stone-800 dark:text-stone-200">Permissions</span>
+              <span className="font-medium text-ink-800 dark:text-ink-200">Permissions</span>
               <select
-                className="w-full rounded-md border border-stone-300 bg-white px-3 py-2.5 text-stone-900 shadow-sm dark:border-stone-600 dark:bg-stone-800 dark:text-stone-100"
+                className="w-full rounded-md border border-ink-300 bg-white px-3 py-2.5 text-ink-900 shadow-sm dark:border-ink-600 dark:bg-ink-800 dark:text-ink-100"
                 value={createPermissions}
                 onChange={(e) =>
                   setCreatePermissions(e.target.value as AppTokenPermissions)
@@ -350,7 +349,7 @@ export default function SettingsPage() {
                 <option value="write">Write only</option>
               </select>
             </label>
-            <div className="-mx-4 flex justify-end gap-2 border-t border-stone-100 px-4 pt-4 dark:border-stone-600">
+            <div className="-mx-4 flex justify-end gap-2 border-t border-ink-100 px-4 pt-4 dark:border-ink-600">
               <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>
@@ -374,10 +373,10 @@ export default function SettingsPage() {
             <p className="text-sm text-rose-700 dark:text-rose-300">
               Copy this token now. You will not be able to see it again.
             </p>
-            <pre className="max-h-48 overflow-auto break-all rounded-md border border-stone-200 bg-stone-100 p-4 font-mono text-xs leading-relaxed text-stone-900 dark:border-stone-600 dark:bg-stone-900/80 dark:text-stone-100">
+            <pre className="max-h-48 overflow-auto break-all rounded-md border border-ink-200 bg-ink-100 p-4 font-mono text-xs leading-relaxed text-ink-900 dark:border-ink-600 dark:bg-ink-900/80 dark:text-ink-100">
               {newPlaintextToken}
             </pre>
-            <div className="-mx-4 flex justify-end gap-2 border-t border-stone-100 px-4 pt-4 dark:border-stone-600">
+            <div className="-mx-4 flex justify-end gap-2 border-t border-ink-100 px-4 pt-4 dark:border-ink-600">
               <Button
                 type="button"
                 variant="secondary"

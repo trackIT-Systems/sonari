@@ -116,7 +116,7 @@ export default function FilterBar<T extends Object>({
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-wrap">
       {total != null && (
-        <span className="mr-3 text-stone-500">{total} results</span>
+        <span className="mr-3 text-ink-500">{total} results</span>
       )}
       <div className="flex flex-row flex-wrap items-center gap-2">
         {withLabel && (

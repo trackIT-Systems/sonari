@@ -42,7 +42,7 @@ function FloatField({
     <div>
       <label
         htmlFor={name}
-        className="block mb-2 text-sm font-medium leading-6 text-gray-700 dark:text-stone-300"
+        className="block mb-2 text-sm font-medium leading-6 text-gray-700 dark:text-ink-300"
       >
         {name}
       </label>
@@ -52,7 +52,7 @@ function FloatField({
             Operation
           </label>
           <select
-            className="pr-3 pl-2 h-full bg-transparent rounded-l-md border-0 focus:ring-2 focus:ring-inset focus:ring-emerald-600 text-stone-500"
+            className="pr-3 pl-2 h-full bg-transparent rounded-l-md border-0 focus:ring-2 focus:ring-inset focus:ring-brand-600 text-ink-500"
             id={`${name}-operation`}
             name={`${name}-operation`}
             value={operation}
@@ -70,7 +70,7 @@ function FloatField({
           id={name}
           name={name}
           placeholder={step !== undefined && step < 0.1 ? "0.00" : (showDecimals ? "0.0" : "0")}
-          className="block py-1 pr-14 pl-14 w-full rounded-md border-0 ring-1 ring-inset outline-none sm:text-sm sm:leading-6 focus:ring-2 focus:ring-inset focus:ring-emerald-600 bg-stone-50 text-stone-900 ring-stone-300 placeholder:text-stone-400 dark:bg-stone-900 dark:text-stone-300 dark:ring-stone-800"
+          className="block py-1 pr-14 pl-14 w-full rounded-md border-0 ring-1 ring-inset outline-none sm:text-sm sm:leading-6 focus:ring-2 focus:ring-inset focus:ring-brand-600 bg-ink-50 text-ink-900 ring-ink-300 placeholder:text-ink-400 dark:bg-ink-900 dark:text-ink-300 dark:ring-ink-800"
           value={inputValue}
           onKeyDown={(e) => {
             if (e.key === ACCEPT_SHORTCUT) {
@@ -102,7 +102,7 @@ function FloatField({
         />
         <button
           onClick={onSubmit}
-          className="inline-block absolute inset-y-0 right-0 px-2 text-emerald-700 bg-emerald-300 rounded-r-md dark:text-emerald-300 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:hover:text-emerald-400"
+          className="inline-block absolute inset-y-0 right-0 px-2 text-brand-700 bg-brand-300 rounded-r-md dark:text-brand-300 dark:bg-brand-700 dark:hover:bg-brand-800 dark:hover:text-brand-400"
         >
           set
         </button>
@@ -127,7 +127,7 @@ function FloatEqField({
     <div>
       <label
         htmlFor={name}
-        className="block mb-2 text-sm font-medium leading-6 text-gray-700 dark:text-stone-300"
+        className="block mb-2 text-sm font-medium leading-6 text-gray-700 dark:text-ink-300"
       >
         {name}
       </label>
@@ -138,7 +138,7 @@ function FloatEqField({
           id={name}
           name={name}
           placeholder="0.10"
-          className="block py-1 pr-14 pl-4 w-full rounded-md border-0 ring-1 ring-inset outline-none sm:text-sm sm:leading-6 focus:ring-2 focus:ring-inset focus:ring-emerald-600 bg-stone-50 text-stone-900 ring-stone-300 placeholder:text-stone-400 dark:bg-stone-900 dark:text-stone-300 dark:ring-stone-800"
+          className="block py-1 pr-14 pl-4 w-full rounded-md border-0 ring-1 ring-inset outline-none sm:text-sm sm:leading-6 focus:ring-2 focus:ring-inset focus:ring-brand-600 bg-ink-50 text-ink-900 ring-ink-300 placeholder:text-ink-400 dark:bg-ink-900 dark:text-ink-300 dark:ring-ink-800"
           value={inputValue}
           onKeyDown={(e) => {
             if (e.key === ACCEPT_SHORTCUT) {
@@ -166,7 +166,7 @@ function FloatEqField({
         />
         <button
           onClick={onSubmit}
-          className="inline-block absolute inset-y-0 right-0 px-2 text-emerald-700 bg-emerald-300 rounded-r-md dark:text-emerald-300 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:hover:text-emerald-400"
+          className="inline-block absolute inset-y-0 right-0 px-2 text-brand-700 bg-brand-300 rounded-r-md dark:text-brand-300 dark:bg-brand-700 dark:hover:bg-brand-800 dark:hover:text-brand-400"
         >
           Set
         </button>
@@ -190,13 +190,13 @@ function IsNullField({
     <div className="flex flex-row items-center space-x-2">
       <label
         htmlFor={`${name}-isnull`}
-        className="text-sm font-medium text-stone-700 dark:text-stone-300"
+        className="text-sm font-medium text-ink-700 dark:text-ink-300"
       >
         Is null?
       </label>
       <Checkbox
         id={`${name}-isnull`}
-        className="text-emerald-500 rounded shadow-sm dark:text-emerald-500 focus:ring focus:ring-emerald-300 focus:ring-opacity-50 focus:ring-offset-0 form-checkbox"
+        className="text-brand-500 rounded shadow-sm dark:text-brand-500 focus:ring focus:ring-brand-300 focus:ring-opacity-50 focus:ring-offset-0 form-checkbox"
         checked={value === true}
         indeterminate={value === false}
         onChange={() => {
@@ -209,13 +209,13 @@ function IsNullField({
           }
         }}
       />
-      <span className="text-stone-500">
+      <span className="text-ink-500">
         {value === null ? "not set" : value ? "is null" : "is not null"}
       </span>
       <button
         onClick={onSubmit}
         disabled={value === null}
-        className="absolute right-0 py-1 px-2 text-emerald-700 bg-emerald-300 rounded-md dark:text-emerald-300 dark:bg-emerald-700 disabled:text-emerald-600 disabled:bg-emerald-300 dark:hover:bg-emerald-800 dark:hover:text-emerald-400 dark:disabled:bg-emerald-900 dark:disabled:text-emerald-600"
+        className="absolute right-0 py-1 px-2 text-brand-700 bg-brand-300 rounded-md dark:text-brand-300 dark:bg-brand-700 disabled:text-brand-600 disabled:bg-brand-300 dark:hover:bg-brand-800 dark:hover:text-brand-400 dark:disabled:bg-brand-900 dark:disabled:text-brand-600"
       >
         set
       </button>
@@ -326,14 +326,14 @@ export function IntegerFilter({
   };
 
   const fieldClass =
-    "rounded-md border border-stone-300 bg-stone-50 px-2 py-1 text-sm dark:border-stone-600 dark:bg-stone-900";
+    "rounded-md border border-ink-300 bg-ink-50 px-2 py-1 text-sm dark:border-ink-600 dark:bg-ink-900";
   const onEnter = (e: React.KeyboardEvent) => {
     if (e.key === ACCEPT_SHORTCUT) handleSubmit();
   };
 
   return (
     <div className="flex flex-col gap-2 w-full">
-      <span className="block text-sm font-medium text-stone-700 dark:text-stone-300">{name}</span>
+      <span className="block text-sm font-medium text-ink-700 dark:text-ink-300">{name}</span>
       <div className="flex flex-row flex-wrap items-center gap-2">
         <select
           aria-label={`${name}: operation`}
@@ -372,7 +372,7 @@ export function IntegerFilter({
         />
         {shownSecond != null ? (
           <>
-            <span className="text-sm text-stone-500">and</span>
+            <span className="text-sm text-ink-500">and</span>
             <select
               aria-label={`${name}: second operation`}
               className={fieldClass}
@@ -405,7 +405,7 @@ export function IntegerFilter({
               type="button"
               aria-label={`${name}: remove second bound`}
               onClick={() => setSecond(null)}
-              className="rounded-md p-1 text-stone-500 hover:text-red-600"
+              className="rounded-md p-1 text-ink-500 hover:text-red-600"
             >
               <CloseIcon className="h-4 w-4" />
             </button>
@@ -415,7 +415,7 @@ export function IntegerFilter({
             <button
               type="button"
               onClick={() => setSecond({ operation: allowedSecond[0], value: "" })}
-              className="text-sm text-emerald-600 hover:underline dark:text-emerald-400"
+              className="text-sm text-brand-600 hover:underline dark:text-brand-400"
             >
               + and {OPERATION_LABELS[allowedSecond[0]]} …
             </button>
@@ -425,7 +425,7 @@ export function IntegerFilter({
           type="button"
           onClick={handleSubmit}
           disabled={isEmpty || built == null}
-          className="rounded-md bg-emerald-300 px-3 py-1 text-sm text-emerald-800 disabled:opacity-50 dark:bg-emerald-700 dark:text-emerald-200"
+          className="rounded-md bg-brand-300 px-3 py-1 text-sm text-brand-800 disabled:opacity-50 dark:bg-brand-700 dark:text-brand-200"
         >
           set
         </button>
@@ -598,7 +598,7 @@ export function TextFilter({
     <div>
       <label
         htmlFor={name}
-        className="block mb-2 text-sm font-medium leading-6 text-gray-700 dark:text-stone-300"
+        className="block mb-2 text-sm font-medium leading-6 text-gray-700 dark:text-ink-300"
       >
         {name}
       </label>
@@ -608,7 +608,7 @@ export function TextFilter({
           id={name}
           name={name}
           placeholder={placeholder}
-          className="block py-1 pr-14 pl-4 w-full rounded-md border-0 ring-1 ring-inset outline-none sm:text-sm sm:leading-6 focus:ring-2 focus:ring-inset focus:ring-emerald-600 bg-stone-50 text-stone-900 ring-stone-300 placeholder:text-stone-400 dark:bg-stone-900 dark:text-stone-300 dark:ring-stone-800"
+          className="block py-1 pr-14 pl-4 w-full rounded-md border-0 ring-1 ring-inset outline-none sm:text-sm sm:leading-6 focus:ring-2 focus:ring-inset focus:ring-brand-600 bg-ink-50 text-ink-900 ring-ink-300 placeholder:text-ink-400 dark:bg-ink-900 dark:text-ink-300 dark:ring-ink-800"
           value={value}
           onKeyDown={(e) => {
             if (e.key === ACCEPT_SHORTCUT) {
@@ -619,7 +619,7 @@ export function TextFilter({
         />
         <button
           onClick={handleSubmit}
-          className="inline-block absolute inset-y-0 right-0 px-2 text-emerald-700 bg-emerald-300 rounded-r-md dark:text-emerald-300 dark:bg-emerald-700 dark:hover:bg-emerald-800 dark:hover:text-emerald-400"
+          className="inline-block absolute inset-y-0 right-0 px-2 text-brand-700 bg-brand-300 rounded-r-md dark:text-brand-300 dark:bg-brand-700 dark:hover:bg-brand-800 dark:hover:text-brand-400"
         >
           set
         </button>

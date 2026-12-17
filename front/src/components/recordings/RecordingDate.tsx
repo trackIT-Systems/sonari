@@ -21,7 +21,7 @@ function DateButton({
       {date != null ? (
         date.toLocaleDateString()
       ) : (
-        <span className="text-sm text-stone-400 dark:text-stone-600">-</span>
+        <span className="text-sm text-ink-400 dark:text-ink-600">-</span>
       )}
     </Button>
   );
@@ -74,7 +74,7 @@ export default function RecordingDate({
   return (
     <Popover button={<DateButton date={date} />}>
       {() => (
-        <Card className="bg-stone-800">
+        <Card className="bg-ink-800">
           <InputGroup
             name="date"
             label="Date"

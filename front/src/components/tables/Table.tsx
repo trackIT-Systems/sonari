@@ -236,17 +236,17 @@ export default function Table<S>({
 
   return (
     <table
-      className="relative w-full min-w-[52rem] rounded-lg border border-collapse table-fixed border-stone-300 text-stone-700 dark:border-stone-700 dark:text-stone-300"
+      className="relative w-full min-w-[52rem] rounded border border-collapse table-fixed border-base-300 bg-base-100 text-base-content"
     >
       <thead className="z-10 sticky top-0 overflow-hidden">
         {table.getHeaderGroups().map((headerGroup) => (
           <tr
             key={headerGroup.id}
-            className="bg-stone-200 text-stone-700 dark:bg-stone-700 dark:text-stone-300"
+            className="bg-surface-subtle text-xs text-base-content"
           >
             {headerGroup.headers.map((header) => (
               <th
-                className="relative overflow-hidden py-1 px-1.5 border border-stone-400 dark:border-stone-500"
+                className="relative overflow-hidden py-1.5 px-1.5 border border-base-300"
                 key={header.id}
                 colSpan={header.colSpan}
                 style={columnLayoutStyle(header.column)}
@@ -270,7 +270,7 @@ export default function Table<S>({
           </tr>
         ))}
       </thead>
-      <tbody className="z-0 text-sm text-stone-800 dark:text-stone-300">
+      <tbody className="z-0 text-sm text-base-content">
         {table.getRowModel().rows.map((row, index) => {
           const expanded = renderExpandedRow?.(row.original);
           const cells = row.getVisibleCells();
@@ -290,14 +290,14 @@ export default function Table<S>({
                   if ((event.target as HTMLElement).closest("a, button, input, label")) return;
                   onRowClick(row.original, { index, event });
                 })}
-                className={`hover:dark:bg-stone-800 hover:bg-stone-200 max-h-40 h-min ${onRowClick ? 'cursor-pointer' : ''} ${index === selectedIndex ? 'bg-stone-200 dark:bg-stone-800' : ''
+                className={`hover:dark:bg-ink-800 hover:bg-ink-200 max-h-40 h-min ${onRowClick ? 'cursor-pointer' : ''} ${index === selectedIndex ? 'bg-ink-200 dark:bg-ink-800' : ''
                   } ${getRowClassName?.(row.original) ?? ''}`}
               >
                 {cells.map((cell) => {
                   return (
                     <td
                       role="gridcell"
-                      className="border outline-none focus:ring-1 focus:ring-emerald-500 focus:ring-offset-1 focus:ring-offset-transparent border-stone-300 dark:border-stone-600 max-h-40"
+                      className="border outline-none focus:ring-1 focus:ring-brand-500 focus:ring-offset-1 focus:ring-offset-transparent border-ink-300 dark:border-ink-600 max-h-40"
                       tabIndex={-1}
                       key={cell.id}
                       style={columnLayoutStyle(cell.column)}
@@ -309,7 +309,7 @@ export default function Table<S>({
               </tr>
               {expanded != null && (
                 <tr data-expanded-row-for={row.id}>
-                  <td colSpan={cells.length} className="border border-stone-300 dark:border-stone-600">
+                  <td colSpan={cells.length} className="border border-ink-300 dark:border-ink-600">
                     {expanded}
                   </td>
                 </tr>

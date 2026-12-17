@@ -22,7 +22,7 @@ function TimeButton({
       {time != null ? (
         time
       ) : (
-        <span className="text-sm text-stone-400 dark:text-stone-600">-</span>
+        <span className="text-sm text-ink-400 dark:text-ink-600">-</span>
       )}
     </Button>
   );
@@ -79,7 +79,7 @@ export default function RecordingTime({
   return (
     <Popover button={<TimeButton time={time} />}>
       {() => (
-        <Card className="bg-stone-800">
+        <Card className="bg-ink-800">
           <InputGroup name="time" label="Time" error={errors.time?.message}>
             <Input
               type="text"

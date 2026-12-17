@@ -33,7 +33,7 @@ export default function AnnotationTaskStatus({
       className={
         compact
           ? "flex flex-row items-center gap-3"
-          : "flex flex-row justify-between items-center border rounded-md border-stone-200 dark:border-stone-800 px-6"
+          : "flex flex-row justify-between items-center border rounded-md border-ink-200 dark:border-ink-800 px-6"
       }
     >
       <div className="flex flex-row flex-wrap gap-2">

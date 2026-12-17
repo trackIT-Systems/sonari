@@ -23,7 +23,7 @@ export default function TableCell({
     >
       <span className="min-w-0 grow break-words">{children}</span>
       {!editable ? null : (
-        <EditIcon className="inline-block h-5 w-5 text-stone-500" />
+        <EditIcon className="inline-block h-5 w-5 text-ink-500" />
       )}
     </div>
   );

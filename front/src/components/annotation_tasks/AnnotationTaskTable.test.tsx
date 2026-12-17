@@ -131,7 +131,7 @@ const checked = () =>
     .filter((id) => row(id).querySelector<HTMLInputElement>("input[type=checkbox]")!.checked);
 const clickRow = (id: number) => fireEvent.click(row(id).querySelector("td:nth-child(3)")!);
 const highlighted = () =>
-  tasks.map((t) => t.id).filter((id) => row(id).className.includes("bg-stone-200 dark:bg-stone-800"));
+  tasks.map((t) => t.id).filter((id) => row(id).className.includes("bg-ink-200 dark:bg-ink-800"));
 
 function renderTable() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

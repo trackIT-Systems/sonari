@@ -11,7 +11,7 @@ const OUTCOME_SEGMENTS = [
   {
     key: "confirmed",
     label: "Confirmed",
-    className: "bg-emerald-500 dark:bg-emerald-400",
+    className: "bg-brand-500 dark:bg-brand-400",
   },
   {
     key: "relabeled",
@@ -21,7 +21,7 @@ const OUTCOME_SEGMENTS = [
   {
     key: "tag_removed",
     label: "Tag removed",
-    className: "bg-stone-400 dark:bg-stone-500",
+    className: "bg-ink-400 dark:bg-ink-500",
   },
   {
     key: "event_deleted",
@@ -53,15 +53,15 @@ function CorrectionRow({
   return (
     <div className="space-y-1">
       <div className="flex items-baseline justify-between gap-4 text-sm">
-        <span className="min-w-0 truncate text-stone-700 dark:text-stone-300">
-          <span className="font-normal text-stone-500">{species.key}</span>
+        <span className="min-w-0 truncate text-ink-700 dark:text-ink-300">
+          <span className="font-normal text-ink-500">{species.key}</span>
           <span className="ml-1 font-semibold italic">{tagLabel(species)}</span>
         </span>
-        <span className="shrink-0 tabular-nums text-stone-500">
+        <span className="shrink-0 tabular-nums text-ink-500">
           {species.confirmed}/{species.predicted} confirmed
         </span>
       </div>
-      <div className="h-3 w-full rounded-full bg-stone-100 dark:bg-stone-800">
+      <div className="h-3 w-full rounded-full bg-ink-100 dark:bg-ink-800">
         <div
           className="flex h-3 overflow-hidden rounded-full transition-all"
           style={{ width: `${widthPercent}%` }}
@@ -81,7 +81,7 @@ function CorrectionRow({
         </div>
       </div>
       {details.length > 0 && (
-        <p className="text-xs text-stone-500">{details.join(" · ")}</p>
+        <p className="text-xs text-ink-500">{details.join(" · ")}</p>
       )}
     </div>
   );
@@ -101,7 +101,7 @@ export function CorrectionOutcomes({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-stone-500">
+      <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-ink-500">
         {OUTCOME_SEGMENTS.map(({ key, label, className }) => (
           <div key={key} className="inline-flex items-center gap-1.5">
             <span className={`h-2.5 w-2.5 rounded-sm ${className}`} />
@@ -124,10 +124,10 @@ export function CorrectionOutcomes({
       )}
       {added.length > 0 && (
         <div className="space-y-1">
-          <p className="text-sm font-semibold text-stone-700 dark:text-stone-300">
+          <p className="text-sm font-semibold text-ink-700 dark:text-ink-300">
             Added by reviewers (not predicted)
           </p>
-          <p className="text-sm text-stone-500">
+          <p className="text-sm text-ink-500">
             {added.map(({ key, value, count }) => (
               <span key={getTagKey({ key, value })} className="mr-3 inline-block">
                 <span className="italic">{value}</span>{" "}

@@ -380,7 +380,7 @@ export default function Page() {
   const handleCompleteTask = useCallback(() => {
     toast(
       <span className="flex items-center gap-2">
-        <CompleteIcon className="w-5 h-5 text-emerald-500" />
+        <CompleteIcon className="w-5 h-5 text-brand-500" />
         <span>Accepted</span>
       </span>
     );

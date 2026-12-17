@@ -35,21 +35,21 @@ export default function ExportSummary({
           <H3>Summary</H3>
           <ul className="list-disc list-inside mb-4">
             <li>
-              Selected projects: <span className="text-emerald-500">{selectedProjectsCount}</span>
+              Selected projects: <span className="text-brand-500">{selectedProjectsCount}</span>
             </li>
             {selectedTagsCount !== undefined && (
               <li>
-                Selected tags: <span className="text-emerald-500">{selectedTagsCount}</span>
+                Selected tags: <span className="text-brand-500">{selectedTagsCount}</span>
               </li>
             )}
             {selectedStatusesCount !== undefined && (
               <li>
-                Selected statuses: <span className="text-emerald-500">{selectedStatusesCount}</span>
+                Selected statuses: <span className="text-brand-500">{selectedStatusesCount}</span>
               </li>
             )}
           </ul>
           {summaryDescription && (
-            <p className="text-stone-500 mb-4">
+            <p className="text-ink-500 mb-4">
               {summaryDescription}
             </p>
           )}
@@ -58,7 +58,7 @@ export default function ExportSummary({
           </Button>
         </>
       ) : (
-        <p className="text-stone-500">{emptySelectionMessage}</p>
+        <p className="text-ink-500">{emptySelectionMessage}</p>
       )}
     </Card>
   );

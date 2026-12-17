@@ -29,12 +29,12 @@ type TabType = {
 };
 
 const BASE_CLASS =
-  "whitespace-nowrap rounded-lg bg-stone-50 p-2 text-center text-sm font-medium dark:bg-stone-800 focus:outline-none focus:ring-4 focus:ring-emerald-500/50";
+  "whitespace-nowrap rounded-lg bg-ink-50 p-2 text-center text-sm font-medium dark:bg-ink-800 focus:outline-none focus:ring-4 focus:ring-brand-500/50";
 
-const ACTIVE_CLASS = "text-emerald-500";
+const ACTIVE_CLASS = "text-brand-500";
 
 const INACTIVE_CLASS =
-  "text-stone-700 hover:bg-stone-200 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-300";
+  "text-ink-700 hover:bg-ink-200 hover:text-ink-900 dark:text-ink-400 dark:hover:bg-ink-700 dark:hover:text-ink-300";
 
 function TabButton({
   children,

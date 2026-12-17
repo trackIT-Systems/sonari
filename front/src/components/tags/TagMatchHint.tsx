@@ -5,7 +5,7 @@ export default function TagMatchHint({ name, children }: { name: string | null; 
   if (name == null) return <>{children}</>;
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="text-xs text-stone-500 dark:text-stone-400">{name} →</span>
+      <span className="text-xs text-ink-500 dark:text-ink-400">{name} →</span>
       {children}
     </span>
   );

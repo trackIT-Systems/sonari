@@ -7,13 +7,17 @@ import toast from "react-hot-toast";
 
 import api from "@/app/api";
 import Card from "@/components/Card";
+import Hero from "@/components/Hero";
 import Link from "@/components/Link";
 import Button from "@/components/Button";
 import Dialog from "@/components/Dialog";
 import { clearGuidedTourProgress } from "@/components/workshop/guidedTour/GuidedTourCoach";
 import { clearAnnotationTaskFilterPersist } from "@/hooks/utils/annotationTaskFilterPersistKey";
 
-import type { GuidedTourProgress, GuidedTourVariant } from "@/api/annotation_projects";
+import type {
+  GuidedTourProgress,
+  GuidedTourVariant,
+} from "@/api/annotation_projects";
 
 const VARIANT_LABELS: Record<GuidedTourVariant, string> = {
   bird: "Bird tour",
@@ -23,18 +27,21 @@ const VARIANT_LABELS: Record<GuidedTourVariant, string> = {
 export default function Page() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [availableVariants, setAvailableVariants] = useState<GuidedTourVariant[]>(
-    [],
-  );
+  const [availableVariants, setAvailableVariants] = useState<
+    GuidedTourVariant[]
+  >([]);
   const [loadingVariants, setLoadingVariants] = useState(true);
   const [tours, setTours] = useState<GuidedTourProgress[]>([]);
-  const [tourLoading, setTourLoading] = useState<GuidedTourVariant | null>(null);
+  const [tourLoading, setTourLoading] = useState<GuidedTourVariant | null>(
+    null,
+  );
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const { variants, tours } = await api.annotationProjects.getGuidedTourAvailable();
+        const { variants, tours } =
+          await api.annotationProjects.getGuidedTourAvailable();
         if (!cancelled) {
           setAvailableVariants(variants);
           setTours(tours);
@@ -55,24 +62,32 @@ export default function Page() {
   }, []);
 
   const startGuidedTour = useCallback(
-    async (variant: GuidedTourVariant, { reset = false }: { reset?: boolean } = {}) => {
+    async (
+      variant: GuidedTourVariant,
+      { reset = false }: { reset?: boolean } = {},
+    ) => {
       setTourLoading(variant);
       try {
-        const result = await api.annotationProjects.ensureGuidedTour({ variant, reset });
+        const result = await api.annotationProjects.ensureGuidedTour({
+          variant,
+          reset,
+        });
         clearAnnotationTaskFilterPersist(result.annotation_project_id);
         // A reset recreates every task with new ids, but the cached task lists
         // keep their keys (same project). Drop them, or the annotate page would
         // open on a stale list that does not contain the new tasks.
         queryClient.removeQueries({
           predicate: (query) =>
-            typeof query.queryKey[0] === "string" && query.queryKey[0].startsWith("annotation_task"),
+            typeof query.queryKey[0] === "string" &&
+            query.queryKey[0].startsWith("annotation_task"),
         });
         if (reset) {
           clearGuidedTourProgress(result.annotation_project_id);
         }
         const taskId = reset
           ? result.first_annotation_task_id
-          : (result.resume_annotation_task_id ?? result.first_annotation_task_id);
+          : (result.resume_annotation_task_id ??
+            result.first_annotation_task_id);
         if (taskId == null) {
           toast.error("Guided tour has no tasks yet.");
           return;
@@ -93,28 +108,27 @@ export default function Page() {
     [router, queryClient],
   );
 
-  const showGuidedTourCard =
-    loadingVariants || availableVariants.length > 0;
+  const showGuidedTourCard = loadingVariants || availableVariants.length > 0;
 
   return (
-    <div className="container mx-auto p-16">
-      <div className="flex flex-col gap-4">
-        <h1 className="text-center text-7xl">
-          <span className="text-6xl font-thin">Welcome to</span>
-          <span className="pl-4 text-emerald-500 decoration-8">Sonari</span>
-        </h1>
-      </div>
-      <div className="pt-16">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3 lg:grid-cols-3">
+    <>
+      <Hero text="Welcome to Sonari" crumbs={[{ label: "Welcome" }]} />
+      <div className="px-4 py-4 lg:px-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {showGuidedTourCard ? (
-            <Card className="justify-between p-6">
-              <h2 className="mb-4 text-2xl font-bold">Guided user tour</h2>
-              <p className="mb-4 text-sm">
-                New to Sonari? Start a personal practice project with step-by-step
-                instructions. It is not listed under Annotation Projects.
+            <Card className="justify-between bg-base-100 p-5">
+              <h2 className="text-lg font-bold text-heading">
+                Guided user tour
+              </h2>
+              <p className="text-sm">
+                New to Sonari? Start a personal practice project with
+                step-by-step instructions. It is not listed under Annotation
+                Projects.
               </p>
               {loadingVariants ? (
-                <p className="text-sm text-gray-500">Loading tours…</p>
+                <p className="text-sm text-ink-500 dark:text-ink-400">
+                  Loading tours…
+                </p>
               ) : (
                 <div className="flex flex-col gap-4">
                   {availableVariants.map((variant) => {
@@ -135,23 +149,27 @@ export default function Page() {
                         </Button>
                       );
                     }
-                    const finished = tour.total_tasks > 0 && tour.done_tasks >= tour.total_tasks;
+                    const finished =
+                      tour.total_tasks > 0 &&
+                      tour.done_tasks >= tour.total_tasks;
                     return (
                       <div key={variant} className="flex flex-col gap-2">
                         <div className="flex items-baseline justify-between text-sm">
-                          <span className="font-semibold">{VARIANT_LABELS[variant]}</span>
-                          <span className="tabular-nums text-stone-500 dark:text-stone-400">
+                          <span className="font-semibold">
+                            {VARIANT_LABELS[variant]}
+                          </span>
+                          <span className="tabular-nums text-ink-500 dark:text-ink-400">
                             {finished
                               ? "Completed"
                               : `${tour.done_tasks} of ${tour.total_tasks} lessons done`}
                           </span>
                         </div>
                         <div
-                          className="h-1.5 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700"
+                          className="h-1.5 overflow-hidden rounded-full bg-ink-200 dark:bg-ink-700"
                           aria-hidden
                         >
                           <div
-                            className="h-full rounded-full bg-emerald-500"
+                            className="h-full rounded-full bg-brand-500"
                             style={{
                               width: `${tour.total_tasks ? (100 * tour.done_tasks) / tour.total_tasks : 0}%`,
                             }}
@@ -165,7 +183,9 @@ export default function Page() {
                             disabled={busy}
                             onClick={() => void startGuidedTour(variant)}
                           >
-                            {tourLoading === variant ? "Preparing…" : "Keep going"}
+                            {tourLoading === variant
+                              ? "Preparing…"
+                              : "Keep going"}
                           </Button>
                           <Dialog
                             label="Start from scratch"
@@ -176,12 +196,17 @@ export default function Page() {
                             {({ close }) => (
                               <div className="flex flex-col gap-4">
                                 <p className="text-sm">
-                                  This restores the {VARIANT_LABELS[variant].toLowerCase()} to
-                                  its original state. Your badges, tags, and created or deleted
-                                  sound events in it are discarded.
+                                  This restores the{" "}
+                                  {VARIANT_LABELS[variant].toLowerCase()} to its
+                                  original state. Your badges, tags, and created
+                                  or deleted sound events in it are discarded.
                                 </p>
                                 <div className="flex justify-end gap-2">
-                                  <Button type="button" variant="secondary" onClick={close}>
+                                  <Button
+                                    type="button"
+                                    variant="secondary"
+                                    onClick={close}
+                                  >
                                     Cancel
                                   </Button>
                                   <Button
@@ -189,7 +214,9 @@ export default function Page() {
                                     variant="danger"
                                     onClick={() => {
                                       close();
-                                      void startGuidedTour(variant, { reset: true });
+                                      void startGuidedTour(variant, {
+                                        reset: true,
+                                      });
                                     }}
                                   >
                                     Start from scratch
@@ -206,30 +233,30 @@ export default function Page() {
               )}
             </Card>
           ) : null}
-          <Card className="justify-between p-6">
-            <h2 className="mb-4 text-2xl font-bold">Annotate</h2>
-            <p className="mb-4 text-sm">Annotate audio recordings.</p>
+          <Card className="justify-between bg-base-100 p-5">
+            <h2 className="text-lg font-bold text-heading">Annotate</h2>
+            <p className="text-sm">Annotate audio recordings.</p>
             <Link
               mode="text"
               href="/annotation_projects/"
-              className="text-sm font-bold underline"
+              className="self-start px-0! text-sm font-medium text-link underline underline-offset-2"
             >
               Annotate
             </Link>
           </Card>
-          <Card className="justify-between p-6">
-            <h2 className="mb-4 text-2xl font-bold">Export</h2>
-            <p className="mb-4 text-sm">Export your annotations.</p>
+          <Card className="justify-between bg-base-100 p-5">
+            <h2 className="text-lg font-bold text-heading">Export</h2>
+            <p className="text-sm">Export your annotations.</p>
             <Link
               mode="text"
               href="/export/"
-              className="text-sm font-bold underline"
+              className="self-start px-0! text-sm font-medium text-link underline underline-offset-2"
             >
               Export
             </Link>
           </Card>
         </div>
       </div>
-    </div>
+    </>
   );
 }

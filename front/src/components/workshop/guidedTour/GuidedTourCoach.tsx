@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import classNames from "classnames";
 import {
-  AcademicCapIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  ArrowUpIcon,
-  ArrowDownIcon,
-  ArrowTopRightOnSquareIcon,
-} from "@heroicons/react/24/outline";
+  ExternalLinkIcon,
+  TrainIcon,
+} from "@/components/icons";
 
 import type { GuidedTourLesson, GuidedTourStep } from "./types";
 import { formatKeyLabel, matchesShortcut, tourTargetSelector } from "./manifest";
@@ -445,7 +445,7 @@ export default function GuidedTourCoach({
             findVisibleTarget(step.target)?.scrollIntoView({ behavior: "smooth", block: "center" })
           }
           className={classNames(
-            "fixed left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white shadow-lg hover:bg-emerald-700",
+            "fixed left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1.5 text-sm font-medium text-white shadow-lg hover:bg-brand-700",
             offscreen === "up" ? "top-16" : "bottom-4",
           )}
         >
@@ -456,7 +456,7 @@ export default function GuidedTourCoach({
       {targetRect && !offscreen && (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-[60] rounded-lg ring-4 ring-emerald-500/80 motion-safe:animate-pulse"
+          className="pointer-events-none fixed z-[60] rounded-lg ring-4 ring-brand-500/80 motion-safe:animate-pulse"
           style={{
             top: targetRect.top - 6,
             left: targetRect.left - 6,
@@ -471,26 +471,26 @@ export default function GuidedTourCoach({
         aria-label="Guided tour"
         aria-live="polite"
         className={classNames(
-          "fixed bottom-4 z-[61] max-w-[calc(100vw-2rem)] rounded-xl border bg-white/95 shadow-xl backdrop-blur transition-[width] dark:bg-stone-900/95",
+          "fixed bottom-4 z-[61] max-w-[calc(100vw-2rem)] rounded-xl border bg-white/95 shadow-xl backdrop-blur transition-[width] dark:bg-ink-900/95",
           dockLeft ? "left-4" : "right-4",
           welcome
-            ? "w-[26rem] border-emerald-400 ring-4 ring-emerald-400/40 dark:border-emerald-500"
-            : "w-[22rem] border-emerald-200 dark:border-emerald-800",
+            ? "w-[26rem] border-brand-400 ring-4 ring-brand-400/40 dark:border-brand-500"
+            : "w-[22rem] border-brand-200 dark:border-brand-800",
         )}
       >
-        <div className="flex items-center gap-2 border-b border-emerald-100 px-4 py-2 dark:border-emerald-900">
-          <AcademicCapIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span className="min-w-0 flex-1 truncate text-xs font-medium text-emerald-800 dark:text-emerald-300">
+        <div className="flex items-center gap-2 border-b border-brand-100 px-4 py-2 dark:border-brand-900">
+          <TrainIcon className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-400" />
+          <span className="min-w-0 flex-1 truncate text-xs font-medium text-brand-800 dark:text-brand-300">
             {heading}
           </span>
-          <span className="text-xs tabular-nums text-stone-500 dark:text-stone-400">
+          <span className="text-xs tabular-nums text-ink-500 dark:text-ink-400">
             {completedCount}/{stepCount}
           </span>
           <button
             type="button"
             onMouseDown={noFocus}
             onClick={toggleMinimized}
-            className="rounded p-0.5 text-stone-500 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+            className="rounded p-0.5 text-ink-500 hover:bg-ink-100 hover:text-ink-700 dark:hover:bg-ink-800 dark:hover:text-ink-200"
             aria-label={minimized ? "Expand guided tour" : "Minimize guided tour"}
           >
             {minimized ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
@@ -520,10 +520,10 @@ export default function GuidedTourCoach({
                   className={classNames(
                     "h-1 flex-1 rounded-full transition-colors",
                     done[i]
-                      ? "bg-emerald-500"
+                      ? "bg-brand-500"
                       : i === stepIndex
-                        ? "bg-emerald-300 dark:bg-emerald-700"
-                        : "bg-stone-200 dark:bg-stone-700",
+                        ? "bg-brand-300 dark:bg-brand-700"
+                        : "bg-ink-200 dark:bg-ink-700",
                   )}
                 />
               ))}
@@ -531,13 +531,13 @@ export default function GuidedTourCoach({
 
             <div>
               {stepIndex === 0 && lesson.intro && (
-                <p className="mb-2 rounded-md bg-emerald-50 px-2.5 py-1.5 text-sm leading-snug text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-100">
+                <p className="mb-2 rounded-md bg-brand-50 px-2.5 py-1.5 text-sm leading-snug text-brand-900 dark:bg-brand-950/50 dark:text-brand-100">
                   <TourText text={lesson.intro} />
                 </p>
               )}
-              <h3 className="text-base font-semibold text-stone-900 dark:text-stone-100">{step.title}</h3>
+              <h3 className="text-base font-semibold text-ink-900 dark:text-ink-100">{step.title}</h3>
               {step.hint && (
-                <p className="mt-1 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+                <p className="mt-1 text-sm leading-relaxed text-ink-600 dark:text-ink-300">
                   <TourText text={step.hint} />
                 </p>
               )}
@@ -547,10 +547,10 @@ export default function GuidedTourCoach({
                   target="_blank"
                   rel="noopener noreferrer"
                   onMouseDown={noFocus}
-                  className="mt-1.5 inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400"
+                  className="mt-1.5 inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
                 >
                   {step.wiki}
-                  <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
+                  <ExternalLinkIcon className="h-3.5 w-3.5" />
                 </a>
               )}
               {step.keys?.length ? (
@@ -567,7 +567,7 @@ export default function GuidedTourCoach({
                 className={classNames(
                   "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                   stepDone
-                    ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
+                    ? "bg-brand-50 text-brand-800 dark:bg-brand-950/60 dark:text-brand-200"
                     : "bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200",
                 )}
               >
@@ -591,7 +591,7 @@ export default function GuidedTourCoach({
                 onMouseDown={noFocus}
                 onClick={() => goTo(stepIndex - 1)}
                 disabled={stepIndex === 0}
-                className="rounded-md px-2 py-1 text-sm text-stone-600 hover:bg-stone-100 disabled:invisible dark:text-stone-300 dark:hover:bg-stone-800"
+                className="rounded-md px-2 py-1 text-sm text-ink-600 hover:bg-ink-100 disabled:invisible dark:text-ink-300 dark:hover:bg-ink-800"
               >
                 Back
               </button>
@@ -604,7 +604,7 @@ export default function GuidedTourCoach({
                       markDone(stepIndex);
                       if (!isLast) goTo(stepIndex + 1);
                     }}
-                    className="text-xs text-stone-500 underline-offset-2 hover:underline dark:text-stone-400"
+                    className="text-xs text-ink-500 underline-offset-2 hover:underline dark:text-ink-400"
                   >
                     Skip
                   </button>
@@ -616,7 +616,7 @@ export default function GuidedTourCoach({
                     onClick={() => goTo(stepIndex + 1)}
                     disabled={!stepDone}
                     title={stepDone ? undefined : "Complete the task above to continue"}
-                    className="rounded-md bg-emerald-600 px-3 py-1 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-500 dark:disabled:bg-stone-700 dark:disabled:text-stone-400"
+                    className="rounded-md bg-brand-600 px-3 py-1 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-ink-300 disabled:text-ink-500 dark:disabled:bg-ink-700 dark:disabled:text-ink-400"
                   >
                     Next
                   </button>
@@ -627,7 +627,7 @@ export default function GuidedTourCoach({
                     onMouseDown={noFocus}
                     onClick={finishTour}
                     disabled={!stepDone}
-                    className="rounded-md bg-emerald-600 px-3 py-1 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-500 dark:disabled:bg-stone-700 dark:disabled:text-stone-400"
+                    className="rounded-md bg-brand-600 px-3 py-1 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-ink-300 disabled:text-ink-500 dark:disabled:bg-ink-700 dark:disabled:text-ink-400"
                   >
                     Finish tour
                   </button>

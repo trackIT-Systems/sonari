@@ -47,7 +47,7 @@ export default function AnnotationTaskNotes({
             Notes{notes.length > 0 ? ` (${notes.length})` : ""}
           </H4>
           {notes.length > 0 && (
-            <span className="text-xs text-stone-500">{open ? "▾ Hide notes" : "▸ Show notes"}</span>
+            <span className="text-xs text-ink-500">{open ? "▾ Hide notes" : "▸ Show notes"}</span>
           )}
         </button>
         <CreateNote onCreate={onCreateNote} />

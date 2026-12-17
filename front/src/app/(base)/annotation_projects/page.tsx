@@ -9,7 +9,7 @@ export default function AnnotationProjects() {
 
   return (
     <>
-      <Hero text="Annotation Projects" />
+      <Hero text="Annotation projects" crumbs={[]} />
       <AnnotationProjectList/>
     </>
   );

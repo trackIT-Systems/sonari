@@ -28,7 +28,7 @@ export default function RangeSlider({
   return (
     <div {...groupProps} className="ml-2 w-full pe-2">
       {props.label && (
-        <div className="flex justify-between text-xs text-stone-600 dark:text-stone-400">
+        <div className="flex justify-between text-xs text-ink-600 dark:text-ink-400">
           {labelHidden ? (
             <VisuallyHidden>
               <label {...labelProps}>{props.label}</label>
@@ -53,9 +53,9 @@ export default function RangeSlider({
         {...trackProps}
         ref={trackRef}
       >
-        <div className="w-full h-1 rounded-full dark:bg-emerald-900 bg-emerald-100">
+        <div className="w-full h-1 rounded-full dark:bg-brand-900 bg-brand-100">
           <span
-            className="absolute h-1 bg-emerald-600 rounded-full dark:bg-emerald-200"
+            className="absolute h-1 bg-brand-600 rounded-full dark:bg-brand-200"
             style={{
               left: `${state.getThumbPercent(0) * 100}%`,
               right: `${(1 - state.getThumbPercent(1)) * 100}%`,

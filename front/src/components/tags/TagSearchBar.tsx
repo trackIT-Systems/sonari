@@ -1,5 +1,5 @@
 import { Combobox, ComboboxButton, ComboboxOption, ComboboxOptions } from "@headlessui/react";
-import { ChevronUpDownIcon } from "@heroicons/react/20/solid";
+import { ExpandIcon } from "@/components/icons";
 import { forwardRef, useContext, useEffect, useState } from "react";
 
 import { Input } from "@/components/inputs/index";
@@ -36,7 +36,7 @@ function CreateNewTag({ tag: { key, value } }: { tag: TagCreate }) {
       <ComboBoxSection>
         <div className="relative py-2 px-4 cursor-default select-none">
           To create a new tag, type the tag in the format{" "}
-          <code className="text-emerald-500">key:value</code> and press{" "}
+          <code className="text-brand-500">key:value</code> and press{" "}
           <KeyboardKey code={`${getSpecialKeyLabel("Shift")}`} /><KeyboardKey code={`${getSpecialKeyLabel(ACCEPT_SHORTCUT)}`} />
         </div>
       </ComboBoxSection>
@@ -65,7 +65,7 @@ function TagScopeToggle({
 }) {
   return (
     <ComboBoxSection>
-      <div className="flex items-center justify-between gap-2 py-1.5 px-4 text-xs text-stone-500 dark:text-stone-400">
+      <div className="flex items-center justify-between gap-2 py-1.5 px-4 text-xs text-ink-500 dark:text-ink-400">
         <span>
           {showAll ? (
             "Showing all tags"
@@ -78,7 +78,7 @@ function TagScopeToggle({
         </span>
         <button
           type="button"
-          className="shrink-0 font-medium text-emerald-600 hover:underline dark:text-emerald-400"
+          className="shrink-0 font-medium text-brand-600 hover:underline dark:text-brand-400"
           // Keep focus in the input so the dropdown stays open.
           onMouseDown={(event) => event.preventDefault()}
           onClick={onToggle}
@@ -111,7 +111,7 @@ export function shortcutDigit(
 function ShortcutHint({ shortcuts }: { shortcuts: TagType[] }) {
   const tagLabel = useTagLabel();
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500 dark:text-stone-400">
+    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-500 dark:text-ink-400">
       {shortcuts.map((tag) => (
         <span key={tag.shortcut} className="inline-flex items-center gap-0.5">
           <KeyboardKey code={tag.shortcut!} />
@@ -258,13 +258,13 @@ export default forwardRef<HTMLInputElement, TagSearchBarProps>(
               {...props}
             />
             <ComboboxButton className="flex absolute inset-y-0 right-0 items-center pr-2">
-              <ChevronUpDownIcon className="w-5 h-5" aria-hidden="true" />
+              <ExpandIcon className="w-5 h-5" aria-hidden="true" />
             </ComboboxButton>
           </div>
           {query === "" && shortcutTags.length > 0 && (
             <ShortcutHint shortcuts={shortcutTags} />
           )}
-          <ComboboxOptions className="absolute top-full mt-2 z-50 overflow-y-auto py-1 max-h-60 w-full text-base rounded-md divide-y ring-1 ring-opacity-5 shadow-lg sm:text-sm focus:outline-none divide-stone-200 bg-stone-50 ring-stone-300 dark:divide-stone-600 dark:bg-stone-700 dark:ring-stone-600 transition duration-200 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-200 data-[leave]:duration-150 data-[enter]:ease-out data-[leave]:ease-in">
+          <ComboboxOptions className="absolute top-full mt-2 z-50 overflow-y-auto py-1 max-h-60 w-full text-base rounded-md divide-y ring-1 ring-opacity-5 shadow-lg sm:text-sm focus:outline-none divide-ink-200 bg-ink-50 ring-ink-300 dark:divide-ink-600 dark:bg-ink-700 dark:ring-ink-600 transition duration-200 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 data-[enter]:duration-200 data-[leave]:duration-150 data-[enter]:ease-out data-[leave]:ease-in">
             {filteredTags.length === 0 ? (
               <NoTagsFound />
             ) : (
@@ -273,7 +273,7 @@ export default forwardRef<HTMLInputElement, TagSearchBarProps>(
                   <ComboboxOption
                     key={`${tag.key}:${tag.value}`}
                     className={({ focus }) =>
-                      `cursor-default py-2 pl-4 pr-2 ${focus ? "bg-stone-200 dark:bg-stone-600" : ""
+                      `cursor-default py-2 pl-4 pr-2 ${focus ? "bg-ink-200 dark:bg-ink-600" : ""
                       }`
                     }
                     value={tag}

@@ -25,7 +25,7 @@ export default function Error({
           </Link>
         </div>
         <div className="flex flex-col items-center max-w-prose p-6">
-          <p className="dark:text-stone-300 text-stone-700 text-center">
+          <p className="dark:text-ink-300 text-ink-700 text-center">
             We encountered an issue. Please reach out to our developers and
             provide details on what you were doing. Include the following error
             message for assistance:

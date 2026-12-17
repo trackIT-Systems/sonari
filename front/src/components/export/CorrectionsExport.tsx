@@ -57,7 +57,7 @@ export default function CorrectionsExport() {
           <Card>
             <div>
               <H3 className="text-lg">Edits from before the edit history</H3>
-              <p className="text-stone-500">
+              <p className="text-ink-500">
                 Edits made before Sonari kept an edit history left no record of the prediction. Read the detector
                 predictions from the GUANO files next to the recordings instead. The rows then also name the GUANO
                 file, the model version and the raw label.

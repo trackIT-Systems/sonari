@@ -1,5 +1,156 @@
 @import "tailwindcss";
 
+/* Light by default; dark only when chosen (data-theme on <html>, set from EcoHub's stored theme). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * The look of ecohub's frontend (ecohub DESIGN.md, "ecohub additions"; sonari#166).
+ * Where ecohub and the trackIT brand repo differ, ecohub wins: the two apps must read as one.
+ *
+ * Interface chrome uses `ink` (neutrals) and `brand` (greens) below. Data keeps its own colors:
+ * tags use the stock Tailwind palettes (components/colors.ts, Tag.tsx), the spectrogram its
+ * colormaps, and the canvas drawings their own values (draw/).
+ */
+@theme {
+  --font-sans: var(--font-alegreya-sans), system-ui, sans-serif;
+
+  /* Alegreya Sans reads small: xs and sm one step up, as in ecohub. Nothing under 13px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+
+  /* Alegreya Sans has no 600; headings and emphasis use 700. */
+  --font-weight-semibold: 700;
+
+  /*
+   * Neutrals. Light: soft-white page, mint borders, slate-green secondary marks.
+   * Dark: ecohub's green-tinted dark theme (page 900, surface 800, subtle 700, border 600).
+   */
+  --color-ink-50: #fafbfa;
+  --color-ink-100: #f5f5f5;
+  --color-ink-200: #e3e9e4;
+  --color-ink-300: #cbd6cd;
+  --color-ink-400: #9db0a5;
+  --color-ink-500: #5a7a6b;
+  --color-ink-600: #3a4a42;
+  --color-ink-700: #2a332e;
+  --color-ink-800: #1f2522;
+  --color-ink-900: #161a18;
+  --color-ink-950: #0e110f;
+
+  /* Greens around the brand's dark-green (600). 500 is the lightest that reaches 4.5:1 on soft-white. */
+  --color-brand-50: #f1f5f2;
+  --color-brand-100: #e8efe9;
+  --color-brand-200: #cbd6cd;
+  --color-brand-300: #a9c2b5;
+  --color-brand-400: #7cc49a;
+  --color-brand-500: #2e7d50;
+  --color-brand-600: #1e5d39;
+  --color-brand-700: #184d2f;
+  --color-brand-800: #123b24;
+  --color-brand-900: #0c2918;
+  --color-brand-950: #071a0f;
+
+  /*
+   * Roles, named as in ecohub (daisyUI names there). New and reworked components use these;
+   * the dark values follow below.
+   */
+  --color-base-100: #ffffff; /* surface: panels, tables, forms */
+  --color-base-200: #f5f5f5; /* page */
+  --color-base-300: #cbd6cd; /* decorative borders */
+  --color-base-content: #222222;
+  --color-primary: #ff6b35; /* signal-orange: the one primary action in view */
+  --color-primary-content: #222222;
+  --color-secondary: #1e5d39; /* dark-green: secondary actions, badges */
+  --color-secondary-content: #ffffff;
+  --color-heading: #1e5d39;
+  --color-link: #1e5d39;
+  --color-focus-ring: #1e5d39;
+  --color-control: #5a7a6b; /* boundaries of inputs and controls (3:1) */
+  --color-surface-subtle: #cbd6cd;
+  --color-success: #1e5d39;
+  --color-success-tint: #e8efe9;
+  --color-info: #5a7a6b;
+  --color-info-tint: #eef2ef;
+  --color-warning: #8a5a00;
+  --color-warning-tint: #fdf3dc;
+  --color-error: #b42318;
+  --color-error-tint: #fdecea;
+  /* Destructive buttons: red with a white label in both themes (5.75:1 on white text). */
+  --color-danger: #b42318;
+  --color-danger-hover: #951d14;
+}
+
+/* Dark theme: chosen in the account menu, shared with EcoHub (utils/theme.ts). */
+:root {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-base-100: #1f2522;
+  --color-base-200: #161a18;
+  --color-base-300: #3a4a42;
+  --color-base-content: #f5f5f5;
+  --color-heading: #cbd6cd;
+  --color-link: #cbd6cd;
+  --color-focus-ring: #cbd6cd;
+  --color-control: #7f9a8c;
+  --color-surface-subtle: #2a332e;
+  --color-success: #7cc49a;
+  --color-success-tint: #1f2522;
+  --color-info: #a9c2b5;
+  --color-info-tint: #1f2522;
+  --color-warning: #f2b544;
+  --color-warning-tint: #1f2522;
+  --color-error: #ff8a7a;
+  --color-error-tint: #1f2522;
+}
+
+/* Focus is a ring in the focus color everywhere; white on dark-green and slate-green areas. */
+:focus-visible {
+  outline-color: var(--color-focus-ring);
+}
+
+.on-brand {
+  --color-focus-ring: #ffffff;
+}
+
+::selection {
+  background-color: var(--color-brand-200);
+  color: var(--color-ink-900);
+}
+
+[data-theme="dark"] ::selection {
+  background-color: var(--color-brand-700);
+  color: var(--color-ink-100);
+}
+
+/*
+ * Figures. Alegreya's default old-style figures suit prose, but nearly every number in Sonari
+ * is data (counts, times, frequencies, coordinates), so figures are lining throughout and
+ * tabular where they line up (ecohub UI Rules, Type).
+ */
+body {
+  font-variant-numeric: lining-nums;
+}
+
+.tabular,
+table {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Column headers at regular weight in every table, as in ecohub. */
+thead th {
+  font-weight: 400;
+}
+
+/* Tabler icons: ecohub's thinner stroke (CSS beats the SVG attribute). */
+.tabler-icon {
+  stroke-width: 1.5;
+}
+
 .remove-arrow::-webkit-inner-spin-button,
 .remove-arrow::-webkit-outer-spin-button {
   -webkit-appearance: none;
@@ -21,4 +172,138 @@
 
 .bulk-action-progress-indeterminate {
   animation: bulk-action-progress 1.4s ease-in-out infinite;
+}
+
+/*
+ * Sidebar (ecohub DESIGN.md, "Sidebar"): the one large brand area. Slate-green with white text
+ * and icons, the active item a white pill with dark-green icon, white focus ring.
+ * Dark: #2F4038 with soft-white, active item a mint pill. Sonari shows it collapsed (icons only),
+ * so the annotation views keep their width.
+ */
+:root {
+  --sidebar-bg: #5a7a6b;
+  --sidebar-fg: #ffffff;
+  --sidebar-active-bg: #ffffff;
+  --sidebar-active-fg: #1e5d39;
+}
+
+[data-theme="dark"] {
+  --sidebar-bg: #2f4038;
+  --sidebar-fg: #f5f5f5;
+  --sidebar-active-bg: #cbd6cd;
+  --sidebar-active-fg: #1e5d39;
+}
+
+.app-sidebar {
+  background-color: var(--sidebar-bg);
+  color: var(--sidebar-fg);
+  --color-focus-ring: var(--sidebar-fg);
+}
+
+.sidebar-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.25rem;
+  padding: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  font-weight: 500;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.sidebar-item:is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--sidebar-fg) 14%, transparent);
+  text-decoration: underline;
+}
+
+.sidebar-item:focus-visible,
+.sidebar-icon-button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.sidebar-item--active,
+.sidebar-item--active:is(:hover, :focus-visible) {
+  background-color: var(--sidebar-active-bg);
+  color: var(--sidebar-active-fg);
+}
+
+/* Back to EcoHub: tinted signal-orange, turning signal-orange on hover and focus, so the way out
+ * to the platform stands apart from Sonari's own pages. The text is signal-orange darkened to 60%:
+ * plain signal-orange on the tint reads at 2.35:1, this at 5.59:1. */
+.sidebar-item--ecohub {
+  background-color: color-mix(in srgb, var(--color-primary) 18%, #ffffff);
+  color: color-mix(in srgb, var(--color-primary) 60%, #000000);
+  font-weight: 700;
+}
+
+.sidebar-item--ecohub:is(:hover, :focus-visible) {
+  background-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+/* The track of the dark mode switch: outlined when off, filled with the thumb right when on. */
+.sidebar-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 1.125rem;
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+}
+
+.sidebar-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 9999px;
+  background-color: currentColor;
+  transition: transform 150ms;
+}
+
+.sidebar-switch--on {
+  background-color: var(--sidebar-fg);
+}
+
+.sidebar-switch--on::after {
+  transform: translateX(0.875rem);
+  background-color: var(--sidebar-bg);
+}
+
+/* The account menu opens on the page surface: normal text and focus ring. */
+.sidebar-popover {
+  background-color: var(--color-base-100);
+  color: var(--color-base-content);
+  --color-focus-ring: var(--color-heading);
+}
+
+.sidebar-divider {
+  border-top: 1px solid color-mix(in srgb, var(--sidebar-fg) 30%, transparent);
+}
+
+/* Pin and collapse buttons in the sidebar header. */
+.sidebar-icon-button {
+  display: inline-flex;
+  height: 2rem;
+  width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.25rem;
+  color: inherit;
+}
+
+.sidebar-icon-button:is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--sidebar-fg) 14%, transparent);
+}
+
+/* The logo on slate-green: white, as the brand puts it on green backgrounds. */
+.sidebar-logo {
+  filter: brightness(0) invert(1);
 }

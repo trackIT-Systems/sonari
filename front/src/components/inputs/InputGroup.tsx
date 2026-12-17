@@ -8,7 +8,7 @@ import type { LabelHTMLAttributes, ReactNode } from "react";
 export function InputLabel(props: LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
-      className="block mb-2 font-medium text-stone-600 dark:text-stone-400"
+      className="block mb-2 font-medium text-ink-600 dark:text-ink-400"
       {...props}
     />
   );
@@ -19,7 +19,7 @@ export function InputError({ message }: { message: string }) {
 }
 
 export function InputHelp({ message }: { message: string }) {
-  return <p className="mt-2 text-xs italic text-stone-500">{message}</p>;
+  return <p className="mt-2 text-xs italic text-ink-500">{message}</p>;
 }
 
 function InputGroupShell({ children }: { children: React.ReactNode }) {
