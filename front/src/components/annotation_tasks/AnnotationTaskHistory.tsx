@@ -5,7 +5,6 @@ import Empty from "@/components/Empty";
 import { H4 } from "@/components/Headings";
 import { TimeIcon } from "@/components/icons";
 import Loading from "@/components/Loading";
-import Toggle from "@/components/inputs/Toggle";
 import { TIMELINE_COLORS } from "@/hooks/annotation/useTimelineDraw";
 import useAnnotationTaskHistory from "@/hooks/api/useAnnotationTaskHistory";
 import {
@@ -24,7 +23,7 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "short", time
 
 /**
  * What reviewers changed on this task's sound events, compared with what the import
- * (for example a detector) created. Fetched only while the panel is open.
+ * (for example a detector) created. Always shown under the spectrogram.
  */
 export default function AnnotationTaskHistory({
   annotationTask,
@@ -37,10 +36,9 @@ export default function AnnotationTaskHistory({
   /** Show a past step in the spectrogram; null shows the current events again. */
   onPreviewChange?: (preview: TimelinePreview | null) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const { history, isLoading, error } = useAnnotationTaskHistory({
     annotationTaskId: annotationTask.id,
-    enabled: open,
+    enabled: true,
   });
 
   const current = annotationTask.sound_event_annotations;
@@ -55,12 +53,12 @@ export default function AnnotationTaskHistory({
   const selected = stepIndex != null && stepIndex < lastIndex ? stepIndex : null;
 
   useEffect(() => {
-    if (!open || selected == null || steps[selected] == null) {
+    if (selected == null || steps[selected] == null) {
       onPreviewChange?.(null);
       return;
     }
     onPreviewChange?.(previewStep(steps[selected], current ?? [], annotationTask));
-  }, [open, selected, steps, current, annotationTask, onPreviewChange]);
+  }, [selected, steps, current, annotationTask, onPreviewChange]);
   useEffect(() => () => onPreviewChange?.(null), [onPreviewChange]);
 
   const existingIds = useMemo(
@@ -110,9 +108,8 @@ export default function AnnotationTaskHistory({
           <TimeIcon className="h-4 w-4 shrink-0" />
           Edit history
         </H4>
-        <Toggle label="Show the edit history of this task" isSelected={open} onChange={setOpen} />
       </div>
-      {!open ? null : isLoading ? (
+      {isLoading ? (
         <Loading />
       ) : error != null || history == null ? (
         <Empty padding="p-1">The edit history could not be loaded.</Empty>

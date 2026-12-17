@@ -18,8 +18,6 @@ import FullscreenButton from "../spectrograms/FullscreenButton";
 import SpectrogramSettings from "@/components/spectrograms/SpectrogramSettings";
 import SpectrogramTags from "@/components/spectrograms/SpectrogramTags";
 import TagComponent, { getTagKey } from "@/components/tags/Tag";
-import TagVisibilityControls from "@/components/annotation_tasks/TagVisibilityControls";
-import StageSwitch from "@/components/stages/StageSwitch";
 import useAnnotateTask from "@/hooks/annotation/useAnnotateTask";
 import useAudio from "@/hooks/audio/useAudio";
 import useCanvas from "@/hooks/draw/useCanvas";
@@ -118,7 +116,6 @@ export default function AnnotationTaskSpectrogram({
   onDeselectSoundEventAnnotation,
   mainSpectrogramWindow,
   tagVisibility,
-  onTagVisibilityChange,
 }: {
   annotationTask?: AnnotationTask;
   parameters?: SpectrogramParameters;
@@ -169,7 +166,6 @@ export default function AnnotationTaskSpectrogram({
   onDeselectSoundEventAnnotation?: () => void;
   mainSpectrogramWindow?: SpectrogramWindow | null;
   tagVisibility: TagVisibilityFilter;
-  onTagVisibilityChange: (visibility: TagVisibilityFilter) => void;
 }) {
   
   // A past edit history step is read-only.
@@ -663,15 +659,6 @@ export default function AnnotationTaskSpectrogram({
               <Player {...audio} />
             </div>
           )}
-        </div>
-      )}
-      {toolsVisible && withSoundEvent && (
-        <div className="mb-2 flex flex-row flex-wrap items-center gap-x-4 gap-y-1">
-          <StageSwitch />
-          <TagVisibilityControls
-            visibility={tagVisibility}
-            onChange={onTagVisibilityChange}
-          />
         </div>
       )}
       <div ref={stageRef} className={fullscreen ? "relative min-h-0 flex-1" : "w-full min-w-0"}>

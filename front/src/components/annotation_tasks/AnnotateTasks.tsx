@@ -171,7 +171,8 @@ export default function AnnotateTasks({
     setSelectedTag(null);
     setMultiSelectedIds(NO_IDS);
   }, [currentTaskId]);
-  const [tagVisibility, setTagVisibility] = useState<TagVisibilityFilter>(DEFAULT_TAG_VISIBILITY);
+  // Every tag shows; only pass bookkeeping is left out (sonari#164).
+  const tagVisibility: TagVisibilityFilter = DEFAULT_TAG_VISIBILITY;
   const [liveParameters, setLiveParameters] = useState<SpectrogramParameters>(parameters);
 
   useEffect(() => {
@@ -993,12 +994,11 @@ export default function AnnotateTasks({
         From xl: main column (recording, spectrogram; at most the spectrogram's
         natural width, it shrinks to fit) | side column (selected sound event,
         tags; at least 24rem, takes the extra width, spans both rows), with
-        task tags and notes under the spectrogram. The second row is 1fr so a
-        tall side column grows it, not the gap below the spectrogram.
-        From 2xl: task tags and notes go back under the side column, which no
-        longer spans; the main column spans both rows instead.
-        Below xl: stacked, task tags and notes last. Full page view: only the
-        spectrogram.
+        task tags, notes, main frequencies and history under the spectrogram,
+        so wide screens don't stack everything in the side column. The second
+        row is 1fr so a tall side column grows it, not the gap below the
+        spectrogram. Below xl: stacked, task tags and notes last. Full page
+        view: only the spectrogram.
       */}
       <div
         className={
@@ -1012,7 +1012,7 @@ export default function AnnotateTasks({
             : ({ ["--annotate-main-w"]: `${SPECTROGRAM_CONTAINER_WIDTH}px` } as CSSProperties)
         }
       >
-        <div className={fullscreen ? "flex min-h-0 min-w-0 flex-1 flex-col" : "min-w-0 xl:col-start-1 xl:row-start-1 2xl:row-span-2"}>
+        <div className={fullscreen ? "flex min-h-0 min-w-0 flex-1 flex-col" : "min-w-0 xl:col-start-1 xl:row-start-1"}>
             {isLoadingTask ? (
               <Loading />
             ) : annotationTask == null ? (
@@ -1089,7 +1089,6 @@ export default function AnnotateTasks({
                     }
                     mainSpectrogramWindow={mainSpectrogramWindow}
                     tagVisibility={tagVisibility}
-                    onTagVisibilityChange={setTagVisibility}
                   />
                 </div>
               </div>
@@ -1098,7 +1097,7 @@ export default function AnnotateTasks({
         </div>
 
         {!fullscreen && (
-          <div className="flex min-w-0 flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1 2xl:row-span-1">
+          <div className="flex min-w-0 flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
             <div data-guided-tour="sound-event-detail" className="min-w-0">
             {selectedSoundEventAnnotation == null || annotationTask == null ? (
               <div className="w-full min-w-0">
@@ -1171,7 +1170,7 @@ export default function AnnotateTasks({
           </div>
         )}
         {!fullscreen && annotationTask != null && (
-          <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-2 2xl:col-start-2">
+          <div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-start-2">
             <div data-guided-tour="task-tags">
               <AnnotationTaskTagBar
                 annotationTask={annotationTask}
