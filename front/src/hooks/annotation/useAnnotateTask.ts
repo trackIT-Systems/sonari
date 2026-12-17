@@ -95,6 +95,8 @@ export default function useAnnotateTask(props: {
   /** Whether annotation (create, edit, delete) actions are permanently
    * disabled or not */
   disabled?: boolean;
+  /** n / b select the next / previous event even while disabled (a read-only past step). */
+  navigationEnabled?: boolean;
   /** Whether to show sound events or not */
   withSoundEvent?: boolean;
   /** Callback when the selected annotation changes */
@@ -131,6 +133,7 @@ export default function useAnnotateTask(props: {
     mode: initialMode = "select",
     active = true,
     disabled = false,
+    navigationEnabled,
     withSoundEvent = true,
     onModeChange,
     onSelectSoundEventAnnotation,
@@ -694,6 +697,7 @@ export default function useAnnotateTask(props: {
     onGoNext: selectNextAnnotation,
     onGoPrev: selectPrevAnnotation,
     enabled: !disabled,
+    navigationEnabled: navigationEnabled ?? !disabled,
     selectedSoundEventAnnotation,
     onDeleteSelectedSoundEventAnnotation: handleDeleteSelectedSoundEventAnnotations,
   });

@@ -418,9 +418,11 @@ export default function AnnotationTaskSpectrogram({
     selectedTag,
     onModeChange: handleAnnotationModeChange,
     onDeselect: handleAnnotationDeselect,
-    active: isAnnotating && !audio.isPlaying && timelinePreview == null,
+    // A past step stays selectable (read-only): its events are the override.
+    active: isAnnotating && !audio.isPlaying,
     onSelectSoundEventAnnotation,
     disabled,
+    navigationEnabled: !disabledProp,
     withSoundEvent,
     onAddSoundEventAnnotation,
     onRemoveSoundEventAnnotation,
@@ -433,6 +435,13 @@ export default function AnnotationTaskSpectrogram({
     multiSelectedIds,
     onToggleSelectSoundEventAnnotation,
   });
+
+  // Showing a past step: only selecting makes sense there.
+  const isPreviewing = timelinePreview != null;
+  const enableSelect = annotate?.enableSelect;
+  useEffect(() => {
+    if (isPreviewing) enableSelect?.();
+  }, [isPreviewing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const passSiblingIds = useMemo(
     () =>
@@ -468,7 +477,11 @@ export default function AnnotationTaskSpectrogram({
   // Draw progressively: chunks appear as they arrive. Skipping the draw while
   // any visible chunk is pending would freeze the view (and the playhead)
   // until the slowest request finished.
-  const drawTimeline = useTimelineDraw({ window: spectrogram.window, preview: timelinePreview });
+  const drawTimeline = useTimelineDraw({
+    window: spectrogram.window,
+    preview: timelinePreview,
+    selectedId: selectedSoundEventAnnotation?.id ?? null,
+  });
   const drawEvents = useCallback(
     (ctx: CanvasRenderingContext2D) => {
       if (timelinePreview != null) {

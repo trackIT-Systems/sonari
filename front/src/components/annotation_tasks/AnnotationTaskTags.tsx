@@ -379,6 +379,7 @@ export default function AnnotationTaskTags({
   tagVisibility,
   headless = false,
   onDeleteSoundEventsByTag,
+  readOnly = false,
 }: {
   annotationTask: AnnotationTask;
   onReplaceTagInSoundEventAnnotations?: (oldTag: Tag | null, newTag: Tag | null, selectedSoundEventAnnotation?: SoundEventAnnotation | null) => void;
@@ -393,6 +394,8 @@ export default function AnnotationTaskTags({
   headless?: boolean;
   /** Open the "delete sound events by tag" picker (Shift + d) */
   onDeleteSoundEventsByTag?: () => void;
+  /** Only list the tags (a past step of the edit history): no actions, no shortcuts. */
+  readOnly?: boolean;
 }) {
 
   /**
@@ -412,6 +415,7 @@ export default function AnnotationTaskTags({
         return;
       }
 
+      if (readOnly) return;
       const key = event.key.toLowerCase();
 
       // Several copies are mounted (one per layout, hidden with CSS); only
@@ -436,7 +440,7 @@ export default function AnnotationTaskTags({
     return () => {
       document.removeEventListener('keydown', handleKeyPress);
     };
-  }, [headless]);
+  }, [headless, readOnly]);
 
   // Esc closes the overlay only (captured: it must not also deselect the event).
   useEffect(() => {
@@ -862,15 +866,16 @@ export default function AnnotationTaskTags({
         <H4 className="flex items-center gap-1.5 text-sm">
           <TagsIcon className="h-4 w-4 shrink-0" />
           Sound event tags
+          {readOnly && <span className="font-normal text-amber-700 dark:text-amber-400">· at the step shown</span>}
         </H4>
-        {actions}
+        {!readOnly && actions}
       </div>
       <div className="flex min-w-0 flex-row flex-wrap items-center gap-1">
         {tagsWithCount.map(({ tag, count }) => (
           <TagComponent
             key={getTagKey(tag)}
             tag={tag}
-            onClose={() => handleTagReplaceRemove(tag, null)}
+            onClose={readOnly ? undefined : () => handleTagReplaceRemove(tag, null)}
             count={count}
           />
         ))}

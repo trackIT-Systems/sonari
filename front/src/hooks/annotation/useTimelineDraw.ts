@@ -20,6 +20,8 @@ const CHANGED = { borderColor: ORANGE, fillColor: ORANGE, borderWidth: 2, fillAl
 const CHANGED_NOW = { borderColor: ORANGE, borderWidth: 1, borderAlpha: 0.7, borderDash: [4, 4], fillAlpha: 0 };
 const REMOVED_LATER = { borderColor: RED, fillColor: RED, borderWidth: 2, borderDash: [6, 4], fillAlpha: 0.12 };
 const ADDED_LATER = { borderColor: GREEN, borderWidth: 1.5, borderAlpha: 0.8, borderDash: [3, 3], fillAlpha: 0 };
+/** Outline around the event selected in a past step. */
+const SELECTED = { borderColor: "#facc15", borderWidth: 4, borderAlpha: 1, fillAlpha: 0 };
 
 /**
  * Draws the sound events of a past edit history step, marked by how they differ from now:
@@ -29,9 +31,12 @@ const ADDED_LATER = { borderColor: GREEN, borderWidth: 1.5, borderAlpha: 0.8, bo
 export default function useTimelineDraw({
   window,
   preview,
+  selectedId = null,
 }: {
   window: SpectrogramWindow;
   preview: TimelinePreview | null | undefined;
+  /** Event selected in the step shown: drawn with a thick outline on top. */
+  selectedId?: number | null;
 }) {
   return useCallback(
     (ctx: CanvasRenderingContext2D) => {
@@ -54,7 +59,9 @@ export default function useTimelineDraw({
           draw(event.geometry, UNCHANGED);
         }
       }
+      const selected = selectedId != null ? preview.soundEventAnnotations.find((e) => e.id === selectedId) : null;
+      if (selected != null) draw(selected.geometry, SELECTED);
     },
-    [window, preview],
+    [window, preview, selectedId],
   );
 }

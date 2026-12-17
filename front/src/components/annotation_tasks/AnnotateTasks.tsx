@@ -53,10 +53,11 @@ import type {
   Geometry,
 } from "@/types";
 import AnnotationTaskNotes from "./AnnotationTaskNotes";
-import AnnotationTaskHistory from "./AnnotationTaskHistory";
+import AnnotationTaskHistory, { TaskTimelineSlider } from "./AnnotationTaskHistory";
+import PreviewSoundEventDetails from "./PreviewSoundEventDetails";
+import useTaskTimeline from "@/hooks/annotation/useTaskTimeline";
 import AnnotationTaskMainFrequencies from "./AnnotationTaskMainFrequencies";
 
-import type { TimelinePreview } from "@/utils/soundEventTimeline";
 import AnnotationTaskTags, { SoundEventTagStrip } from "@/components/annotation_tasks/AnnotationTaskTags";
 import { SPECTROGRAM_CONTAINER_WIDTH } from "@/constants";
 import { DEFAULT_TAG_VISIBILITY } from "@/utils/passes";
@@ -337,14 +338,38 @@ export default function AnnotateTasks({
     annotationTask?.sound_event_annotations,
   ]);
 
-  // A past step of the edit history, shown read-only in the spectrogram.
-  const [timelinePreview, setTimelinePreview] = useState<TimelinePreview | null>(null);
-  const shownTimelinePreview = isUsingSource ? null : timelinePreview;
+  // The edit history; a past step shows read-only in the spectrogram and the tag panels.
+  const timeline = useTaskTimeline({
+    annotationTask,
+    onRestore: annotationHistory?.wrapRestoreTask,
+    enabled: !isUsingSource,
+  });
+  const shownTimelinePreview = isUsingSource ? null : timeline.preview;
+  const isPreviewing = shownTimelinePreview != null;
+  // Selections of now and of a past step are different objects: start fresh on each
+  // switch. Between two past steps, the selected event stays selected as it was there.
+  const wasPreviewing = useRef(false);
   useEffect(() => {
+    if (isPreviewing !== wasPreviewing.current) {
+      wasPreviewing.current = isPreviewing;
+      setSelectedSoundEventAnnotation(null);
+      setMultiSelectedIds(NO_IDS);
+      return;
+    }
     if (shownTimelinePreview == null) return;
-    setSelectedSoundEventAnnotation(null);
-    setMultiSelectedIds(NO_IDS);
-  }, [shownTimelinePreview != null]); // eslint-disable-line react-hooks/exhaustive-deps
+    setSelectedSoundEventAnnotation((current) =>
+      current == null
+        ? null
+        : (shownTimelinePreview.soundEventAnnotations.find((event) => event.id === current.id) ?? null),
+    );
+  }, [isPreviewing, shownTimelinePreview]);
+  const previewAnnotationTask = useMemo(
+    () =>
+      annotationTask != null && shownTimelinePreview != null
+        ? { ...annotationTask, sound_event_annotations: shownTimelinePreview.soundEventAnnotations }
+        : null,
+    [annotationTask, shownTimelinePreview],
+  );
 
   const multiSelectedSoundEventAnnotations = useMemo(
     () =>
@@ -1091,6 +1116,7 @@ export default function AnnotateTasks({
                     tagVisibility={tagVisibility}
                   />
                 </div>
+                {!fullscreen && !isUsingSource && <TaskTimelineSlider timeline={timeline} />}
               </div>
               );
             })()}
@@ -1099,7 +1125,21 @@ export default function AnnotateTasks({
         {!fullscreen && (
           <div className="flex min-w-0 flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
             <div data-guided-tour="sound-event-detail" className="min-w-0">
-            {selectedSoundEventAnnotation == null || annotationTask == null ? (
+            {isPreviewing && annotationTask != null ? (
+              selectedSoundEventAnnotation == null ? (
+                <div className="w-full min-w-0">
+                  <Empty padding="p-2">
+                    Click a box to see the sound event at the step shown.
+                  </Empty>
+                </div>
+              ) : (
+                <PreviewSoundEventDetails
+                  soundEventAnnotation={selectedSoundEventAnnotation}
+                  mark={shownTimelinePreview.marks.get(selectedSoundEventAnnotation.id)}
+                  tagVisibility={tagVisibility}
+                />
+              )
+            ) : selectedSoundEventAnnotation == null || annotationTask == null ? (
               <div className="w-full min-w-0">
                 <Empty padding="p-2">
                   Select a sound event to see its details.
@@ -1147,7 +1187,16 @@ export default function AnnotateTasks({
               </div>
             )}
             </div>
-            {displayAnnotationTask != null && (
+            {previewAnnotationTask != null ? (
+              <div className="min-w-0">
+                <AnnotationTaskTags
+                  readOnly
+                  annotationTask={previewAnnotationTask}
+                  selectedSoundEventAnnotation={selectedSoundEventAnnotation}
+                  tagVisibility={tagVisibility}
+                />
+              </div>
+            ) : displayAnnotationTask != null && (
               <div className="min-w-0" data-guided-tour="tag-bars">
                 <AnnotationTaskTags
                   annotationTask={displayAnnotationTask}
@@ -1190,17 +1239,17 @@ export default function AnnotateTasks({
             />
             <AnnotationTaskHistory
               annotationTask={annotationTask}
-              onPreviewChange={setTimelinePreview}
-              onRestore={annotationHistory?.wrapRestoreTask}
+              timeline={timeline}
               onSelectSoundEventAnnotation={(id) => {
-                const annotation = annotationTask.sound_event_annotations?.find((sea) => sea.id === id);
+                const events = shownTimelinePreview?.soundEventAnnotations ?? annotationTask.sound_event_annotations;
+                const annotation = events?.find((sea) => sea.id === id);
                 if (annotation != null) handleSelectSoundEventAnnotation(annotation);
               }}
             />
           </div>
         )}
       </div>
-      {fullscreen && displayAnnotationTask != null && (
+      {fullscreen && displayAnnotationTask != null && !isPreviewing && (
         <AnnotationTaskTags
           headless
           annotationTask={displayAnnotationTask}

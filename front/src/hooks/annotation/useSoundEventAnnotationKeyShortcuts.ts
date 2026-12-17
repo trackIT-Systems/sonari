@@ -19,6 +19,8 @@ export default function useSoundEventAnnotationKeyShortcuts(props: {
   onGoNext: () => void;
   onGoPrev: () => void;
   enabled?: boolean;
+  /** n / b only select, so they may stay on while editing is off; defaults to `enabled`. */
+  navigationEnabled?: boolean;
   selectedSoundEventAnnotation?: { id: number } | null;
   onDeleteSelectedSoundEventAnnotation?: () => void;
 }) {
@@ -30,6 +32,7 @@ export default function useSoundEventAnnotationKeyShortcuts(props: {
     onGoNext, 
     onGoPrev, 
     enabled = true,
+    navigationEnabled = enabled,
     selectedSoundEventAnnotation,
     onDeleteSelectedSoundEventAnnotation,
   } = props;
@@ -47,6 +50,6 @@ export default function useSoundEventAnnotationKeyShortcuts(props: {
   useKeyPressEvent(useKeyFilter({ enabled, key: CREATE_SOUND_EVENT_ANNOTATION_SHORTCUT }), onGoCreate);
   useKeyPressEvent(useKeyFilter({ enabled, key: SELECT_SOUND_EVENT_ANNOTATION_SHORTCUT }), onGoSelect);
   useKeyPressEvent(useKeyFilter({ enabled, key: DELETE_SOUND_EVENT_ANNOTATION_SHORTCUT }), handleDelete);
-  useKeyPressEvent(useKeyFilter({ enabled, key: NEXT_SOUND_EVENT_ANNOTATION_SHORTCUT }), onGoNext);
-  useKeyPressEvent(useKeyFilter({ enabled, key: PREVIOUS_SOUND_EVENT_ANNOTATION_SHORTCUT }), onGoPrev);
+  useKeyPressEvent(useKeyFilter({ enabled: navigationEnabled, key: NEXT_SOUND_EVENT_ANNOTATION_SHORTCUT }), onGoNext);
+  useKeyPressEvent(useKeyFilter({ enabled: navigationEnabled, key: PREVIOUS_SOUND_EVENT_ANNOTATION_SHORTCUT }), onGoPrev);
 }
