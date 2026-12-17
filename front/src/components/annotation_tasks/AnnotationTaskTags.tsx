@@ -312,7 +312,7 @@ export function countSoundEventTags(
 ): TagCount[] {
   const tagCounts = new Map<string, TagCount>();
   for (const tag of soundEventAnnotations.flatMap((event) => event.tags || [])) {
-    if (tagVisibility && !isTagVisible(tag, tagVisibility)) continue;
+    if (!isTagVisible(tag, tagVisibility)) continue;
     const key = `${tag.key}-${tag.value}`;
     const existing = tagCounts.get(key);
     if (existing) existing.count++;

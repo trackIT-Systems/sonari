@@ -1,9 +1,14 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 import drawGeometry from "@/draw/geometry";
 import { BLUE, GREEN, ORANGE } from "@/draw/styles";
 import { scaleGeometryToWindow, scaleTimeToWindow } from "@/utils/geometry";
-import { getPassContext, getPassTimeRange } from "@/utils/passes";
+import {
+  getPassColor,
+  getPassColors,
+  getPassContext,
+  getPassTimeRange,
+} from "@/utils/passes";
 
 import type { SoundEventAnnotation, SpectrogramWindow } from "@/types";
 
@@ -35,6 +40,7 @@ function getAnnotationStyle(
   selectedSoundEventAnnotation: SoundEventAnnotation | null | undefined,
   passSiblingIds: Set<number>,
   multiSelectedIds: Set<number>,
+  passColors: Map<number, string>,
 ) {
   if (
     (selectedSoundEventAnnotation &&
@@ -42,6 +48,19 @@ function getAnnotationStyle(
     multiSelectedIds.has(annotation.id)
   ) {
     return SELECTED_STYLE;
+  }
+
+  // Bat passes stage: every box in the color of its pass (sonari#164); the selected
+  // call's pass stands out.
+  const passColor = passColors.get(annotation.id);
+  if (passColor != null) {
+    const inSelectedPass = passSiblingIds.has(annotation.id);
+    return {
+      borderColor: passColor,
+      fillColor: passColor,
+      borderWidth: inSelectedPass ? 3 : 2,
+      fillAlpha: inSelectedPass ? 0.25 : 0.1,
+    };
   }
 
   if (passSiblingIds.has(annotation.id)) {
@@ -68,6 +87,7 @@ export default function useAnnotationDraw({
   const passBracket = selectedSoundEventAnnotation
     ? getPassContext(selectedSoundEventAnnotation, annotations)
     : null;
+  const passColors = useMemo(() => getPassColors(annotations), [annotations]);
 
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D) => {
@@ -79,7 +99,7 @@ export default function useAnnotationDraw({
           const y = 4;
 
           ctx.save();
-          ctx.strokeStyle = ORANGE;
+          ctx.strokeStyle = getPassColor(passBracket.passIndex);
           ctx.lineWidth = 1;
           ctx.globalAlpha = 0.6;
           ctx.beginPath();
@@ -120,6 +140,7 @@ export default function useAnnotationDraw({
             selectedSoundEventAnnotation,
             passSiblingIds,
             multiSelectedIds,
+            passColors,
           ),
         );
       }
@@ -131,6 +152,7 @@ export default function useAnnotationDraw({
       passSiblingIds,
       multiSelectedIds,
       passBracket,
+      passColors,
     ],
   );
 

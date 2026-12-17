@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException
 
 from sonari import api, schemas
+from sonari.api.sound_event_annotations import shown_tag_condition
 from sonari.filters.tags import TagFilter, search_order
 from sonari.routes.dependencies import CurrentUser, Session
 from sonari.routes.dependencies.auth import create_authenticated_router
@@ -37,7 +38,8 @@ def get_tags_router() -> APIRouter:
         project (its tag group or preset, plus ungrouped tags) are returned.
         Filters on sound events count the tags that show in ``stage``.
         """
-        filters: list = [filter]
+        # Pass bookkeeping is ecohub's: no tag list offers it (sonari#164).
+        filters: list = [filter, shown_tag_condition()]
         if annotation_project_id is not None:
             project = await api.annotation_projects.get(session, annotation_project_id)
             scope = await api.tag_management.get_project_tag_scope(session, project)

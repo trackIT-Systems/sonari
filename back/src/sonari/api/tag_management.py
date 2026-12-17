@@ -161,7 +161,9 @@ async def get_tag_details(
     ``sort_by`` is key or value.
     """
     query = _detail_select()
-    conditions: list[ColumnElement[bool]] = []
+    from sonari.api.sound_event_annotations import shown_tag_condition
+
+    conditions: list[ColumnElement[bool]] = [shown_tag_condition()]
     if search and search.strip():
         conditions.append(search_condition(search))
     if group == "none":

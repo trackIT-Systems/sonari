@@ -180,15 +180,20 @@ async def test_removing_a_model_label_rejects_it_and_adding_it_back_lifts_the_re
 
 
 @pytest.mark.asyncio
-async def test_pass_labels_and_human_labels_are_deleted_not_rejected(auth_client: AsyncClient, case: Case):
+async def test_pass_ids_stay_and_human_labels_are_deleted_not_rejected(auth_client: AsyncClient, case: Case):
     event = await case.event([("A", "detector"), ("p1", "passes")])
-    await _remove(auth_client, event, case.value("p1"), key="pass")
-    assert await case.links(event) == {("A", "yolobat", "detector")}
+    # Pass ids are ecohub's bookkeeping: people can't remove them (sonari#164).
+    response = await auth_client.delete(
+        "/api/v1/sound_event_annotations/detail/tags/",
+        params={"sound_event_annotation_id": event, "key": "pass", "value": case.value("p1")},
+    )
+    assert response.status_code == 400, response.text
+    assert await case.links(event) == {("A", "yolobat", "detector"), ("p1", "yolobat", "passes")}
 
     response = await _add(auth_client, event, case.value("D"))
     assert response.status_code == 200, response.text
     await _remove(auth_client, event, case.value("D"))
-    assert await case.links(event) == {("A", "yolobat", "detector")}
+    assert await case.links(event) == {("A", "yolobat", "detector"), ("p1", "yolobat", "passes")}
 
     # The same human label twice is refused, as before.
     assert (await _add(auth_client, event, case.value("D"))).status_code == 200
@@ -362,7 +367,7 @@ async def test_bulk_replace_skips_labels_the_stage_does_not_show(auth_client: As
 
 
 @pytest.mark.asyncio
-async def test_bulk_replace_all_deletes_passes_and_rejects_model_species(auth_client: AsyncClient, case: Case):
+async def test_bulk_replace_all_keeps_passes_and_rejects_model_species(auth_client: AsyncClient, case: Case):
     event = await case.event([("A", "detector"), ("p1", "passes")])
     response = await auth_client.post(
         "/api/v1/annotation_tasks/bulk/sound_event_tags/replace/",
@@ -374,7 +379,12 @@ async def test_bulk_replace_all_deletes_passes_and_rejects_model_species(auth_cl
         },
     )
     assert response.status_code == 200, response.text
-    assert await case.links(event) == {("A", "yolobat", "detector"), ("A", "admin", "rejected"), ("D", "admin", None)}
+    assert await case.links(event) == {
+        ("A", "yolobat", "detector"),
+        ("A", "admin", "rejected"),
+        ("D", "admin", None),
+        ("p1", "yolobat", "passes"),
+    }
 
 
 @pytest.mark.asyncio

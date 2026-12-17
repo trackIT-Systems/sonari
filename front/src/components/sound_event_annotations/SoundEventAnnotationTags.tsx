@@ -38,9 +38,7 @@ export default function SoundEventAnnotationTags({
   const tags = useMemo(
     () => {
       const annotationTags = soundEventAnnotation.tags || [];
-      return tagVisibility
-        ? filterTagsByVisibility(annotationTags, tagVisibility)
-        : annotationTags;
+      return filterTagsByVisibility(annotationTags, tagVisibility);
     },
     [soundEventAnnotation, tagVisibility],
   );

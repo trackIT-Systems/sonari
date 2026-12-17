@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  NO_PASS_COLOR,
   classifyTag,
+  filterTagsByVisibility,
+  formatPassLabel,
   formatPassState,
+  getPassColor,
+  getPassColors,
   getPassContext,
   getPassGroups,
   getPassState,
+  isInternalTag,
   isNoPass,
 } from "@/utils/passes";
 
@@ -45,10 +51,29 @@ function event(
 }
 
 describe("pass tags", () => {
-  it("puts pass_state tags under the Passes chip", () => {
-    expect(classifyTag(tag("pass", "p1"))).toBe("passes");
-    expect(classifyTag(tag("pass_state", "buzz"))).toBe("passes");
+  it("shows feeding buzz and social call with the call type", () => {
+    expect(classifyTag(tag("pass_state", "buzz"))).toBe("type");
+    expect(classifyTag(tag("type", "social"))).toBe("type");
     expect(classifyTag(tag("species", "Ppip"))).toBe("species");
+  });
+
+  it("never shows pass bookkeeping", () => {
+    const tags = [
+      tag("species", "Ppip"),
+      tag("pass", "p1"),
+      tag("pass_state", "tracked"),
+      tag("pass_state", "buzz_unassigned"),
+    ];
+    expect(tags.map(isInternalTag)).toEqual([false, true, true, false]);
+    expect(filterTagsByVisibility(tags).map((t) => t.value)).toEqual(["Ppip", "buzz_unassigned"]);
+    expect(
+      filterTagsByVisibility(tags, { species: false, type: true }).map((t) => t.value),
+    ).toEqual(["buzz_unassigned"]);
+  });
+
+  it("names passes by number", () => {
+    expect(formatPassLabel(tag("pass", "p12"))).toBe("12");
+    expect(formatPassLabel(tag("pass", "a"))).toBe("a");
   });
 
   it("names the call type of a pass state and keeps unknown states", () => {
@@ -87,5 +112,34 @@ describe("pass tags", () => {
     const context = getPassContext(events[0], events);
     expect(context?.events.map((e) => e.id)).toEqual([2, 1]);
     expect(context?.index).toBe(1);
+  });
+
+  it("orders passes by number and knows the neighbouring passes", () => {
+    const [p2, p10] = [tag("pass", "p2"), tag("pass", "p10")];
+    const events = [
+      event(1, 0.5, [p10]),
+      event(2, 0.1, [p2]),
+      event(3, 0.2, [p2]),
+      event(4, 0.3, [tag("species", "Ppip")]),
+    ];
+    expect(getPassGroups(events).map((g) => g.passTag.value)).toEqual(["p2", "p10"]);
+
+    const context = getPassContext(events[0], events);
+    expect(context?.passIndex).toBe(1);
+    expect(context?.passes[0].events.map((e) => e.id)).toEqual([2, 3]);
+  });
+
+  it("colors every box by its pass, and none without passes", () => {
+    const p1 = tag("pass", "p1");
+    const p2 = tag("pass", "p2");
+    const events = [event(1, 0.1, [p1]), event(2, 0.2, [p2]), event(3, 0.3, [p1]), event(4, 0.4, [])];
+    const colors = getPassColors(events);
+    expect(colors.get(1)).toBe(getPassColor(0));
+    expect(colors.get(3)).toBe(getPassColor(0));
+    expect(colors.get(2)).toBe(getPassColor(1));
+    expect(colors.get(4)).toBe(NO_PASS_COLOR);
+    expect(getPassColor(0)).not.toBe(getPassColor(1));
+
+    expect(getPassColors([event(5, 0, [tag("species", "Ppip")])]).size).toBe(0);
   });
 });

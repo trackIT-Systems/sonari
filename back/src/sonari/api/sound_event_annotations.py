@@ -27,6 +27,33 @@ CONFIDENCE_FEATURE_NAMES = ("detection_confidence", "species_confidence")
 #: Keys whose labels × deletes instead of rejecting: pass ids hold within one revision only.
 NO_REJECTION_KEYS = frozenset({"pass", "pass_state"})
 
+#: Keys a box holds one human label of: a new one replaces the previous one (sonari#164).
+SINGLE_VALUE_KEYS = frozenset({"species", "type"})
+
+
+def is_internal_tag(key: str, value: str) -> bool:
+    """Tell whether a tag is pass bookkeeping only ecohub writes (sonari#164).
+
+    The pass id and the state of a tracked call group boxes into passes; users neither
+    see nor change them. Feeding buzz and social call states are ordinary labels.
+    """
+    return key == "pass" or (key == "pass_state" and value == "tracked")
+
+
+def shown_tag_condition():
+    """Return the SQL condition on ``tag`` that leaves out pass bookkeeping (sonari#164)."""
+    from sqlalchemy import and_, not_, or_
+
+    return not_(
+        or_(models.Tag.key == "pass", and_(models.Tag.key == "pass_state", models.Tag.value == "tracked"))
+    )
+
+
+def check_user_may_change(tag, user=None) -> None:
+    """Refuse a person's change to a pass bookkeeping tag (sonari#164); model users may."""
+    if is_internal_tag(tag.key, tag.value) and (user is None or user.username not in MODEL_USERNAMES):
+        raise ValueError(f"The tag {tag.key}:{tag.value} is written by the pass analysis and can't be changed.")
+
 
 async def _model_user_ids(session: AsyncSession) -> set:
     return set(await session.scalars(select(models.User.id).where(models.User.username.in_(MODEL_USERNAMES))))
@@ -357,7 +384,10 @@ class SoundEventAnnotationAPI(
         Writes a human link, which wins over the model's labels of its key (§8.8). A tag
         the event already has as a human link is refused. A tag the user rejected earlier
         has its rejection deleted instead, so the model's label of that tag shows again.
+        A species or type replaces the human label of that key the box had (sonari#164).
+        Pass bookkeeping tags are refused.
         """
+        check_user_may_change(tag, user)
         user_id = user.id if user else None
 
         # Load relationships needed for mark_as_edited_by_user after tag changes.
@@ -381,16 +411,21 @@ class SoundEventAnnotationAPI(
         ).all()
         model_ids = await _model_user_ids(session)
         rejections = [link.id for link in links if link.source_class == REJECTED]
-        if rejections and any(_is_model(link, model_ids) for link in links):
-            await session.execute(
-                delete(models.SoundEventAnnotationTag).where(models.SoundEventAnnotationTag.id.in_(rejections))
-            )
-            return obj
         if any(
             _is_human(link, model_ids) or (link.created_by_id == user_id and link.source_class is None)
             for link in links
         ):
             raise exceptions.DuplicateObjectError(f"Tag {tag} already exists in annotation {obj}.")
+        replaced = await self._drop_other_human_values(session, obj.id, tag, model_ids)
+        if replaced:
+            existing_tags = [t for t in existing_tags if (t.key, t.value) not in replaced]
+            obj = obj.model_copy(update=dict(tags=existing_tags))
+        if rejections and any(_is_model(link, model_ids) for link in links):
+            await session.execute(
+                delete(models.SoundEventAnnotationTag).where(models.SoundEventAnnotationTag.id.in_(rejections))
+            )
+            self._update_cache(obj)
+            return obj
         if rejections:
             await session.execute(
                 delete(models.SoundEventAnnotationTag).where(models.SoundEventAnnotationTag.id.in_(rejections))
@@ -409,6 +444,45 @@ class SoundEventAnnotationAPI(
         self._update_cache(obj)
         return obj
 
+    async def _drop_other_human_values(
+        self,
+        session: AsyncSession,
+        event_id: int,
+        tag: schemas.Tag,
+        model_ids: set,
+    ) -> set[tuple[str, str]]:
+        """Delete the event's human labels of ``tag``'s key with another value; returns them.
+
+        Only for keys a box holds one label of (species, type). Model labels and
+        rejections stay: the new human label hides the model's labels of its key anyway.
+        """
+        if tag.key not in SINGLE_VALUE_KEYS:
+            return set()
+        rows = (
+            await session.execute(
+                select(
+                    models.SoundEventAnnotationTag.id,
+                    models.SoundEventAnnotationTag.created_by_id,
+                    models.SoundEventAnnotationTag.source_class,
+                    models.Tag.key,
+                    models.Tag.value,
+                )
+                .join(models.Tag, models.Tag.id == models.SoundEventAnnotationTag.tag_id)
+                .where(
+                    models.SoundEventAnnotationTag.sound_event_annotation_id == event_id,
+                    models.Tag.key == tag.key,
+                    models.Tag.id != tag.id,
+                )
+            )
+        ).all()
+        human = [row for row in rows if _is_human(row, model_ids)]
+        if not human:
+            return set()
+        await session.execute(
+            delete(models.SoundEventAnnotationTag).where(models.SoundEventAnnotationTag.id.in_([r.id for r in human]))
+        )
+        return {(row.key, row.value) for row in human}
+
     async def remove_tag(
         self,
         session: AsyncSession,
@@ -422,8 +496,9 @@ class SoundEventAnnotationAPI(
         rejection hides them in every stage, also when a later revision writes them again.
         The user's own human links of the tag are deleted. ``pass:`` and ``pass_state:``
         labels never get a rejection (pass ids hold within one revision only); they and
-        tags with human links only are deleted as before.
+        tags with human links only are deleted as before. Pass bookkeeping tags are refused.
         """
+        check_user_may_change(tag, user)
         if obj.tags is None or obj.features is None:
             obj = await self.get(session, obj.id, include_tags=True, include_features=True)
 

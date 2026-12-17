@@ -5,6 +5,7 @@ from typing import Any, Dict, List
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload, selectinload
 
+from ..utils.tag_utils import exported_tags
 from sonari import models
 from sonari.filters.annotation_tasks import AnnotationTaskFilter
 from sonari.routes.dependencies import Session
@@ -98,7 +99,9 @@ async def extract_annotation_data(annotation: models.SoundEventAnnotation) -> Di
     filename = str(recording.path)
 
     # Extract sound event tags
-    sound_event_tags = [scientific_name(tag.value) if tag.key == "species" else tag.value for tag in annotation.tags]
+    sound_event_tags = [
+        scientific_name(tag.value) if tag.key == "species" else tag.value for tag in exported_tags(annotation.tags)
+    ]
     sound_event_tags_str = ", ".join(sound_event_tags)
 
     # Link confidence per stage (sonari#150), else the features of older rows.

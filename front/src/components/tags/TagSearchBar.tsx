@@ -7,6 +7,7 @@ import KeyboardKey from "@/components/KeyboardKey";
 import Tag from "@/components/tags/Tag";
 import TagScopeContext from "@/components/tags/TagScopeContext";
 import useTags from "@/hooks/api/useTags";
+import { isInternalTag } from "@/utils/passes";
 import {
   tagScopeLabel,
   useProjectTagScope,
@@ -207,7 +208,9 @@ export default forwardRef<HTMLInputElement, TagSearchBarProps>(
     }, [query]);
 
     // Filter out excluded tags
+    // Pass bookkeeping is ecohub's and can't be set by hand (sonari#164).
     const isExcluded = (tag: TagType) =>
+      isInternalTag(tag) ||
       excludeTags.some(excluded => excluded.key === tag.key && excluded.value === tag.value);
     const filteredTags = tags.items.filter((tag) => !isExcluded(tag));
     const shortcutTags = (shortcuts.data ?? []).filter((tag) => !isExcluded(tag));

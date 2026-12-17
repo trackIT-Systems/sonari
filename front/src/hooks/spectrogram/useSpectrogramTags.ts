@@ -118,9 +118,7 @@ export default function useSpectrogramTags({
         y: scaledY,
       };
 
-      const visibleTags = tagVisibility
-        ? filterTagsByVisibility(annotation.tags ?? [], tagVisibility)
-        : annotation.tags ?? [];
+      const visibleTags = filterTagsByVisibility(annotation.tags ?? [], tagVisibility);
 
       const group: TagElement[] =
         visibleTags.map((tag) => {
@@ -137,7 +135,7 @@ export default function useSpectrogramTags({
         annotation,
         active,
         disabled,
-        noPass: (tagVisibility?.passes ?? true) && isNoPass(annotation),
+        noPass: isNoPass(annotation),
       };
     });
   }, [

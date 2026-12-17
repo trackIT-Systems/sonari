@@ -27,7 +27,7 @@ describe("SoundEventTagStrip", () => {
     render(
       <SoundEventTagStrip
         soundEventAnnotations={events}
-        tagVisibility={{ species: true, passes: true, type: false }}
+        tagVisibility={{ species: true, type: false }}
       />,
     );
     expect(strip().querySelector('[title="species: Myotis (2)"]')).toBeTruthy();

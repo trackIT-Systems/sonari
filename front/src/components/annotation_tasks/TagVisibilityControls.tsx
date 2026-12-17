@@ -4,7 +4,6 @@ import type { TagVisibilityFilter } from "@/utils/passes";
 
 const FILTER_OPTIONS: { key: keyof TagVisibilityFilter; label: string }[] = [
   { key: "species", label: "Species" },
-  { key: "passes", label: "Passes" },
   { key: "type", label: "Type" },
 ];
 

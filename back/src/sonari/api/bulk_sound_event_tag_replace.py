@@ -11,7 +11,13 @@ from sqlalchemy import delete, exists, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sonari import models, schemas
-from sonari.api.sound_event_annotations import CONFIDENCE_FEATURE_NAMES, ML_CONFIDENCE_USERNAMES, NO_REJECTION_KEYS
+from sonari.api.sound_event_annotations import (
+    CONFIDENCE_FEATURE_NAMES,
+    ML_CONFIDENCE_USERNAMES,
+    NO_REJECTION_KEYS,
+    SINGLE_VALUE_KEYS,
+    is_internal_tag,
+)
 from sonari.cache import invalidate_species_counts
 from sonari.services import sound_event_history as history
 from sonari.services.label_resolution import HUMAN, MODEL_USERNAMES, REJECTED, scoped_effective_links
@@ -86,7 +92,9 @@ async def _shown_pairs(
     )
     if not params.effective_replace_all:
         query = query.where(shown.c.tag_id.in_(old_ids))
-    return [tuple(row) for row in (await session.execute(query)).all()]
+    # Pass bookkeeping isn't shown, so a replace of all labels leaves it (sonari#164).
+    query = query.add_columns(shown.c.tag_value)
+    return [tuple(row[:4]) for row in (await session.execute(query)).all() if not is_internal_tag(row[3], row[4])]
 
 
 async def _remove_shown(
@@ -215,7 +223,34 @@ async def _add_new_tag(
         await session.execute(delete(SeaTag).where(SeaTag.id.in_(batch)))
     if rows_to_insert:
         await session.execute(insert(SeaTag), rows_to_insert)
+    await _drop_other_human_values(session, params.new_tag_id, sorted(changed), model_ids)
     return changed
+
+
+async def _drop_other_human_values(
+    session: AsyncSession,
+    new_tag_id: int,
+    event_ids: Sequence[int],
+    model_ids: set[UUID],
+) -> None:
+    """Drop the human label a new species or type replaces on each box (sonari#164)."""
+    key = await session.scalar(select(models.Tag.key).where(models.Tag.id == new_tag_id))
+    if key not in SINGLE_VALUE_KEYS or not event_ids:
+        return
+    drop: list[int] = []
+    for batch in _in_batches(list(event_ids)):
+        rows = await session.execute(
+            select(SeaTag.id, SeaTag.created_by_id, SeaTag.source_class)
+            .join(models.Tag, models.Tag.id == SeaTag.tag_id)
+            .where(SeaTag.sound_event_annotation_id.in_(batch), models.Tag.key == key, SeaTag.tag_id != new_tag_id)
+        )
+        drop.extend(
+            row.id
+            for row in rows.all()
+            if row.source_class == HUMAN or (row.source_class is None and row.created_by_id not in model_ids)
+        )
+    for batch in _in_batches(drop):
+        await session.execute(delete(SeaTag).where(SeaTag.id.in_(batch)))
 
 
 async def _mark_seas_edited(

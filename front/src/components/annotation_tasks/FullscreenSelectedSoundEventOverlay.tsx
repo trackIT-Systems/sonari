@@ -151,16 +151,16 @@ export default function FullscreenSelectedSoundEventOverlay({
 
       {passContext == null && isNoPass(currentAnnotation) && (
         <p className="mb-1 text-xs text-stone-600 dark:text-stone-400">
-          No pass{passState != null && <> · {formatPassState(passState)}</>}
+          No pass{passState != null && passState !== "tracked" && <> · {formatPassState(passState)}</>}
         </p>
       )}
 
       {passContext != null && (
         <div className="mb-1 flex items-center justify-between gap-1 text-xs text-stone-600 dark:text-stone-400">
           <span className="min-w-0 truncate">
-            Pass {formatPassLabel(passContext.passTag)} · {passContext.index + 1}/
+            Pass {formatPassLabel(passContext.passTag)} · call {passContext.index + 1}/
             {passContext.total}
-            {passState != null && <> · {formatPassState(passState)}</>}
+            {passState != null && passState !== "tracked" && <> · {formatPassState(passState)}</>}
           </span>
           <div className="flex shrink-0 items-center gap-0.5">
             <Button

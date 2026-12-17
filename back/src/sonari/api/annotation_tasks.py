@@ -1520,6 +1520,11 @@ class AnnotationTaskAPI(
     ) -> schemas.AnnotationTaskBulkResult:
         """Replace sound event tags across many annotation tasks."""
         from sonari.api import tags as tags_api
+        from sonari.api.sound_event_annotations import check_user_may_change
+
+        for tag in (old_tag, new_tag):
+            if tag is not None and not is_replace_all_tag(tag):
+                check_user_may_change(tag, user)
 
         edit = edit or EditContext(user_id=user.id)
         if replace_group is not None:
@@ -1672,6 +1677,9 @@ class AnnotationTaskAPI(
 
         if is_replace_all_tag(tag):
             raise ValueError("Deleting sound events requires a specific tag.")
+        from sonari.api.sound_event_annotations import check_user_may_change
+
+        check_user_may_change(tag)
 
         tag_obj = await tags_api.get(session, (tag.key, tag.value))
 

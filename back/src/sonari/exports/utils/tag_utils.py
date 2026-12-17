@@ -1,5 +1,12 @@
 """Tag processing utilities for exports."""
 
+from sonari.api.sound_event_annotations import is_internal_tag
+
+
+def exported_tags(annotation_tags) -> list:
+    """Return the tags exports show: all but the pass bookkeeping only ecohub uses (sonari#164)."""
+    return [tag for tag in annotation_tags if not is_internal_tag(tag.key, tag.value)]
+
 
 def extract_tag_values_from_selected(selected_tags: list[str]) -> list[str]:
     """Extract tag values from selected tags that may be in 'key:value' format.
@@ -44,6 +51,7 @@ def find_matching_tag_values_on_annotation(annotation_tags, selected_tags: list[
     When ``selected_tags`` is empty or None, returns all tag values on the annotation.
     Otherwise matches on ``key:value`` or on value alone (legacy behaviour).
     """
+    annotation_tags = exported_tags(annotation_tags)
     if not selected_tags:
         return [tag.value for tag in annotation_tags]
 
@@ -62,4 +70,4 @@ def find_matching_tag_values_on_annotation(annotation_tags, selected_tags: list[
 
 def extract_tag_set(annotation_tags) -> set[str]:
     """Extract tag set from annotation tags."""
-    return {tag.value for tag in annotation_tags}
+    return {tag.value for tag in exported_tags(annotation_tags)}
