@@ -63,12 +63,13 @@ describe("pass tags", () => {
       tag("pass", "p1"),
       tag("pass_state", "tracked"),
       tag("pass_state", "buzz_unassigned"),
+      tag("type", "feeding-buzz"),
     ];
-    expect(tags.map(isInternalTag)).toEqual([false, true, true, false]);
-    expect(filterTagsByVisibility(tags).map((t) => t.value)).toEqual(["Ppip", "buzz_unassigned"]);
+    expect(tags.map(isInternalTag)).toEqual([false, true, true, true, false]);
+    expect(filterTagsByVisibility(tags).map((t) => t.value)).toEqual(["Ppip", "feeding-buzz"]);
     expect(
       filterTagsByVisibility(tags, { species: false, type: true }).map((t) => t.value),
-    ).toEqual(["buzz_unassigned"]);
+    ).toEqual(["feeding-buzz"]);
   });
 
   it("names passes by number", () => {

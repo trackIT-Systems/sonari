@@ -16,6 +16,7 @@ from sonari.api.common import BaseAPI
 from sonari.filters.base import Filter
 from sonari.services.confidence import link_confidence
 from sonari.services.label_resolution import scoped_effective_links
+from sonari.services.pass_tags import shown_tag_condition
 from sonari.services.sound_event_history import EditContext
 from sonari.api.bulk_sound_event_tag_replace import (
     BulkSoundEventTagReplaceParams,
@@ -1076,6 +1077,8 @@ class AnnotationTaskAPI(
                     models.SoundEventAnnotation.id == links.sound_event_annotation_id,
                 )
                 .join(models.Tag, links.tag_id == models.Tag.id)
+                # Pass bookkeeping isn't shown (sonari#164).
+                .where(shown_tag_condition())
             )
             return query
 
@@ -1487,6 +1490,7 @@ class AnnotationTaskAPI(
                     == models.SoundEventAnnotation.id,
                 )
                 .join(models.Tag, links.tag_id == models.Tag.id)
+                .where(shown_tag_condition())
                 .group_by(models.Tag.key, models.Tag.value)
             )
             return query

@@ -94,13 +94,13 @@ async def test_feeding_buzz_and_social_call_stay_ordinary_labels(
     auth_client: AsyncClient, db_session: AsyncSession, test_annotation_task
 ):
     event_id = await _event(auth_client, test_annotation_task, await _tag(db_session, "species"))
-    buzz = await _tag(db_session, "pass_state", "buzz")
+    buzz = await _tag(db_session, "type", "feeding-buzz")
     params = {"sound_event_annotation_id": event_id, "key": buzz.key, "value": buzz.value}
 
     assert (await auth_client.post(TAGS, params=params)).status_code == 200
-    assert ("pass_state", "buzz") in await _raw_tags(db_session, event_id)
+    assert ("type", "feeding-buzz") in await _raw_tags(db_session, event_id)
     assert (await auth_client.delete(TAGS, params=params)).status_code == 200
-    assert ("pass_state", "buzz") not in await _raw_tags(db_session, event_id)
+    assert ("type", "feeding-buzz") not in await _raw_tags(db_session, event_id)
 
 
 @pytest.mark.asyncio
@@ -181,8 +181,8 @@ def test_exports_leave_out_pass_bookkeeping():
         SimpleNamespace(key="pass_state", value="tracked"),
         SimpleNamespace(key="pass_state", value="buzz"),
     ]
-    assert [(t.key, t.value) for t in exported_tags(tags)] == [("species", "Ppip"), ("pass_state", "buzz")]
-    assert is_internal_tag("pass", "anything") and not is_internal_tag("pass_state", "social_unassigned")
+    assert [(t.key, t.value) for t in exported_tags(tags)] == [("species", "Ppip")]
+    assert is_internal_tag("pass", "anything") and is_internal_tag("pass_state", "social_unassigned")
 
 
 @pytest.mark.asyncio
@@ -190,20 +190,18 @@ async def test_tag_lists_leave_out_pass_bookkeeping(auth_client: AsyncClient, db
     marker = uuid.uuid4().hex[:6]
     await _tag(db_session, "pass", f"p{marker}")
     await _tag(db_session, "pass_state", "tracked")
-    buzz = await _tag(db_session, "pass_state", "buzz")
+    await _tag(db_session, "pass_state", "buzz_unassigned")
 
     listed = await auth_client.get("/api/v1/tags/", params={"limit": 1000})
     assert listed.status_code == 200, listed.text
     pairs = {(t["key"], t["value"]) for t in listed.json()["items"]}
-    assert ("pass_state", "buzz") in pairs or listed.json()["total"] > 1000
-    assert not any(key == "pass" for key, _ in pairs)
-    assert ("pass_state", "tracked") not in pairs
+    assert not any(key in ("pass", "pass_state") for key, _ in pairs)
 
     managed = await auth_client.get("/api/v1/tags/manage/", params={"search": marker})
     assert managed.status_code == 200, managed.text
     assert managed.json()["items"] == []
-    managed = await auth_client.get("/api/v1/tags/manage/", params={"search": buzz.value, "limit": 100})
-    assert any(t["key"] == "pass_state" for t in managed.json()["items"])
+    managed = await auth_client.get("/api/v1/tags/manage/", params={"search": "buzz_unassigned", "limit": 100})
+    assert not any(t["key"] == "pass_state" for t in managed.json()["items"])
 
 
 @pytest.mark.asyncio

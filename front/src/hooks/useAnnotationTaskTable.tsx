@@ -12,6 +12,7 @@ import TableCell from "@/components/tables/TableCell";
 import Checkbox from "@/components/tables/TableCheckbox";
 import StatusBadge from "@/components/StatusBadge";
 import TagComponent, { TagCount, getTagKey } from "@/components/tags/Tag";
+import { withoutInternalTags } from "@/utils/passes";
 import Tooltip from "@/components/Tooltip";
 import Link from "next/link";
 import { CloseIcon, NoteIcon } from "@/components/icons";
@@ -356,10 +357,11 @@ export default function useAnnotationTaskTable({
         size: 34,
         meta: { width: "34%", minWidth: "16rem" },
         accessorFn: (row) => {
-          const tags =
+          const tags = withoutInternalTags(
             row.sound_event_tags?.length
               ? row.sound_event_tags
-              : (row.sound_event_annotations || []).flatMap((event) => event.tags || []);
+              : (row.sound_event_annotations || []).flatMap((event) => event.tags || []),
+          );
           const tagCounts = new Map<string, TagCount>();
 
           tags.forEach((tag) => {

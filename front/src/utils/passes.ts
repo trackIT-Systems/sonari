@@ -65,13 +65,10 @@ export function isPassTag(tag: Tag): boolean {
 
 /**
  * Whether a tag is pass bookkeeping that only ecohub writes and users never see (sonari#164):
- * the pass id and the state of a tracked call. Feeding buzz and social call are labels.
+ * the pass id and the pass state. Feeding buzz and social call show as `type` labels.
  */
 export function isInternalTag(tag: { key: string; value: string }): boolean {
-  return (
-    tag.key === PASS_TAG_KEY ||
-    (tag.key === PASS_STATE_TAG_KEY && tag.value === "tracked")
-  );
+  return tag.key === PASS_TAG_KEY || tag.key === PASS_STATE_TAG_KEY;
 }
 
 /** The tags users see: without pass bookkeeping. */
