@@ -10,7 +10,7 @@ from uuid import UUID
 
 import sqlalchemy.orm as orm
 from soundevent import data
-from sqlalchemy import Computed, ForeignKey, UniqueConstraint
+from sqlalchemy import CheckConstraint, Computed, ForeignKey, String, UniqueConstraint
 
 from sonari.models.base import Base
 from sonari.models.tag import Tag
@@ -70,7 +70,10 @@ class AnnotationTask(Base):
     """
 
     __tablename__ = "annotation_task"
-    __table_args__ = (UniqueConstraint("annotation_project_id", "recording_id", "start_time", "end_time"),)
+    __table_args__ = (
+        UniqueConstraint("annotation_project_id", "recording_id", "start_time", "end_time"),
+        CheckConstraint("stage IN ('detector', 'species_list', 'passes')", name="stage"),
+    )
     # Read the generated duration back after inserts and updates instead of expiring it.
     __mapper_args__ = {"eager_defaults": True}
 
@@ -92,6 +95,9 @@ class AnnotationTask(Base):
         init=False,
         repr=False,
     )
+    #: The model stage this task shows, set by a reset to a step of its history; NULL
+    #: shows the project's default stage.
+    stage: orm.Mapped[Optional[str]] = orm.mapped_column(String(16), default=None, kw_only=True)
 
     # Relationships
     annotation_project: orm.Mapped["AnnotationProject"] = orm.relationship(

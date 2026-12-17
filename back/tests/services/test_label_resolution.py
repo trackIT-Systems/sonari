@@ -470,3 +470,42 @@ async def test_the_project_has_stages_once_an_event_carries_staged_labels(auth_c
     invalidate_cache(key)
     assert await has_stages()
     invalidate_cache(key)
+
+
+@pytest.mark.asyncio
+async def test_a_task_shows_its_own_stage(auth_client: AsyncClient, db_session: AsyncSession, scene: Scene):
+    """A task reset to a model step of its history shows that stage, not the project's."""
+    task = await db_session.get(models.AnnotationTask, scene.task.id)
+    task.stage = "detector"
+    await db_session.commit()
+
+    events = await _task_events(auth_client, scene.task.id, None)
+    for name, event_id in _by_name(scene).items():
+        assert scene.names([tag["value"] for tag in events[event_id]["tags"]]) == EXPECTED["detector"][name], name
+
+    sub = effective_links_subquery()
+    values = await db_session.scalars(
+        select(models.Tag.value).join(sub, sub.c.tag_id == models.Tag.id).where(sub.c.sound_event_annotation_id == scene.three)
+    )
+    assert scene.names(list(values)) == EXPECTED["detector"]["three"]
+
+    async def task_ids(value: str) -> list[int]:
+        response = await auth_client.get(
+            "/api/v1/annotation_tasks/",
+            params={
+                "annotation_project__eq": scene.task.annotation_project_id,
+                "sound_event_annotation_tag__keys": "species",
+                "sound_event_annotation_tag__values": value,
+                "limit": -1,
+            },
+        )
+        assert response.status_code == 200, response.text
+        return [item["id"] for item in response.json()["items"]]
+
+    # The task list reads each task's stage: C only shows in the passes stage.
+    assert await task_ids(scene.tags["C"].value) == []
+    assert await task_ids(scene.tags["A"].value) == [scene.task.id]
+
+    # An explicit stage still wins.
+    events = await _task_events(auth_client, scene.task.id, "passes")
+    assert scene.names([tag["value"] for tag in events[scene.three]["tags"]]) == EXPECTED["passes"]["three"]

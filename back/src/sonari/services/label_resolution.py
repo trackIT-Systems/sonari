@@ -188,6 +188,11 @@ def _is_human(link) -> ColumnElement[bool]:
     return or_(link.source_class == HUMAN, and_(link.source_class.is_(None), ~_by_model(link)))
 
 
+def _task_stage(task, project) -> ColumnElement[str]:
+    """The stage a task shows: its own after a reset to a history step, else the project's."""
+    return func.coalesce(task.stage, project.default_stage)
+
+
 def _stage_order(stage) -> ColumnElement[int]:
     return case(*[(stage == s, i) for i, s in enumerate(_ORDER)], else_=None)
 
@@ -252,7 +257,7 @@ def effective_links_subquery(stage: Optional[str] = None):
             .join(task, task.id == event.annotation_task_id)
             .join(project, project.id == task.annotation_project_id)
         )
-        stage_expr = project.default_stage
+        stage_expr = _task_stage(task, project)
         stage_order = _stage_order(stage_expr)
     else:
         stage_expr = literal(stage)
@@ -337,7 +342,7 @@ def scoped_effective_links(
         query = query.join(task, task.id == event.annotation_task_id).join(
             project, project.id == task.annotation_project_id
         )
-        stage_expr = project.default_stage
+        stage_expr = _task_stage(task, project)
         stage_order = _stage_order(stage_expr)
     else:
         stage_expr = literal(stage)
@@ -451,18 +456,25 @@ async def default_stage(
     task_id: Optional[int] = None,
     event_id: Optional[int] = None,
 ) -> Optional[str]:
-    """``stage``, else the default stage of the project (of the task or event).
+    """``stage``, else the stage of the task (or event's task), else the project's default.
 
-    None when nothing names a project: the SQL then reads each event's project.
+    None when nothing names a project, or for a project whose tasks show different stages:
+    the SQL then reads each event's task and project.
     """
     if stage is not None:
         return stage
-    query = select(models.AnnotationProject.default_stage)
     if project_id is not None:
-        query = query.where(models.AnnotationProject.id == project_id)
+        own = select(models.AnnotationTask.id).where(
+            models.AnnotationTask.annotation_project_id == project_id, models.AnnotationTask.stage.is_not(None)
+        )
+        if (await session.execute(own.limit(1))).first() is not None:
+            return None
+        query = select(models.AnnotationProject.default_stage).where(models.AnnotationProject.id == project_id)
     elif task_id is not None or event_id is not None:
-        query = query.join(
-            models.AnnotationTask, models.AnnotationTask.annotation_project_id == models.AnnotationProject.id
+        query = (
+            select(func.coalesce(models.AnnotationTask.stage, models.AnnotationProject.default_stage))
+            .select_from(models.AnnotationProject)
+            .join(models.AnnotationTask, models.AnnotationTask.annotation_project_id == models.AnnotationProject.id)
         )
         if task_id is not None:
             query = query.where(models.AnnotationTask.id == task_id)

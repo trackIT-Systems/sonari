@@ -6,6 +6,7 @@ from pydantic import BaseModel, model_validator
 from soundevent.data import AnnotationState
 
 from sonari.schemas.base import BaseSchema
+from sonari.schemas.annotation_projects import Stage
 from sonari.schemas.features import Feature
 from sonari.schemas.tags import Tag, TagCreate
 from sonari.schemas.users import SimpleUser
@@ -121,6 +122,9 @@ class AnnotationTask(BaseSchema):
 
     end_time: float
     """The end time of the audio segment in seconds."""
+
+    stage: Optional[Stage] = None
+    """The model stage the task shows; None shows the project's default stage."""
 
     annotation_project: Optional["AnnotationProject"] = None
     """The annotation project this task belongs to"""

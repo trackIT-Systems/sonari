@@ -1,4 +1,3 @@
-import AnnotationProjectDefaultStage from "./AnnotationProjectDefaultStage";
 import AnnotationProjectProgress from "./AnnotationProjectProgress";
 import AnnotationProjectSpeciesChart from "./AnnotationProjectSpeciesChart";
 import AnnotationProjectTagScope from "./AnnotationProjectTagScope";
@@ -15,7 +14,6 @@ export default function AnnotationProjectDetail({
       <AnnotationProjectProgress annotationProject={annotationProject} />
       <AnnotationProjectSpeciesChart annotationProject={annotationProject} />
       <AnnotationProjectTagScope annotationProject={annotationProject} />
-      <AnnotationProjectDefaultStage annotationProject={annotationProject} />
     </div>
   );
 }

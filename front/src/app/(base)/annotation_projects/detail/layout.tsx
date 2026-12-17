@@ -5,7 +5,6 @@ import { toast } from "react-hot-toast";
 
 import Loading from "@/app/loading";
 import ProjectHeader from "@/components/annotation_projects/AnnotationProjectHeader";
-import { StageProvider } from "@/components/stages/StageContext";
 import TagScopeContext from "@/components/tags/TagScopeContext";
 import useAnnotationProject from "@/hooks/api/useAnnotationProject";
 
@@ -54,7 +53,6 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <AnnotationProjectContext.Provider value={project.data}>
       <TagScopeContext.Provider value={project.data.id}>
-      <StageProvider annotationProject={project.data}>
       <div className="flex min-h-0 min-w-0 flex-col h-screen">
         <div className="flex-none">
           <ProjectHeader annotationProject={project.data} />
@@ -63,7 +61,6 @@ export default function Layout({ children }: { children: ReactNode }) {
           {children}
         </div>
       </div>
-      </StageProvider>
       </TagScopeContext.Provider>
     </AnnotationProjectContext.Provider>
   );
