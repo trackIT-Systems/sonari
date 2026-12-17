@@ -1,4 +1,4 @@
-"""Pass bookkeeping tags stay ecohub's; a box holds one species and one type (sonari#164)."""
+"""Pass bookkeeping tags stay ecohub's and don't show (sonari#164)."""
 
 import datetime
 import uuid
@@ -67,42 +67,6 @@ def _of_key(tags: set[tuple[str, str]], key: str) -> set[str]:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("key", ["species", "type"])
-async def test_a_second_label_of_a_key_replaces_the_first(
-    auth_client: AsyncClient, db_session: AsyncSession, test_annotation_task, key: str
-):
-    first, second, note_a, note_b = (
-        await _tag(db_session, key),
-        await _tag(db_session, key),
-        await _tag(db_session, "note"),
-        await _tag(db_session, "note"),
-    )
-    event_id = await _event(auth_client, test_annotation_task, first, note_a)
-
-    for tag in (second, note_b):
-        response = await auth_client.post(
-            TAGS, params={"sound_event_annotation_id": event_id, "key": tag.key, "value": tag.value}
-        )
-        assert response.status_code == 200, response.text
-
-    tags = await _raw_tags(db_session, event_id)
-    assert _of_key(tags, key) == {second.value}
-    # Other keys may hold several labels.
-    assert _of_key(tags, "note") == {note_a.value, note_b.value}
-    shown = {(t["key"], t["value"]) for t in response.json()["tags"]}
-    assert (key, first.value) not in shown
-
-
-@pytest.mark.asyncio
-async def test_a_box_created_with_two_species_keeps_the_last(
-    auth_client: AsyncClient, db_session: AsyncSession, test_annotation_task
-):
-    first, second = await _tag(db_session, "species"), await _tag(db_session, "species")
-    event_id = await _event(auth_client, test_annotation_task, first, second)
-    assert _of_key(await _raw_tags(db_session, event_id), "species") == {second.value}
-
-
-@pytest.mark.asyncio
 async def test_people_cannot_change_pass_bookkeeping(
     auth_client: AsyncClient, db_session: AsyncSession, test_annotation_task
 ):
@@ -140,7 +104,7 @@ async def test_feeding_buzz_and_social_call_stay_ordinary_labels(
 
 
 @pytest.mark.asyncio
-async def test_bulk_add_replaces_the_species_and_leaves_passes(
+async def test_bulk_add_and_replace_all_leave_passes(
     auth_client: AsyncClient, db_session: AsyncSession, test_annotation_task, test_annotation_project
 ):
     old, new = await _tag(db_session, "species"), await _tag(db_session, "species")
@@ -155,7 +119,7 @@ async def test_bulk_add_replaces_the_species_and_leaves_passes(
     )
     assert response.status_code == 200, response.text
     tags = await _raw_tags(db_session, event_id)
-    assert _of_key(tags, "species") == {new.value}
+    assert _of_key(tags, "species") == {old.value, new.value}
     assert ("pass", "p1") in tags
 
     # Replacing all labels keeps the pass bookkeeping too.
@@ -266,10 +230,10 @@ async def test_tag_count_filters_leave_out_pass_bookkeeping(
 
 
 @pytest.mark.asyncio
-async def test_boxes_of_older_projects_with_several_species_keep_working(
+async def test_a_sound_event_may_hold_several_species(
     auth_client: AsyncClient, db_session: AsyncSession, test_annotation_task, test_annotation_project
 ):
-    """Projects from before sonari#164 may have boxes with several species."""
+    """Birdedge time intervals, and boxes of older projects, carry several species."""
     a, b, c = [await _tag(db_session, "species") for _ in range(3)]
     event_id = await _event(auth_client, test_annotation_task)
     admin = (await db_session.execute(select(models.User).where(models.User.username == "admin"))).scalar_one()
@@ -317,19 +281,10 @@ async def test_boxes_of_older_projects_with_several_species_keep_working(
     assert response.status_code == 200, response.text
     assert _of_key(await _raw_tags(db_session, event_id), "species") == {b.value}
 
-    # Adding a species by hand collapses the box to that one.
+    # Adding a species keeps the others.
     d = await _tag(db_session, "species")
-    await db_session.execute(
-        insert(SeaTag).values(
-            sound_event_annotation_id=event_id,
-            tag_id=a.id,
-            created_by_id=admin.id,
-            created_on=datetime.datetime.now(datetime.timezone.utc),
-        )
-    )
-    await db_session.commit()
     response = await auth_client.post(
         TAGS, params={"sound_event_annotation_id": event_id, "key": "species", "value": d.value}
     )
     assert response.status_code == 200, response.text
-    assert _of_key(await _raw_tags(db_session, event_id), "species") == {d.value}
+    assert _of_key(await _raw_tags(db_session, event_id), "species") == {b.value, d.value}

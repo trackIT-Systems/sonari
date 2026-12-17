@@ -890,12 +890,7 @@ async def test_tag_count_bounds_match_a_full_count(
         description="filter test",
     )
     await db_session.commit()
-    # A key a box may hold several labels of (species and type hold one, sonari#164).
-    a, b, c = [
-        await api.tags.create(db_session, key="note", value=f"{name}_{uuid.uuid4().hex[:8]}", created_by=user)
-        for name in "abc"
-    ]
-    await db_session.commit()
+    a, b, c = [await _create_species_tag(db_session, user, name) for name in "abc"]
 
     # Tag sets per task; "A x3" puts A on three events (one distinct tag)
     layouts = {
