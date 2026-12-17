@@ -487,6 +487,8 @@ export default function Page() {
           undo: annotationHistory.undo,
           redo: annotationHistory.redo,
           runBatch: annotationHistory.runBatch,
+          // Without it the edit history offers no "Reset to this point".
+          wrapRestoreTask: annotationHistory.wrapRestoreTask,
         }}
         sourceAnnotationHistory={{
           canUndo: sourceAnnotationHistory.canUndo,
