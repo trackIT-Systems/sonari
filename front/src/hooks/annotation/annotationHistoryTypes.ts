@@ -1,3 +1,4 @@
+import type { RestorePoint } from "@/api/annotation_tasks";
 import type { Geometry, SoundEventAnnotation, Tag } from "@/types";
 
 export type SoundEventToken = string;
@@ -8,8 +9,8 @@ export type HistoryPatch =
   | { type: "updateGeometry"; token: SoundEventToken; from: Geometry; to: Geometry }
   | { type: "addSoundEventTag"; token: SoundEventToken; tag: Tag }
   | { type: "removeSoundEventTag"; token: SoundEventToken; tag: Tag }
-  | { type: "resetToModel"; token: SoundEventToken }
-  | { type: "undoResetToModel"; token: SoundEventToken }
+  /** The whole task went to `to`; undo goes back to `back`. */
+  | { type: "restoreTask"; to: RestorePoint; back: RestorePoint }
   | { type: "addTaskTag"; tag: Tag }
   | { type: "removeTaskTag"; tag: Tag };
 

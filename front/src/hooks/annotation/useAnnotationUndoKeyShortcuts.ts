@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useKeyPressEvent } from "react-use";
 
 import type { HistoryReplayEvent } from "@/hooks/annotation/annotationHistoryTypes";
+import type { RestorePoint } from "@/api/annotation_tasks";
 
 export type AnnotationHistoryControls = {
   canUndo: boolean;
@@ -11,8 +12,8 @@ export type AnnotationHistoryControls = {
   undo: () => Promise<HistoryReplayEvent[]>;
   redo: () => Promise<HistoryReplayEvent[]>;
   runBatch: <T>(label: string, fn: () => Promise<T>) => Promise<T>;
-  /** Forget the undo steps, e.g. after the task was reset to a point of its history. */
-  clear?: () => void;
+  /** Put the whole task back to a step of its history, as an undo step (`back` is the way back). */
+  wrapRestoreTask?: (to: RestorePoint, back: RestorePoint) => Promise<unknown>;
 };
 
 export default function useAnnotationUndoKeyShortcuts({

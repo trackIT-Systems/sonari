@@ -3,6 +3,7 @@ import type {
   HistoryReplayEvent,
   SoundEventToken,
 } from "@/hooks/annotation/annotationHistoryTypes";
+import type { RestorePoint } from "@/api/annotation_tasks";
 import type { Geometry, SoundEventAnnotation, Tag } from "@/types";
 
 export type HistoryExecutor = {
@@ -25,8 +26,7 @@ export type HistoryExecutor = {
     soundEventAnnotation: SoundEventAnnotation;
     tag: Tag;
   }) => Promise<SoundEventAnnotation>;
-  resetToModel: (annotation: SoundEventAnnotation) => Promise<SoundEventAnnotation>;
-  undoResetToModel: (annotation: SoundEventAnnotation) => Promise<SoundEventAnnotation>;
+  restoreTask: (point: RestorePoint) => Promise<unknown>;
   addTaskTag: (tag: Tag) => Promise<unknown>;
   removeTaskTag: (tag: Tag) => Promise<unknown>;
   getServerId: (token: SoundEventToken) => number | undefined;
@@ -107,12 +107,8 @@ export async function applyHistoryPatch(
       executor.setServerId(patch.token, updated.id, updated);
       return undefined;
     }
-    case "resetToModel":
-    case "undoResetToModel": {
-      const annotation = soundEventForToken(executor, patch.token);
-      const run = patch.type === "resetToModel" ? executor.resetToModel : executor.undoResetToModel;
-      const updated = await run(annotation);
-      executor.setServerId(patch.token, updated.id, updated);
+    case "restoreTask": {
+      await executor.restoreTask(patch.to);
       return undefined;
     }
     case "addTaskTag": {

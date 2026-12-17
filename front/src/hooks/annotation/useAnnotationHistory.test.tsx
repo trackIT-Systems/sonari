@@ -51,8 +51,7 @@ function createMutations(
     removeTagFromSoundEventAnnotation: vi.fn(
       async ({ soundEventAnnotation }) => soundEventAnnotation,
     ),
-    resetSoundEventAnnotation: vi.fn(async (annotation) => annotation),
-    undoResetSoundEventAnnotation: vi.fn(async (annotation) => annotation),
+    restoreTask: vi.fn(async () => undefined),
     addTaskTag: vi.fn(async () => undefined),
     removeTaskTag: vi.fn(async () => undefined),
     ...overrides,
@@ -60,23 +59,31 @@ function createMutations(
 }
 
 describe("useAnnotationHistory", () => {
-  it("undoes a reset to model label and redoes it", async () => {
+  it("undoes a reset to a point of the history and redoes it; earlier steps go", async () => {
     const mutations = createMutations();
     const { result } = renderHook(() =>
       useAnnotationHistory({ taskId: 1, soundEventAnnotations: [sampleSea(3)], mutations }),
     );
     await act(async () => {
-      await result.current.wrapResetSoundEventAnnotation(sampleSea(3));
+      await result.current.wrapAddSoundEventAnnotation({ geometry, tags: [] });
     });
-    expect(result.current.undoLabel).toBe("Reset to model label");
+    const to = { edit_id: null, stage: "detector" };
+    const back = { edit_id: "e1", stage: "passes" };
+    await act(async () => {
+      await result.current.wrapRestoreTask(to, back);
+    });
+    expect(result.current.undoLabel).toBe("Reset to this point");
     await act(async () => {
       await result.current.undo();
     });
-    expect(mutations.undoResetSoundEventAnnotation).toHaveBeenCalledTimes(1);
+    expect(mutations.restoreTask).toHaveBeenLastCalledWith(back);
+    // The edit before the reset no longer applies: nothing left to undo.
+    expect(result.current.canUndo).toBe(false);
     await act(async () => {
       await result.current.redo();
     });
-    expect(mutations.resetSoundEventAnnotation).toHaveBeenCalledTimes(2);
+    expect(mutations.restoreTask).toHaveBeenLastCalledWith(to);
+    expect(mutations.restoreTask).toHaveBeenCalledTimes(3);
   });
 
   it("records create and undoes with delete", async () => {

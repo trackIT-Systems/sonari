@@ -12,10 +12,8 @@ export function patchLabel(patch: HistoryPatch): string {
       return "Add tag";
     case "removeSoundEventTag":
       return "Remove tag";
-    case "resetToModel":
-      return "Reset to model label";
-    case "undoResetToModel":
-      return "Undo reset to model label";
+    case "restoreTask":
+      return "Reset to this point";
     case "addTaskTag":
       return "Add task tag";
     case "removeTaskTag":
@@ -37,10 +35,8 @@ export function invertPatch(patch: HistoryPatch): HistoryPatch {
       return { type: "removeSoundEventTag", token: patch.token, tag: patch.tag };
     case "removeSoundEventTag":
       return { type: "addSoundEventTag", token: patch.token, tag: patch.tag };
-    case "resetToModel":
-      return { type: "undoResetToModel", token: patch.token };
-    case "undoResetToModel":
-      return { type: "resetToModel", token: patch.token };
+    case "restoreTask":
+      return { type: "restoreTask", to: patch.back, back: patch.to };
     case "addTaskTag":
       return { type: "removeTaskTag", tag: patch.tag };
     case "removeTaskTag":

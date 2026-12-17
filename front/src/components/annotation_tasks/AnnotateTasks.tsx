@@ -1191,7 +1191,7 @@ export default function AnnotateTasks({
             <AnnotationTaskHistory
               annotationTask={annotationTask}
               onPreviewChange={setTimelinePreview}
-              onRestored={activeHistory?.clear}
+              onRestore={annotationHistory?.wrapRestoreTask}
               onSelectSoundEventAnnotation={(id) => {
                 const annotation = annotationTask.sound_event_annotations?.find((sea) => sea.id === id);
                 if (annotation != null) handleSelectSoundEventAnnotation(annotation);

@@ -17,6 +17,7 @@ import type {
   SoundEventToken,
 } from "@/hooks/annotation/annotationHistoryTypes";
 import { MAX_UNDO_STACK } from "@/hooks/annotation/annotationHistoryTypes";
+import type { RestorePoint } from "@/api/annotation_tasks";
 import type { Geometry, SoundEventAnnotation, Tag } from "@/types";
 import { withEditSession } from "@/utils/editSession";
 
@@ -44,12 +45,7 @@ export type AnnotationHistoryMutations = {
     soundEventAnnotation: SoundEventAnnotation;
     tag: Tag;
   }) => Promise<SoundEventAnnotation>;
-  resetSoundEventAnnotation: (
-    annotation: SoundEventAnnotation,
-  ) => Promise<SoundEventAnnotation>;
-  undoResetSoundEventAnnotation: (
-    annotation: SoundEventAnnotation,
-  ) => Promise<SoundEventAnnotation>;
+  restoreTask: (point: RestorePoint) => Promise<unknown>;
   addTaskTag: (tag: Tag) => Promise<unknown>;
   removeTaskTag: (tag: Tag) => Promise<unknown>;
 };
@@ -191,8 +187,7 @@ export default function useAnnotationHistory({
       updateSoundEvent: m.updateSoundEventAnnotation,
       addSoundEventTag: m.addTagToSoundEventAnnotation,
       removeSoundEventTag: m.removeTagFromSoundEventAnnotation,
-      resetToModel: m.resetSoundEventAnnotation,
-      undoResetToModel: m.undoResetSoundEventAnnotation,
+      restoreTask: m.restoreTask,
       addTaskTag: m.addTaskTag,
       removeTaskTag: m.removeTaskTag,
       getServerId,
@@ -325,16 +320,22 @@ export default function useAnnotationHistory({
     [ensureTokenForSoundEvent, recordPatch, setServerId],
   );
 
-  const wrapResetSoundEventAnnotation = useCallback(
-    async (annotation: SoundEventAnnotation) => {
-      const token = ensureTokenForSoundEvent(annotation);
-      const result =
-        await mutationsRef.current.resetSoundEventAnnotation(annotation);
-      setServerId(token, result.id, result);
-      recordPatch({ type: "resetToModel", token });
+  /**
+   * Put the whole task back to a step of its history. Undo steps recorded before no
+   * longer apply to the task, so they go; the reset itself can be undone.
+   */
+  const wrapRestoreTask = useCallback(
+    async (to: RestorePoint, back: RestorePoint) => {
+      const result = await mutationsRef.current.restoreTask(to);
+      resetHistory();
+      pushCommand({
+        id: createToken(),
+        label: patchLabel({ type: "restoreTask", to, back }),
+        patches: [{ type: "restoreTask", to, back }],
+      });
       return result;
     },
-    [ensureTokenForSoundEvent, recordPatch, setServerId],
+    [pushCommand, resetHistory],
   );
 
   const wrapAddTaskTag = useCallback(
@@ -368,14 +369,13 @@ export default function useAnnotationHistory({
       redoLabel,
       undo,
       redo,
-      clear: resetHistory,
       runBatch,
       wrapAddSoundEventAnnotation,
       wrapRemoveSoundEventAnnotation,
       wrapUpdateSoundEventAnnotation,
       wrapAddTagToSoundEventAnnotation,
       wrapRemoveTagFromSoundEventAnnotation,
-      wrapResetSoundEventAnnotation,
+      wrapRestoreTask,
       wrapAddTaskTag,
       wrapRemoveTaskTag,
     }),
@@ -386,14 +386,13 @@ export default function useAnnotationHistory({
       redoLabel,
       undo,
       redo,
-      resetHistory,
       runBatch,
       wrapAddSoundEventAnnotation,
       wrapRemoveSoundEventAnnotation,
       wrapUpdateSoundEventAnnotation,
       wrapAddTagToSoundEventAnnotation,
       wrapRemoveTagFromSoundEventAnnotation,
-      wrapResetSoundEventAnnotation,
+      wrapRestoreTask,
       wrapAddTaskTag,
       wrapRemoveTaskTag,
     ],

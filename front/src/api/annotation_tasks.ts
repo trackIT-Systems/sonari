@@ -410,6 +410,13 @@ export const AnnotationTaskRestoreResultSchema = z.object({
 
 export type AnnotationTaskRestoreResult = z.infer<typeof AnnotationTaskRestoreResultSchema>;
 
+/** A step of a task's history: after an edit session (null: the import), with the stage to show. */
+export type RestorePoint = {
+  edit_id: string | null;
+  /** The stage the task shows afterwards; null keeps the current one. */
+  stage: string | null;
+};
+
 export type SoundEventVersion = z.infer<typeof SoundEventVersionSchema>;
 export type SoundEventLiveState = z.infer<typeof SoundEventLiveStateSchema>;
 export type SoundEventTaskHistory = z.infer<typeof SoundEventTaskHistorySchema>;
@@ -872,7 +879,7 @@ export function registerAnnotationTasksAPI(
    */
   async function restore(
     annotationTaskId: number,
-    step: { edit_id?: string | null; stage?: string | null },
+    step: RestorePoint,
   ): Promise<AnnotationTaskRestoreResult> {
     const response = await instance.post(endpoints.restore, step, {
       params: { annotation_task_id: annotationTaskId },

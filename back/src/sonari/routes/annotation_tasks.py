@@ -369,11 +369,10 @@ def get_annotation_tasks_router(settings: SonariSettings):
     ):
         """Put the whole task back to a step of its history ("Reset to this point").
 
-        A model step (``stage``) restores the state before any edit and makes the task show
-        that stage. The restore is an edit of its own and shows in the history.
+        ``stage`` also sets the stage the task shows: a model step restores the state before
+        any edit with its stage, and undoing a restore puts the task's stage back. The
+        restore is an edit of its own and shows in the history.
         """
-        if body.stage is not None and body.edit_id is not None:
-            raise HTTPException(status_code=422, detail="A model step has no edit id.")
         task = await api.annotation_tasks.get(session, annotation_task_id)
         try:
             result = await task_restore.restore_task(session, annotation_task_id, body.edit_id, user.id)

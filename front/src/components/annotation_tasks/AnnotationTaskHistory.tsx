@@ -1,7 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import api from "@/app/api";
+import type { RestorePoint } from "@/api/annotation_tasks";
 
 import Card from "@/components/Card";
 import Empty from "@/components/Empty";
@@ -9,7 +8,6 @@ import { H4 } from "@/components/Headings";
 import { TimeIcon } from "@/components/icons";
 import Loading from "@/components/Loading";
 import { TIMELINE_COLORS } from "@/hooks/annotation/useTimelineDraw";
-import { invalidateAnnotationTaskQueries } from "@/hooks/api/invalidateAnnotationTaskQueries";
 import useAnnotationTaskHistory from "@/hooks/api/useAnnotationTaskHistory";
 import { STAGE_LABELS, isStage } from "@/utils/stage";
 import {
@@ -38,15 +36,18 @@ export default function AnnotationTaskHistory({
   annotationTask,
   onSelectSoundEventAnnotation,
   onPreviewChange,
-  onRestored,
+  onRestore,
 }: {
   annotationTask: AnnotationTask;
   /** Select an event that still exists, by id. */
   onSelectSoundEventAnnotation?: (soundEventAnnotationId: number) => void;
   /** Show a past step in the spectrogram; null shows the current events again. */
   onPreviewChange?: (preview: TimelinePreview | null) => void;
-  /** The task was put back to an earlier step: local undo steps no longer apply. */
-  onRestored?: () => void;
+  /**
+   * Put the whole task back to a step (`to`); `back` is the step it is at now, for undo.
+   * Without it, the history offers no reset.
+   */
+  onRestore?: (to: RestorePoint, back: RestorePoint) => Promise<unknown>;
 }) {
   const { history, isLoading, error } = useAnnotationTaskHistory({
     annotationTaskId: annotationTask.id,
@@ -108,7 +109,6 @@ export default function AnnotationTaskHistory({
     return Array.from(base.state.values()).filter(differs);
   }, [steps, taskStage]);
 
-  const client = useQueryClient();
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
   useEffect(() => setRestoreError(null), [annotationTask.id]);
@@ -118,29 +118,28 @@ export default function AnnotationTaskHistory({
       if (
         !window.confirm(
           `Reset every sound event of this task to “${label}”? Edits made after it are undone. ` +
-            "The reset shows in the edit history and can itself be reset.",
+            "Ctrl+Z takes the reset back.",
         )
       ) {
         return;
       }
+      if (onRestore == null) return;
+      // Now: the last edit, in the stage the task shows. A model step changes the stage.
+      const back: RestorePoint = { edit_id: steps[steps.length - 1]?.editId ?? null, stage: taskStage };
+      const to: RestorePoint =
+        step.kind === "model" ? { edit_id: null, stage: step.stage } : { edit_id: step.editId, stage: null };
       setRestoring(true);
       setRestoreError(null);
       try {
-        await api.annotationTasks.restore(
-          annotationTask.id,
-          step.kind === "model" ? { stage: step.stage } : { edit_id: step.editId },
-        );
+        await onRestore(to, back);
         setStepIndex(null);
-        onRestored?.();
-        await client.invalidateQueries({ queryKey: ["annotation_task", annotationTask.id] });
-        invalidateAnnotationTaskQueries(client, "sound_event");
       } catch {
         setRestoreError("The task could not be reset.");
       } finally {
         setRestoring(false);
       }
     },
-    [annotationTask.id, client, onRestored],
+    [onRestore, steps, taskStage],
   );
 
   const eventLink = (id: number | null | undefined) => {
@@ -180,7 +179,7 @@ export default function AnnotationTaskHistory({
               steps={steps}
               selected={selected ?? lastIndex}
               onChange={(index) => setStepIndex(index >= lastIndex ? null : index)}
-              onRestore={handleRestore}
+              onRestore={onRestore != null ? handleRestore : undefined}
               restoring={restoring}
             />
           )}

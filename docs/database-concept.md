@@ -346,35 +346,35 @@ The detector stage doesn't change, so the boxes are those of the first write.
   new model labels. `mark_as_edited_by_user` keeps deleting old confidence features as
   today.
 
-### 8.9 Reset to model label (sonari#154)
+### 8.9 Reset to a point of the history (sonari#154)
 
-For one event or a selection:
-1. Save the current state as a version with `version_reason = reset`. It holds the human
-   labels, the rejections and, if the user moved it, the moved box.
-2. If the user moved the box (`detector_user_id` set, `detector_box_index` NULL), restore
-   from the event's **latest version with a box index**, i.e. its state just before the
-   first move: the geometry (this settles sonari#154 task 2: geometry resets too) and the
-   model links. The box index comes back only if both hold:
+The edit history of a task starts with the model stages (Detector, Species list, Bat
+passes: the boxes before any edit, with each stage's labels), then one step per edit
+session. "Reset to this point" puts the **whole task** back to a step
+(`POST /annotation_tasks/detail/restore/`, `services/task_restore.py`):
+
+1. The step is an edit session (`edit_id`), or the import (none). Each event takes its
+   state at that step: boxes drawn later are deleted, boxes deleted later come back under
+   their id, changed boxes get their geometry, owner, human labels and rejections back.
+2. Live model links stay: revisions overwrite them without versions, so the live ones are
+   the newest. Only a box moved after the step gets that step's model links back with its
+   box index, if both hold:
    - the version's `detector_run_id` equals the newest `detector_run_id` among the model
      user's live events in the task (ecohub run ids only grow), so the index refers to the
      current detector stage;
    - no live event in the task holds that index for the model user.
 
-   Then revisions find the box again. Otherwise the box keeps no index and stays out of
-   revisions, e.g. after a re-import gave its index to a new box.
-3. Delete the human links, rejections included, on keys the model writes: `species`,
-   `type`, `pass`, `pass_state`. Other human tags stay.
-4. Set `created_by_id` back to `detector_user_id`.
+   Otherwise the box keeps no index and stays out of revisions, e.g. after a re-import gave
+   its index to a new box.
+3. `stage` sets the stage the task shows (`annotation_task.stage`, NULL for the project's
+   default). A model step restores the import with its stage.
+4. The restore is an edit session of its own: changed events keep their state before as a
+   version with `version_reason = restored`. Ctrl+Z in the annotate view undoes it by
+   restoring the step before (the last edit, with the task's stage then); Ctrl+Shift+Z redoes it.
+   Undo steps recorded before the restore are dropped.
 
-An event the user never moved has the latest model links already. A moved box gets the model
-labels from just before the move, which may be one or more revisions old, until the next
-revision updates it (accepted gap, §8.0).
-
-**Events without a box** (written before this migration, `detector_user_id` NULL): reset
-restores geometry and model links from the latest model-owned version, and sets the owner to
-that version's author. Reset isn't offered when such an event has no model-owned version:
-boxes drawn by a human, and events edited before versions existed. GUANO versions are never
-used (§8.12).
+The per-event "Reset to model label" and its bulk version are gone. Versions with reason
+`reset` written before still show in the history.
 
 ### 8.10 History and correction stats
 
@@ -386,7 +386,8 @@ used (§8.12).
     after a species list change", "run 812, bundle 2027.1.2";
   - a hint when a label comes from an older revision than the newest one of its run: moved
     boxes, and events a re-import left behind (§8.7);
-  - rejections shown as "rejected <tag>", `reset` as "reset to model label".
+  - rejections shown as "rejected <tag>", `restored` as "reset to an earlier point", `reset` (older
+    versions) as "reset to model label".
 - **What the timeline can't show:** revisions overwrite model labels and write no versions
   (S0-b), so the timeline shows only the current model labels. When a user edits, the
   version keeps the model labels of that moment, with their revision.

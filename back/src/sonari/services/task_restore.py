@@ -21,14 +21,14 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 from uuid import UUID
 
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import ColumnElement, and_, delete, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sonari import models
 from sonari.core.call_levels import CALL_LEVEL_FEATURE_NAMES
 from sonari.models import INCLUDE_VERSIONS
 from sonari.services import sound_event_history as history
-from sonari.services.model_reset import _box_index_is_free, _is_human_or_rejection, _restore_from, model_user_ids
+from sonari.services.label_resolution import HUMAN, MODEL_USERNAMES, REJECTED
 
 __all__ = ["RESTORED", "RestoreResult", "UnknownStep", "restore_task", "task_steps"]
 
@@ -39,6 +39,94 @@ SeaTag = models.SoundEventAnnotationTag
 SeaFeature = models.SoundEventAnnotationFeature
 
 _TAG_COLUMNS = ("tag_id", "created_by_id", "created_on", "source_class", "confidence", "postprocess_revision_id")
+
+
+#: Features a restore copies back with a moved box: confidence and the call levels measured in it.
+_CONFIDENCE_PREFIXES = history.CONFIDENCE_PREFIXES
+
+
+async def model_user_ids(session: AsyncSession) -> set[UUID]:
+    """Ids of the users that write model labels."""
+    return set(await session.scalars(select(models.User.id).where(models.User.username.in_(MODEL_USERNAMES))))
+
+
+def _is_model_link(model_ids: set[UUID]) -> ColumnElement[bool]:
+    return and_(
+        SeaTag.created_by_id.in_(model_ids),
+        or_(SeaTag.source_class.is_(None), SeaTag.source_class.not_in([HUMAN, REJECTED])),
+    )
+
+
+def _is_human_or_rejection(model_ids: set[UUID]) -> ColumnElement[bool]:
+    return or_(
+        SeaTag.source_class.in_([HUMAN, REJECTED]),
+        and_(
+            SeaTag.source_class.is_(None),
+            or_(SeaTag.created_by_id.is_(None), SeaTag.created_by_id.not_in(model_ids)),
+        ),
+    )
+
+
+def _is_restored_feature() -> ColumnElement[bool]:
+    return or_(
+        SeaFeature.name.in_([*_CONFIDENCE_PREFIXES, *CALL_LEVEL_FEATURE_NAMES]),
+        *[SeaFeature.name.like(f"{prefix}:%") for prefix in _CONFIDENCE_PREFIXES],
+    )
+
+
+async def _box_index_is_free(session: AsyncSession, event, version) -> bool:
+    """Whether a moved box may take its old index back (§8.9 step 2)."""
+    task, model = event.annotation_task_id, event.detector_user_id
+    newest_run = await session.scalar(
+        select(func.max(Sea.detector_run_id)).where(Sea.annotation_task_id == task, Sea.detector_user_id == model)
+    )
+    if version.detector_run_id is None or version.detector_run_id != newest_run:
+        return False
+    taken = await session.scalar(
+        select(Sea.id)
+        .where(
+            Sea.annotation_task_id == task,
+            Sea.detector_user_id == model,
+            Sea.detector_box_index == version.detector_box_index,
+        )
+        .limit(1)
+    )
+    return taken is None
+
+
+async def _restore_from(session: AsyncSession, event_id: int, version_id: int, model_ids: set[UUID]) -> None:
+    """Replace the event's model links and box features with those of a version."""
+    await session.execute(delete(SeaTag).where(SeaTag.sound_event_annotation_id == event_id, _is_model_link(model_ids)))
+    links = (
+        await session.execute(
+            select(*(getattr(SeaTag, column) for column in _TAG_COLUMNS)).where(
+                SeaTag.sound_event_annotation_id == version_id, _is_model_link(model_ids)
+            )
+        )
+    ).all()
+    if links:
+        await session.execute(
+            insert(SeaTag),
+            [{"sound_event_annotation_id": event_id, **dict(zip(_TAG_COLUMNS, link, strict=True))} for link in links],
+        )
+    await session.execute(
+        delete(SeaFeature).where(SeaFeature.sound_event_annotation_id == event_id, _is_restored_feature())
+    )
+    features = (
+        await session.execute(
+            select(SeaFeature.name, SeaFeature.value, SeaFeature.created_on).where(
+                SeaFeature.sound_event_annotation_id == version_id, _is_restored_feature()
+            )
+        )
+    ).all()
+    if features:
+        await session.execute(
+            insert(SeaFeature),
+            [
+                {"sound_event_annotation_id": event_id, "name": name, "value": value, "created_on": created_on}
+                for name, value, created_on in features
+            ],
+        )
 
 
 class UnknownStep(Exception):

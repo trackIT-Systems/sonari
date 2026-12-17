@@ -360,7 +360,7 @@ class AnnotationTaskRestore(BaseSchema):
     """The edit session after which to restore; None for the state before any edit."""
 
     stage: Optional[Stage] = None
-    """For a model step (only with ``edit_id`` None): the stage the task then shows."""
+    """The stage the task shows afterwards; None keeps the current one."""
 
 
 class AnnotationTaskRestoreResult(BaseSchema):

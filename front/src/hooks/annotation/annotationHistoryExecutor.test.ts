@@ -5,6 +5,7 @@ import {
   applyHistoryPatches,
   type HistoryExecutor,
 } from "@/hooks/annotation/annotationHistoryExecutor";
+import { invertPatch } from "@/hooks/annotation/annotationHistoryLogic";
 import type { SoundEventAnnotation, Tag } from "@/types";
 
 const sampleSea = (id: number): SoundEventAnnotation =>
@@ -33,8 +34,7 @@ function createRegistryExecutor(
     removeTag: unknown[];
     addTaskTag: Tag[];
     removeTaskTag: Tag[];
-    reset: unknown[];
-    undoReset: unknown[];
+    restore: unknown[];
   };
 } {
   const registry = new Map(
@@ -53,8 +53,7 @@ function createRegistryExecutor(
     removeTag: [] as unknown[],
     addTaskTag: [] as Tag[],
     removeTaskTag: [] as Tag[],
-    reset: [] as unknown[],
-    undoReset: [] as unknown[],
+    restore: [] as unknown[],
   };
 
   const executor: HistoryExecutor = {
@@ -80,13 +79,8 @@ function createRegistryExecutor(
       calls.removeTag.push(params);
       return params.soundEventAnnotation;
     },
-    resetToModel: async (annotation) => {
-      calls.reset.push(annotation);
-      return annotation;
-    },
-    undoResetToModel: async (annotation) => {
-      calls.undoReset.push(annotation);
-      return annotation;
+    restoreTask: async (point) => {
+      calls.restore.push(point);
     },
     addTaskTag: async (tag) => {
       calls.addTaskTag.push(tag);
@@ -105,15 +99,13 @@ function createRegistryExecutor(
 }
 
 describe("applyHistoryPatch", () => {
-  it("resetToModel and its inverse call the reset and the undo of it", async () => {
-    const { executor, calls } = createRegistryExecutor([
-      { token: "t1", id: 7, snapshot: sampleSea(7) },
-    ]);
-    await applyHistoryPatch({ type: "resetToModel", token: "t1" }, executor);
-    await applyHistoryPatch({ type: "undoResetToModel", token: "t1" }, executor);
-    expect(calls.reset).toHaveLength(1);
-    expect(calls.undoReset).toHaveLength(1);
-    expect((calls.undoReset[0] as SoundEventAnnotation).id).toBe(7);
+  it("restoreTask goes to its point, and its inverse back", async () => {
+    const { executor, calls } = createRegistryExecutor([]);
+    const to = { edit_id: null, stage: "detector" };
+    const back = { edit_id: "e1", stage: "passes" };
+    await applyHistoryPatch({ type: "restoreTask", to, back }, executor);
+    await applyHistoryPatch(invertPatch({ type: "restoreTask", to, back }), executor);
+    expect(calls.restore).toEqual([to, back]);
   });
 
   it("createSoundEvent restores and returns replay event", async () => {
@@ -261,8 +253,7 @@ describe("applyHistoryPatch id remap", () => {
       addSoundEventTag: async ({ soundEventAnnotation }) => soundEventAnnotation,
       removeSoundEventTag: async ({ soundEventAnnotation }) =>
         soundEventAnnotation,
-      resetToModel: async (annotation) => annotation,
-      undoResetToModel: async (annotation) => annotation,
+      restoreTask: async () => undefined,
       addTaskTag: async () => undefined,
       removeTaskTag: async () => undefined,
       getServerId: (t) => registry.get(t)?.serverId,

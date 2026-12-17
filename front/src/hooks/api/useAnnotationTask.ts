@@ -1,9 +1,11 @@
+import { useMutation as useQueryMutation } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { type AxiosError } from "axios";
 
 import api from "@/app/api";
 import useObject from "@/hooks/utils/useObject";
 
+import type { RestorePoint } from "@/api/annotation_tasks";
 import type { AnnotationTask } from "@/types";
 import {
   invalidateAnnotationTaskQueries,
@@ -144,9 +146,18 @@ export default function useAnnotationTask({
     removeSoundEventAnnotation,
     addTagToSoundEventAnnotation,
     removeTagFromSoundEventAnnotation,
-    resetSoundEventAnnotation,
-    undoResetSoundEventAnnotation,
   } = useSoundEventMutations({getData: () => query.data, setData, client, onError})
+
+  /** Put the whole task back to a step of its history; refetches the task and its history. */
+  const restoreTask = useQueryMutation({
+    mutationFn: (point: RestorePoint) => api.annotationTasks.restore(id, point),
+    onSuccess: async () => {
+      client.invalidateQueries({ queryKey: ["sound_event_annotation"] });
+      invalidateAnnotationTaskQueries(client, "sound_event");
+      await client.invalidateQueries({ queryKey: ["annotation_task", id] });
+    },
+    onError,
+  });
 
   return {
     ...query,
@@ -162,7 +173,6 @@ export default function useAnnotationTask({
     removeSoundEventAnnotation,
     addTagToSoundEventAnnotation,
     removeTagFromSoundEventAnnotation,
-    resetSoundEventAnnotation,
-    undoResetSoundEventAnnotation,
+    restoreTask,
   } as const;
 }
