@@ -158,6 +158,10 @@ async def task_steps(session: AsyncSession, annotation_task_id: int) -> TaskStep
         lineage = versions.get(event_id)
         first = lineage[0] if lineage else live[event_id]
         note(first.edit_id, first.created_on)
+    # A session that only brought deleted events back (a restore) is known by them alone.
+    for state in live.values():
+        if state.edit_id is not None and state.edit_id not in times:
+            times[state.edit_id] = state.created_on
     sessions = sorted(times, key=lambda edit_id: (times[edit_id], str(edit_id)))
     return TaskSteps(sessions=sessions, versions=versions, live=live)
 
@@ -282,7 +286,8 @@ async def _recreate(session: AsyncSession, event_id: int, version: models.SoundE
             geometry_type=version.geometry_type,
             geometry=version.geometry,
             created_by_id=version.created_by_id,
-            created_on=version.created_on,
+            # Brought back now: the history places the restore by this time.
+            created_on=datetime.datetime.now(datetime.timezone.utc),
             detector_user_id=version.detector_user_id,
             detector_run_id=version.detector_run_id if box_index is not None else None,
             detector_box_index=box_index,

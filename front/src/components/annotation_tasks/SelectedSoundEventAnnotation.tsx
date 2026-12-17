@@ -1,7 +1,6 @@
 import Card from "@/components/Card";
 import PassContext from "@/components/annotation_tasks/PassContext";
 import SoundEventAnnotationDetails from "@/components/sound_event_annotations/SoundEventAnnotationDetails";
-import ResetToModelButton from "@/components/sound_event_annotations/ResetToModelButton";
 import SoundEventAnnotationTags from "@/components/sound_event_annotations/SoundEventAnnotationTags";
 import useSoundEventAnnotation from "@/hooks/api/useSoundEventAnnotation";
 import SoundEventAnnotationSpectrogramView from "../sound_event_annotations/SoundEventAnnotationSpectrogram";
@@ -36,7 +35,6 @@ export default function SelectedSoundEventAnnotation({
   onSelectSoundEventAnnotation,
   onAddTag,
   onRemoveTag,
-  onReset,
 }: {
   //* The sound event annotation to display */
   soundEventAnnotation: SoundEventAnnotation;
@@ -55,8 +53,6 @@ export default function SelectedSoundEventAnnotation({
   onSelectSoundEventAnnotation?: (annotation: SoundEventAnnotation) => void;
   onAddTag?: (tag: Tag) => void | Promise<unknown>;
   onRemoveTag?: (tag: Tag) => void | Promise<unknown>;
-  /** Reset to model label; the annotation view passes one that undo can take back. */
-  onReset?: (annotation: SoundEventAnnotation) => Promise<unknown>;
 }) {
   const soundEventAnnotation = useSoundEventAnnotation({
     id: data.id,
@@ -145,14 +141,6 @@ export default function SelectedSoundEventAnnotation({
                 ((tag) => {
                   void soundEventAnnotation.removeTag.mutateAsync(tag);
                 })
-              }
-            />
-            <ResetToModelButton
-              soundEventAnnotation={currentAnnotation}
-              onReset={() =>
-                onReset
-                  ? onReset(currentAnnotation)
-                  : soundEventAnnotation.resetToModel.mutateAsync(currentAnnotation)
               }
             />
           </div>

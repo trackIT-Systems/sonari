@@ -375,7 +375,9 @@ const SoundEventVersionSchema = z.object({
   superseded_by_username: z.string().nullish(),
   /** Edit session that replaced this state; null for older edits. */
   superseded_edit_id: z.string().nullish(),
-  version_reason: z.enum(["edited", "deleted", "reset"]),
+  version_reason: z.enum(["edited", "deleted", "reset", "restored"]),
+  /** Per stage, the tags this state shows in it; only in projects with stages. */
+  stage_tags: z.record(z.string(), z.array(SoundEventVersionTagSchema)).nullish(),
 });
 
 /** When a live sound event got its current state. */
@@ -384,13 +386,29 @@ const SoundEventLiveStateSchema = z.object({
   edit_id: z.string().nullish(),
   created_on: z.coerce.date(),
   created_by_username: z.string().nullish(),
+  /** Per stage, the tags the event shows in it; only in projects with stages. */
+  stage_tags: z.record(z.string(), z.array(SoundEventVersionTagSchema)).nullish(),
 });
 
 export const SoundEventTaskHistorySchema = z.object({
   annotation_task_id: z.number(),
   versions: z.array(SoundEventVersionSchema),
   live: z.array(SoundEventLiveStateSchema),
+  /** Model stages of the project, first to last; empty without stages. */
+  stages: z.array(z.string()).default([]),
+  /** The stage the task shows now. */
+  stage: z.string().nullish(),
 });
+
+/** What "Reset to this point" changed. */
+export const AnnotationTaskRestoreResultSchema = z.object({
+  restored: z.number(),
+  recreated: z.number(),
+  deleted: z.number(),
+  stage: z.string().nullish(),
+});
+
+export type AnnotationTaskRestoreResult = z.infer<typeof AnnotationTaskRestoreResultSchema>;
 
 export type SoundEventVersion = z.infer<typeof SoundEventVersionSchema>;
 export type SoundEventLiveState = z.infer<typeof SoundEventLiveStateSchema>;
@@ -419,6 +437,7 @@ const DEFAULT_ENDPOINTS = {
   bulkDeleteSoundEventsByTag: "/api/v1/annotation_tasks/bulk/sound_events/delete/",
   bulkResetSoundEventsToModel: "/api/v1/annotation_tasks/bulk/sound_events/reset/",
   getHistory: "/api/v1/annotation_tasks/detail/history/",
+  restore: "/api/v1/annotation_tasks/detail/restore/",
   getTimeNeighbours: "/api/v1/annotation_tasks/detail/time_neighbours/",
   getMainFrequencies: "/api/v1/annotation_tasks/detail/main_frequencies/",
 };
@@ -864,6 +883,20 @@ export function registerAnnotationTasksAPI(
     return SoundEventTaskHistorySchema.parse(response.data);
   }
 
+  /**
+   * Put the whole task back to a step of its history: after an edit session, or the
+   * import (no edit id). A model step also names the stage the task then shows.
+   */
+  async function restore(
+    annotationTaskId: number,
+    step: { edit_id?: string | null; stage?: string | null },
+  ): Promise<AnnotationTaskRestoreResult> {
+    const response = await instance.post(endpoints.restore, step, {
+      params: { annotation_task_id: annotationTaskId },
+    });
+    return AnnotationTaskRestoreResultSchema.parse(response.data);
+  }
+
   /** The project's tasks just before and after a task in time, ignoring any filter (nearest first). */
   async function getTimeNeighbours(
     annotationTaskId: number,
@@ -912,6 +945,7 @@ export function registerAnnotationTasksAPI(
     bulkDeleteSoundEventsByTag,
     bulkResetSoundEventsToModel,
     getHistory,
+    restore,
     getTimeNeighbours,
     getMainFrequencies,
   } as const;

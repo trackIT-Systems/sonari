@@ -2,7 +2,6 @@ import { useRef } from "react";
 import { useKeyPressEvent } from "react-use";
 
 import type { HistoryReplayEvent } from "@/hooks/annotation/annotationHistoryTypes";
-import type { SoundEventAnnotation } from "@/types";
 
 export type AnnotationHistoryControls = {
   canUndo: boolean;
@@ -12,8 +11,8 @@ export type AnnotationHistoryControls = {
   undo: () => Promise<HistoryReplayEvent[]>;
   redo: () => Promise<HistoryReplayEvent[]>;
   runBatch: <T>(label: string, fn: () => Promise<T>) => Promise<T>;
-  /** Reset to model label, recorded so undo can take it back (sonari#154). */
-  wrapResetSoundEventAnnotation?: (annotation: SoundEventAnnotation) => Promise<SoundEventAnnotation>;
+  /** Forget the undo steps, e.g. after the task was reset to a point of its history. */
+  clear?: () => void;
 };
 
 export default function useAnnotationUndoKeyShortcuts({

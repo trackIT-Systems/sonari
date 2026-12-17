@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { SoundEventLiveState, SoundEventTaskHistory, SoundEventVersion } from "@/api/annotation_tasks";
 import type { SoundEventAnnotation } from "@/types";
 
-import { buildTimeline, describeStep, geometryBounds } from "./soundEventTimeline";
+import { buildTimeline, describeStep, geometryBounds, stepBefore } from "./soundEventTimeline";
 
 const T0 = new Date("2026-11-04T10:00:00Z");
 const at = (minutes: number) => new Date(T0.getTime() + minutes * 60_000);
@@ -47,9 +47,15 @@ function live(id: number, editId: string | null, createdOn = T0): SoundEventLive
   return { id, edit_id: editId, created_on: createdOn };
 }
 
-function history(versions: SoundEventVersion[], liveStates: SoundEventLiveState[]): SoundEventTaskHistory {
-  return { annotation_task_id: 1, versions, live: liveStates };
+function history(
+  versions: SoundEventVersion[],
+  liveStates: SoundEventLiveState[],
+  stages: string[] = [],
+): SoundEventTaskHistory {
+  return { annotation_task_id: 1, versions, live: liveStates, stages };
 }
+
+const species = (...values: string[]) => values.map((value) => ({ key: "species", value }));
 
 const ids = (step: { state: Map<number, unknown> }) => Array.from(step.state.keys()).sort((a, b) => a - b);
 const values = (step: { state: Map<number, { tags: { value: string }[] }> }, id: number) =>
@@ -129,5 +135,43 @@ describe("sound event timeline", () => {
     );
     expect(steps.map((s) => s.editId)).toEqual([null, "x", "y"]);
     expect(steps.map(ids)).toEqual([[10], [10, 11], [10, 11]]);
+  });
+
+  it("shows the import as one step per model stage", () => {
+    const stageTags = { detector: species("Pip"), species_list: species("Ppip"), passes: species("Ppip") };
+    const current = [event(10, [1, 1, 2, 2], ["Mdau"])];
+    const steps = buildTimeline(
+      current,
+      history(
+        [
+          version(10, [1, 1, 2, 2], ["Ppip"], {
+            superseded_edit_id: "a",
+            superseded_on: at(1),
+            stage_tags: stageTags,
+          }),
+        ],
+        [{ ...live(10, "a"), stage_tags: { detector: species("Mdau"), species_list: species("Mdau"), passes: species("Mdau") } }],
+        ["detector", "species_list", "passes"],
+      ),
+    );
+
+    expect(steps.map((s) => s.kind)).toEqual(["model", "model", "model", "edit"]);
+    expect(steps.map((s) => values(s, 10))).toEqual([["Pip"], ["Ppip"], ["Ppip"], ["Mdau"]]);
+    // The first edit counts from the stage the task shows.
+    expect(stepBefore(steps, 3, "detector")?.stage).toBe("detector");
+    expect(stepBefore(steps, 3, null)?.stage).toBe("passes");
+  });
+
+  it("brings an event a restore recreated back from the restore on", () => {
+    const current = [event(10, [1, 1, 2, 2], ["A"])];
+    const steps = buildTimeline(
+      current,
+      history(
+        [version(10, [1, 1, 2, 2], ["A"], { superseded_edit_id: "del", superseded_on: at(1), version_reason: "deleted" })],
+        [live(10, "restore", at(5))],
+      ),
+    );
+    expect(steps.map((s) => s.editId)).toEqual([null, "del", "restore"]);
+    expect(steps.map(ids)).toEqual([[10], [], [10]]);
   });
 });

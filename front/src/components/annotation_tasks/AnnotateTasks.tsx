@@ -1143,11 +1143,6 @@ export default function AnnotateTasks({
                           tag,
                         })
                   }
-                  onReset={
-                    activeHistory?.wrapResetSoundEventAnnotation
-                      ? (annotation) => activeHistory.wrapResetSoundEventAnnotation!(annotation)
-                      : undefined
-                  }
                 />
               </div>
             )}
@@ -1196,6 +1191,7 @@ export default function AnnotateTasks({
             <AnnotationTaskHistory
               annotationTask={annotationTask}
               onPreviewChange={setTimelinePreview}
+              onRestored={activeHistory?.clear}
               onSelectSoundEventAnnotation={(id) => {
                 const annotation = annotationTask.sound_event_annotations?.find((sea) => sea.id === id);
                 if (annotation != null) handleSelectSoundEventAnnotation(annotation);

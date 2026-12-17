@@ -10,6 +10,9 @@
  * - Step 0 is the import: what existed before the first recorded session.
  * - Step k is the state after the k-th session, oldest first; the last step is now.
  *
+ * In a project with model stages, the import is shown as one step per stage (Detector,
+ * Species list, Bat passes): the same boxes, with the tags each stage shows.
+ *
  * The change log is the difference between consecutive steps.
  */
 import type { SoundEventTaskHistory, SoundEventVersion } from "@/api/annotation_tasks";
@@ -31,18 +34,24 @@ export type TimelineEvent = {
   tags: TimelineTag[];
   /** Owner of this state, e.g. the detector for an import. */
   createdBy: string | null;
+  /** Per model stage, the tags this state shows in it. */
+  stageTags?: Record<string, TimelineTag[]>;
 };
 
 export type TimelineState = Map<number, TimelineEvent>;
 
 export type TimelineStep = {
-  kind: "import" | "edit";
+  kind: "import" | "model" | "edit";
   editId: string | null;
+  /** The stage a model step shows; null for other steps. */
+  stage: string | null;
   /** When the session started; null for the import. */
   time: Date | null;
   username: string | null;
   /** The session reset events to their model labels (sonari#154). */
   reset: boolean;
+  /** The session put the task back to an earlier step. */
+  restored: boolean;
   state: TimelineState;
 };
 
@@ -156,14 +165,26 @@ function pairable(a: string, b: string): boolean {
 /** A state of one event, valid from step `from` until before step `until`. */
 type Span = { event: TimelineEvent; from: number; until: number };
 
-type Session = { editId: string; time: Date; username: string | null; reset: boolean };
+type Session = { editId: string; time: Date; username: string | null; reset: boolean; restored: boolean };
+
+type TagLike = { key: string; value: string; confidence?: number | null };
+
+function timelineTags(tags: TagLike[]): TimelineTag[] {
+  return tags.map((t) => ({ key: t.key, value: t.value, confidence: t.confidence }));
+}
+
+function stageTagsOf(stageTags: Record<string, TagLike[]> | null | undefined) {
+  if (stageTags == null) return undefined;
+  return Object.fromEntries(Object.entries(stageTags).map(([stage, tags]) => [stage, timelineTags(tags)]));
+}
 
 function versionEvent(version: SoundEventVersion, id: number): TimelineEvent {
   return {
     id,
     geometry: version.geometry as Geometry,
-    tags: version.tags.map((t) => ({ key: t.key, value: t.value, confidence: t.confidence })),
+    tags: timelineTags(version.tags),
     createdBy: version.created_by_username ?? null,
+    stageTags: stageTagsOf(version.stage_tags),
   };
 }
 
@@ -198,6 +219,7 @@ export function buildTimeline(current: SoundEventAnnotation[], history: SoundEve
         time,
         username: username ?? known?.username ?? null,
         reset: known?.reset ?? false,
+        restored: known?.restored ?? false,
       });
     }
   };
@@ -205,11 +227,18 @@ export function buildTimeline(current: SoundEventAnnotation[], history: SoundEve
     note(version.superseded_edit_id, version.superseded_on, version.superseded_by_username);
     const session = version.superseded_edit_id != null ? sessions.get(version.superseded_edit_id) : undefined;
     if (session != null && version.version_reason === "reset") session.reset = true;
+    if (session != null && version.version_reason === "restored") session.restored = true;
   }
   lineages.forEach((versions, id) => {
     const first = versions[0] ?? liveById.get(id);
     if (first != null) note(first.edit_id, first.created_on, first.created_by_username);
   });
+  // A session that only brought deleted events back (a restore) is known by them alone.
+  for (const state of history.live) {
+    if (state.edit_id != null && !sessions.has(state.edit_id)) {
+      note(state.edit_id, state.created_on, state.created_by_username);
+    }
+  }
   const ordered = Array.from(sessions.values()).sort(
     (a, b) => a.time.getTime() - b.time.getTime() || a.editId.localeCompare(b.editId),
   );
@@ -231,12 +260,16 @@ export function buildTimeline(current: SoundEventAnnotation[], history: SoundEve
       from = Math.max(from, until);
     }
     if (live != null) {
+      // An event a restore brought back exists again from the restore on.
+      const producedBy = liveById.get(id)?.edit_id;
+      if (producedBy != null) from = Math.max(from, stepOf.get(producedBy) ?? 0);
       spans.push({
         event: {
           id,
           geometry: live.geometry,
           tags: (live.tags ?? []).map((t) => ({ key: t.key, value: t.value })),
           createdBy: liveById.get(id)?.created_by_username ?? null,
+          stageTags: stageTagsOf(liveById.get(id)?.stage_tags),
         },
         from: Math.min(from, lastStep),
         until: Infinity,
@@ -252,21 +285,67 @@ export function buildTimeline(current: SoundEventAnnotation[], history: SoundEve
     return state;
   };
 
-  const steps: TimelineStep[] = [
-    { kind: "import", editId: null, time: null, username: null, reset: false, state: stateAt(0) },
-  ];
+  const imported = stateAt(0);
+  const stages = history.stages ?? [];
+  const steps: TimelineStep[] =
+    stages.length > 0
+      ? stages.map((stage) => ({
+          kind: "model" as const,
+          editId: null,
+          stage,
+          time: null,
+          username: null,
+          reset: false,
+          restored: false,
+          state: withStageTags(imported, stage),
+        }))
+      : [
+          {
+            kind: "import",
+            editId: null,
+            stage: null,
+            time: null,
+            username: null,
+            reset: false,
+            restored: false,
+            state: imported,
+          },
+        ];
   for (let step = 1; step <= lastStep; step++) {
     const session = ordered[step - 1];
     steps.push({
       kind: "edit",
       editId: session?.editId ?? null,
+      stage: null,
       time: session?.time ?? null,
       username: session?.username ?? null,
       reset: session?.reset ?? false,
+      restored: session?.restored ?? false,
       state: stateAt(step),
     });
   }
   return steps;
+}
+
+/** The same events, with the tags they show in a model stage. */
+function withStageTags(state: TimelineState, stage: string): TimelineState {
+  const out: TimelineState = new Map();
+  state.forEach((event, id) => {
+    const tags = event.stageTags?.[stage];
+    out.set(id, tags != null ? { ...event, tags } : event);
+  });
+  return out;
+}
+
+/**
+ * The step an edit step's changes are counted from: the step before it, or for the
+ * first edit the model step of the stage the task shows (else the last model step).
+ */
+export function stepBefore(steps: TimelineStep[], index: number, taskStage?: string | null): TimelineStep | null {
+  if (index <= 0) return null;
+  const previous = steps[index - 1];
+  if (previous.kind !== "model") return previous;
+  return steps.find((step) => step.kind === "model" && step.stage === taskStage) ?? previous;
 }
 
 /** What a step changed, compared with the step before. */

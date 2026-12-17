@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import api from "@/app/api";
 
 import Card from "@/components/Card";
 import Empty from "@/components/Empty";
@@ -6,7 +9,9 @@ import { H4 } from "@/components/Headings";
 import { TimeIcon } from "@/components/icons";
 import Loading from "@/components/Loading";
 import { TIMELINE_COLORS } from "@/hooks/annotation/useTimelineDraw";
+import { invalidateAnnotationTaskQueries } from "@/hooks/api/invalidateAnnotationTaskQueries";
 import useAnnotationTaskHistory from "@/hooks/api/useAnnotationTaskHistory";
+import { STAGE_LABELS, isStage } from "@/utils/stage";
 import {
   buildTimeline,
   describeStep,
@@ -14,27 +19,34 @@ import {
   formatTags,
   geometryBounds,
   previewStep,
+  stepBefore,
 } from "@/utils/soundEventTimeline";
 
 import type { AnnotationTask } from "@/types";
-import type { TimelinePreview, TimelineStep } from "@/utils/soundEventTimeline";
+import type { TimelineEvent, TimelinePreview, TimelineStep } from "@/utils/soundEventTimeline";
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
 
 /**
  * What reviewers changed on this task's sound events, compared with what the import
- * (for example a detector) created. Always shown under the spectrogram.
+ * (for example a detector) created. Always shown under the spectrogram. In projects with
+ * model stages, the first steps are the stages: Detector, Species list, Bat passes.
+ *
+ * "Reset to this point" puts the whole task back to the step shown.
  */
 export default function AnnotationTaskHistory({
   annotationTask,
   onSelectSoundEventAnnotation,
   onPreviewChange,
+  onRestored,
 }: {
   annotationTask: AnnotationTask;
   /** Select an event that still exists, by id. */
   onSelectSoundEventAnnotation?: (soundEventAnnotationId: number) => void;
   /** Show a past step in the spectrogram; null shows the current events again. */
   onPreviewChange?: (preview: TimelinePreview | null) => void;
+  /** The task was put back to an earlier step: local undo steps no longer apply. */
+  onRestored?: () => void;
 }) {
   const { history, isLoading, error } = useAnnotationTaskHistory({
     annotationTaskId: annotationTask.id,
@@ -65,6 +77,7 @@ export default function AnnotationTaskHistory({
     () => new Set((annotationTask.sound_event_annotations ?? []).map((sea) => sea.id)),
     [annotationTask.sound_event_annotations],
   );
+  const taskStage = history?.stage ?? null;
   // What each session changed, newest first; sessions without a net change are left out.
   const groups = useMemo(
     () =>
@@ -72,18 +85,63 @@ export default function AnnotationTaskHistory({
         .map((step, index) => ({
           step,
           index,
-          changes: index > 0 ? describeStep(steps[index - 1].state, step.state) : [],
+          changes:
+            step.kind === "edit" && index > 0
+              ? describeStep(stepBefore(steps, index, taskStage)?.state ?? new Map(), step.state)
+              : [],
         }))
-        .filter((group) => group.index > 0 && group.step.editId != null && group.changes.length > 0)
+        .filter((group) => group.step.editId != null && group.changes.length > 0)
         .reverse(),
-    [steps],
+    [steps, taskStage],
   );
-  // The import's state of every event that was edited since.
+  // The import's state of every event that was edited since, in the stage the task shows.
   const imported = useMemo(() => {
-    if (steps.length < 2) return [];
+    const firstEdit = steps.findIndex((step) => step.kind === "edit");
+    const base = firstEdit > 0 ? stepBefore(steps, firstEdit, taskStage) : null;
+    if (base == null || steps.length < 2) return [];
     const now = steps[steps.length - 1].state;
-    return Array.from(steps[0].state.values()).filter((event) => now.get(event.id) !== event);
-  }, [steps]);
+    const differs = (event: TimelineEvent) => {
+      const later = now.get(event.id);
+      if (later == null) return true;
+      return describeStep(new Map([[event.id, event]]), new Map([[event.id, later]])).length > 0;
+    };
+    return Array.from(base.state.values()).filter(differs);
+  }, [steps, taskStage]);
+
+  const client = useQueryClient();
+  const [restoring, setRestoring] = useState(false);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  useEffect(() => setRestoreError(null), [annotationTask.id]);
+  const handleRestore = useCallback(
+    async (step: TimelineStep) => {
+      const label = stepLabel(step, false);
+      if (
+        !window.confirm(
+          `Reset every sound event of this task to “${label}”? Edits made after it are undone. ` +
+            "The reset shows in the edit history and can itself be reset.",
+        )
+      ) {
+        return;
+      }
+      setRestoring(true);
+      setRestoreError(null);
+      try {
+        await api.annotationTasks.restore(
+          annotationTask.id,
+          step.kind === "model" ? { stage: step.stage } : { edit_id: step.editId },
+        );
+        setStepIndex(null);
+        onRestored?.();
+        await client.invalidateQueries({ queryKey: ["annotation_task", annotationTask.id] });
+        invalidateAnnotationTaskQueries(client, "sound_event");
+      } catch {
+        setRestoreError("The task could not be reset.");
+      } finally {
+        setRestoring(false);
+      }
+    },
+    [annotationTask.id, client, onRestored],
+  );
 
   const eventLink = (id: number | null | undefined) => {
     if (id == null) return null;
@@ -113,7 +171,7 @@ export default function AnnotationTaskHistory({
         <Loading />
       ) : error != null || history == null ? (
         <Empty padding="p-1">The edit history could not be loaded.</Empty>
-      ) : history.versions.length === 0 && groups.length === 0 ? (
+      ) : history.versions.length === 0 && groups.length === 0 && history.stages.length === 0 ? (
         <Empty padding="p-1">No sound event of this task has been edited yet.</Empty>
       ) : (
         <div className="flex flex-col gap-3 text-xs">
@@ -122,8 +180,11 @@ export default function AnnotationTaskHistory({
               steps={steps}
               selected={selected ?? lastIndex}
               onChange={(index) => setStepIndex(index >= lastIndex ? null : index)}
+              onRestore={handleRestore}
+              restoring={restoring}
             />
           )}
+          {restoreError != null && <p className="text-red-600 dark:text-red-400">{restoreError}</p>}
           {imported.length > 0 && (
             <section>
               <h5 className="mb-1 font-semibold text-stone-500">Before the first edit</h5>
@@ -151,6 +212,7 @@ export default function AnnotationTaskHistory({
                       {step.time != null ? timeFormat.format(step.time) : ""}
                       {step.username ? ` · ${step.username}` : ""}
                       {step.reset ? " · reset to model label" : ""}
+                      {step.restored ? " · reset to an earlier point" : ""}
                     </div>
                     <ul className="flex flex-col gap-0.5">
                       {changes.map((change, i) => (
@@ -173,10 +235,15 @@ export default function AnnotationTaskHistory({
 
 function stepLabel(step: TimelineStep, isNow: boolean): string {
   if (step.kind === "import") return "Import (before any recorded edit)";
+  if (step.kind === "model") {
+    const name = isStage(step.stage) ? STAGE_LABELS[step.stage] : step.stage;
+    return `${name} (model labels, before any edit)`;
+  }
   const parts = [
     step.time != null ? timeFormat.format(step.time) : null,
     step.username,
     step.reset ? "reset to model label" : null,
+    step.restored ? "reset to an earlier point" : null,
   ].filter(Boolean);
   const label = parts.join(" · ");
   return isNow ? (label ? `Now (last edit: ${label})` : "Now") : `After edit: ${label}`;
@@ -199,10 +266,15 @@ function TimelineSlider({
   steps,
   selected,
   onChange,
+  onRestore,
+  restoring = false,
 }: {
   steps: TimelineStep[];
   selected: number;
   onChange: (index: number) => void;
+  /** Put the whole task back to the step shown. */
+  onRestore?: (step: TimelineStep) => void;
+  restoring?: boolean;
 }) {
   const lastIndex = steps.length - 1;
   const isNow = selected >= lastIndex;
@@ -243,13 +315,25 @@ function TimelineSlider({
           {stepLabel(steps[selected], isNow)}
         </span>
         {!isNow && (
-          <button
-            type="button"
-            className="shrink-0 text-emerald-600 hover:underline dark:text-emerald-400"
-            onClick={() => onChange(lastIndex)}
-          >
-            Back to now
-          </button>
+          <span className="flex shrink-0 items-center gap-3">
+            {onRestore != null && (
+              <button
+                type="button"
+                className="text-amber-700 hover:underline disabled:opacity-50 dark:text-amber-400"
+                onClick={() => onRestore(steps[selected])}
+                disabled={restoring}
+              >
+                {restoring ? "Resetting…" : "Reset to this point"}
+              </button>
+            )}
+            <button
+              type="button"
+              className="text-emerald-600 hover:underline dark:text-emerald-400"
+              onClick={() => onChange(lastIndex)}
+            >
+              Back to now
+            </button>
+          </span>
         )}
       </div>
       {!isNow && (
